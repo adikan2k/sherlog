@@ -1,7 +1,11 @@
-"""Code checks every "supported" verdict against the evidence it cites (DESIGN-WEEK2 6.4,
-decision D-035). A label the evidence does not back becomes "unclear", with the reason."""
+"""Code decides every hypothesis the model left open (decisions D-035, D-041, D-047).
 
-from datetime import timedelta
+The model proposes and may rule out; it never labels anything supported. After the
+verify step has run each hypothesis's required tests, `decide` reads the cited evidence
+and labels the hypothesis supported, or unclear with the reason.
+"""
+
+from datetime import date, timedelta
 
 from agent.config import versions_in
 from agent.context import RunContext
@@ -9,6 +13,7 @@ from agent.record import Hypothesis, Investigation, Pair
 from agent.stats import BASELINE_WEEKS
 
 MIN_EXPLAINED = 0.30
+TIMING_DAYS = 2  # a claimed start may be off by at most 2 days (DESIGN-WEEK3 3.3)
 BUSINESS = ("internal_business_change", "external_event")
 
 
@@ -77,11 +82,65 @@ def _no_change_ok(inv: Investigation) -> str | None:
     return None
 
 
-def apply_rules(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
-    if h.label != "supported":
+def something_happened(inv: Investigation, pairs: list[Pair]) -> bool:
+    """Was there a move to explain? The total outside its band, or one of the pairs flagged
+    by the scan's band or by the calibrated contribution test (DESIGN-WEEK3 3.2)."""
+    if inv.baseline is not None and inv.baseline.status == "moved":
+        return True
+    wanted = {(p.dimension, p.segment) for p in pairs}
+    return any(
+        (f.dimension, f.segment) in wanted and (f.flagged or f.contrib_flagged)
+        for f in (inv.scan.findings if inv.scan else [])
+    )
+
+
+def restore_result(h: Hypothesis, inv: Investigation) -> dict | None:
+    """The put-it-back result for exactly this hypothesis's pairs, if it was run."""
+    wanted = {(p.dimension, p.segment) for p in h.pairs}
+    for args, result in _cited(h, inv, "put_it_back"):
+        if {(p["dimension"], p["segment"]) for p in args.get("pairs", [])} == wanted:
+            return result
+    return None
+
+
+def restore_verdict(h: Hypothesis, inv: Investigation) -> str | None:
+    result = restore_result(h, inv)
+    return result["verdict"] if result else None
+
+
+def _timing_ok(h: Hypothesis, inv: Investigation) -> str | None:
+    if h.starts_on is None or not h.pairs:
+        return None
+    first = (h.pairs[0].dimension, h.pairs[0].segment)
+    for args, result in _cited(h, inv, "timing"):
+        if (args.get("dimension"), args.get("segment")) == first and result.get("first_low_day"):
+            low = date.fromisoformat(result["first_low_day"])
+            if abs((low - h.starts_on).days) > TIMING_DAYS:
+                return (
+                    f"the claimed start {h.starts_on} is more than {TIMING_DAYS} days from the "
+                    f"first low day, {low}"
+                )
+    return None
+
+
+def _business_decision(h: Hypothesis, inv: Investigation) -> str | None:
+    if not something_happened(inv, h.pairs):
+        return "nothing happened to explain: the total is inside its band and no pair is flagged"
+    verdict = restore_verdict(h, inv)
+    if verdict in ("explains", "explains_part"):
+        return _timing_ok(h, inv)
+    if verdict in (None, "cannot_run"):  # D-035's band-or-30% rule decides instead
+        return _business_ok(h, inv) or _timing_ok(h, inv)
+    return "putting these segments back does not bring the total back"
+
+
+def decide(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
+    """Supported when the cited evidence passes the rule for its cause type; unclear,
+    with the reason, otherwise. A hypothesis the model ruled out stays ruled out."""
+    if h.label == "ruled_out":
         return h
     if h.cause_type in BUSINESS:
-        problem = _business_ok(h, inv)
+        problem = _business_decision(h, inv)
     elif h.cause_type == "pipeline_data_bug":
         problem = _data_bug_ok(h, inv)
     elif h.cause_type == "dashboard_logic_bug":
@@ -91,5 +150,5 @@ def apply_rules(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesi
     else:
         problem = _no_change_ok(inv)
     if problem is None:
-        return h
+        return h.model_copy(update={"label": "supported", "rule_note": None})
     return h.model_copy(update={"label": "unclear", "rule_note": problem})

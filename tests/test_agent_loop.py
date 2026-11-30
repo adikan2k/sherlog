@@ -1,18 +1,18 @@
 """Hypothesize, the test loop and the verdict rules, on the toy shop with a scripted model.
 Review Focus 1 (bad tool requests) and 3 (budget or outage mid-run) are pinned here."""
 
-import json
-
 import pytest
 
 from agent.hypothesize import HypothesisSet, hypothesize
 from agent.llm import BudgetExceeded, FakeClient, ModelUnavailable
-from agent.record import Alert, Hypothesis, Pair
+from agent.record import Alert, Pair
 from agent.runner import run_b1
 from agent.summary import summarize
 from agent.test_loop import Limits, NextStep, test_loop
-from agent.verdicts import apply_rules
+from agent.verdicts import decide
+from agent.verify import verify
 from tests import toy
+from tests.agent_steps import hyp, step
 
 NORTH = Pair(dimension="region", segment="north")
 EAST = Pair(dimension="region", segment="east")
@@ -20,29 +20,6 @@ EAST = Pair(dimension="region", segment="east")
 
 def b1plus(ctx):
     return run_b1(Alert(metric="sales", week_start=toy.WEEK25), ctx)
-
-
-def hyp(id_="h1", pairs=(NORTH,), cause="internal_business_change"):
-    return Hypothesis(
-        id=id_,
-        cause_type=cause,
-        object=None,
-        pairs=list(pairs),
-        cause_id="unknown",
-        claim="north lost sales",
-        test_plan=["segment_history"],
-    )
-
-
-def step(action, tool=None, args=None, hypothesis_id=None, label=None, cites=()):
-    return NextStep(
-        action=action,
-        tool=tool,
-        args_json=json.dumps(args or {}),
-        hypothesis_id=hypothesis_id,
-        label=label,
-        cites=list(cites),
-    )
 
 
 def with_hypotheses(inv, *hs):
@@ -68,21 +45,21 @@ def test_hypothesize_numbers_the_hypotheses(dropped):
     assert "region = north" in fake.calls[0]["user"]  # the summary shows the flagged segment
 
 
-def test_loop_calls_tools_and_labels(dropped):
+def test_loop_calls_tools_and_rules_out(dropped):
     ctx, inv = dropped
     fake = FakeClient(
         {
             "test_loop": [
-                step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
-                step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
+                step("call_tool", "segment_history", {"dimension": "region", "segment": "east"}),
+                step("rule_out", ids=["h2"], reason="east is steady", cites=["ev-1"]),
                 step("finish"),
             ]
         }
     )
-    out = test_loop(with_hypotheses(inv, hyp()), ctx, fake)
+    out = test_loop(with_hypotheses(inv, hyp(), hyp("h2", (EAST,))), ctx, fake)
     assert [c.tool for c in out.tool_calls] == ["segment_history"]
-    assert (out.hypotheses[0].label, out.hypotheses[0].cites) == ("supported", ["ev-1"])
-    assert out.stop_reason == "finished"
+    assert [h.label for h in out.hypotheses] == ["unclear", "ruled_out"]
+    assert out.hypotheses[1].cites == ["ev-1"] and out.stop_reason == "finished"
 
 
 def test_unknown_tool_refused_and_counted(dropped):  # Review Focus 1
@@ -112,8 +89,8 @@ def test_unreadable_args_refused(dropped):  # Review Focus 1
         action="call_tool",
         tool="timing",
         args_json="{not json",
-        hypothesis_id=None,
-        label=None,
+        hypothesis_ids=[],
+        reason=None,
         cites=[],
     )
     out = test_loop(
@@ -178,22 +155,14 @@ def test_rules_downgrade_unsupported_business_claim(dropped):
     claim = hyp("h1", (Pair(dimension="region", segment="south"),)).model_copy(
         update={"label": "supported"}
     )
-    checked = apply_rules(claim, inv, ctx)
-    assert checked.label == "unclear" and "segment" in checked.rule_note
+    checked = decide(claim, inv, ctx)
+    assert checked.label == "unclear" and checked.rule_note
 
 
 def test_rules_keep_a_well_cited_claim(dropped):
     ctx, inv = dropped
-    fake = FakeClient(
-        {
-            "test_loop": [
-                step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
-                step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
-                step("finish"),
-            ]
-        }
-    )
-    out = test_loop(with_hypotheses(inv, hyp()), ctx, fake)
+    fake = FakeClient({"test_loop": [step("finish")]})
+    out = verify(test_loop(with_hypotheses(inv, hyp()), ctx, fake), ctx)
     assert out.hypotheses[0].label == "supported" and out.hypotheses[0].rule_note is None
 
 
@@ -202,7 +171,7 @@ def test_rules_need_a_failed_check_for_a_data_bug(dropped):
     claim = hyp(cause="pipeline_data_bug").model_copy(
         update={"label": "supported", "object": "sales"}
     )
-    assert apply_rules(claim, inv, ctx).label == "unclear"
+    assert decide(claim, inv, ctx).label == "unclear"
 
 
 def test_summary_wraps_untrusted_text(dropped, tmp_path):

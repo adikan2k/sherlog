@@ -29,6 +29,7 @@ class RestoreResult(BaseModel):
     restored_change: float | None
     verdict: Literal["explains", "explains_part", "does_not_explain", "cannot_run"]
     reason: str | None
+    share: float | None = None  # the claimed rows' share of the total in the baseline weeks
 
 
 def _literal(text: str) -> str:
@@ -53,6 +54,18 @@ def restored_total(
         return num
     den = (observed.den or 0.0) - (matched.den or 0.0) + (matched_base.den or 0.0)
     return num / den if den else None
+
+
+def _total_baseline(ctx, m, base_weeks, b) -> float | None:
+    """The total's numerator at its 4-week median (for a count or sum, the baseline itself)."""
+    if m.kind != "ratio":
+        return b.baseline
+    first, last = base_weeks[-1], base_weeks[0] + WEEK
+    rows = ctx.con.execute(
+        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE), {_aggregates(m)} "
+        f"FROM {m.source} WHERE {_where(m, first, last)} GROUP BY 1"
+    ).fetchall()
+    return median([num or 0.0 for _, num, _ in rows]) if rows else None
 
 
 def _cannot(inv: Investigation, reason: str) -> RestoreResult:
@@ -117,6 +130,8 @@ def restore(
         verdict = "explains_part"
     else:
         verdict = "does_not_explain"
+    total_base = _total_baseline(ctx, m, base_weeks, b)
+    share = matched_base.num / total_base if total_base else None
     return (
         RestoreResult(
             observed=b.value,
@@ -126,6 +141,7 @@ def restore(
             restored_change=restored_change,
             verdict=verdict,
             reason=None,
+            share=share,
         ),
         evidence,
     )

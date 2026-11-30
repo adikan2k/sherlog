@@ -396,3 +396,24 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** pure code, one query, and the adjudicator can re-run it.
 - **Alternatives:** restoring each pair separately and adding them up (double-counts overlapping pairs).
 - **Revisit if:** a definition change inside the 4 baseline weeks makes the restore disagree with the total's own baseline.
+
+## D-047 The verify step and `decide` (week 3; amends D-035, builds D-041)
+- **Decision:** the test loop's actions are call a tool, **rule out** (one or several hypotheses, with a reason and at least one cited evidence id), or finish. The model can no longer label anything supported. A new graph node, `verify`, runs after the loop in both modes:
+  - for each hypothesis not ruled out, code runs its required tests, most important first, reusing any identical call already on the record:
+    - business change or external event: `put_it_back` on its pairs, then `timing` on its first pair when it claims a start day, then `segment_history` per pair;
+    - data bug: `data_checks` on its table;
+    - dashboard bug: `reconcile`;
+    - definition change: `definition_versions`;
+  - limits: 4 calls per hypothesis and 20 in all, outside the loop's own limits;
+  - the evidence is added to the hypothesis's citations, and `decide` labels it.
+
+  `decide` for a business change or external event:
+  1. **something happened**: the total moved, or one of its pairs is flagged by the scan's band or by the contribution test (D-045);
+  2. put-it-back explains or explains part (when it cannot run, D-035's band-or-30% rule decides);
+  3. **timing**: a claimed `starts_on` within 2 days of the first low day.
+
+  Other types keep their D-035/D-040 rules. A hypothesis the model ruled out stays ruled out.
+- **The answer's segments:** among supported business hypotheses, those that fully *explain* the move win over those that only explain part (echoes). Among full explanations, the one whose segments cover the smallest share of the total wins, because naming a whole dimension "explains" everything trivially (found on the toy: web plus app is the whole shop).
+- **Why:** F-006: the model would not commit, and the cloud-RCA study says prompts alone don't fix that; code now decides. F-008: the tests no longer depend on the model having steps left.
+- **Alternatives:** a prompt that defines "supported" (rejected, D-041); let the model label and code only veto (the week-2 design that abstained 47% of the time).
+- **Revisit if:** the checkpoint shows code supporting echoes the model would have dismissed, or the verify limits cutting off needed tests.

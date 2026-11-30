@@ -1070,3 +1070,34 @@ something else did? Put it back and see whether the total comes back.
 
 **Line to be able to say in an interview**
 - "To tell a cause from a symptom, code puts the segment back and checks whether the metric recovers. It's one SQL query, the adjudicator re-runs it, and it gives a degree rather than a yes/no."
+
+---
+
+## Gate 26 — Code decides "supported" (week 3, Task 4)
+
+**What it is for.** In week 2 the model would not commit. In 33 of 90 runs it left a
+segment that had clearly moved "unclear" because no document explained it (F-006). Now
+the model proposes and tests, and code decides.
+
+**The flow now**
+
+```
+hypothesize -> test loop -> VERIFY -> adjudicate -> ...
+                (model:      (code: runs each open hypothesis's tests,
+                 tools,       then decide() labels it)
+                 rule out,
+                 finish)
+```
+
+**File by file**
+- `agent/test_loop.py`: three actions only: call a tool, rule out (several at once, with a reason and cited evidence), finish. The prompt shows how many hypotheses are still open.
+- `agent/verify.py`: for each hypothesis left open, runs the tests its cause type needs (business change: put it back, timing if it claims a start day, each segment's history), within 4 calls per hypothesis and 20 in all. It reuses any identical call the model already made.
+- `agent/verdicts.py`, `decide()`: a business change is supported when (1) something happened (the total moved, or one of its segments is flagged by its band or by the contribution test), (2) putting its segments back brings the total back, fully or half way, and (3) any claimed start day is within 2 days of the first low day.
+- `agent/draft.py`: when several business hypotheses are supported, the full explanations beat the partial ones (echoes), and the one covering the least of the total wins.
+
+**Worked example (toy shop, north drop).** h1 names north; h2 names both channels.
+Verify puts each back. Both "explain", because the two channels together are the whole
+shop. North covers half the total, both channels all of it, so the answer names north.
+
+**Line to be able to say in an interview**
+- "The model never declares a hypothesis true. It proposes and can rule things out with evidence; code runs the tests and decides, and when two explanations both work, it picks the simplest."

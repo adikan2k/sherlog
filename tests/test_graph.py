@@ -12,38 +12,15 @@ from agent.draft import Draft
 from agent.graph import NODES, investigate
 from agent.hypothesize import HypothesisSet
 from agent.llm import BudgetExceeded, FakeClient
-from agent.record import Alert, Pair, ProposedHypothesis
+from agent.record import Alert, Pair
 from agent.runner import run_b1
-from agent.test_loop import NextStep
 from agent.trace import Tracer
 from tests import toy
+from tests.agent_steps import proposed, step
 
 ALERT = Alert(metric="sales", week_start=toy.WEEK25)
 NORTH = Pair(dimension="region", segment="north")
 ECHOES = [Pair(dimension="channel", segment="web"), Pair(dimension="channel", segment="app")]
-
-
-def proposed(pairs, claim):
-    return ProposedHypothesis(
-        id="",
-        cause_type="internal_business_change",
-        object=None,
-        pairs=pairs,
-        cause_id="unknown",
-        claim=claim,
-        test_plan=["segment_history"],
-    )
-
-
-def step(action, tool=None, args=None, hypothesis_id=None, label=None, cites=()):
-    return NextStep(
-        action=action,
-        tool=tool,
-        args_json=json.dumps(args or {}),
-        hypothesis_id=hypothesis_id,
-        label=label,
-        cites=list(cites),
-    )
 
 
 def script():
@@ -59,8 +36,7 @@ def script():
             ],
             "test_loop": [
                 step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
-                step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
-                step("label", hypothesis_id="h2", label="ruled_out"),
+                step("rule_out", ids=["h2"], reason="an echo of north", cites=["ev-1"]),
                 step("finish"),
             ],
             "classify": [

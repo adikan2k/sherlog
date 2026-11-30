@@ -93,7 +93,7 @@ from agent.report import render_report
 from agent.runner import run_b1
 from agent.test_loop import test_loop
 from evals.b0 import B0Reply
-from tests.test_adjudicate_draft import hyp
+from tests.agent_steps import hyp
 
 
 @pytest.fixture
@@ -204,6 +204,7 @@ def test_i4_extra_hypotheses_and_pairs_are_dropped_not_fatal():
         cause_id="none",
         claim="c",
         test_plan=[],
+        starts_on=None,
     )
     assert len(HypothesisSet(hypotheses=[p] * 7).hypotheses) == 5
     pairs = [Pair(dimension="d", segment=str(i)) for i in range(4)]
@@ -245,13 +246,12 @@ def test_i6_interval_and_time_results_re_run_after_a_save(dropped):
     import json as _json
 
     from agent.record import Investigation as Inv
-    from tests.test_adjudicate_draft import step
+    from tests.agent_steps import step
 
     ctx, inv = dropped
     sql = "SELECT INTERVAL 3 DAY AS d, TIME '10:00:00' AS t, count(*) AS n FROM sales"
     script = [
         step("call_tool", "run_sql", {"select": sql}),
-        step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
         step("finish"),
     ]
     inv = test_loop(
@@ -259,7 +259,9 @@ def test_i6_interval_and_time_results_re_run_after_a_save(dropped):
     )
     assert inv.tool_calls[0].error is None
     saved = Inv.model_validate(_json.loads(inv.model_dump_json()))
-    assert adjudicate(saved, ctx).adjudication.rerun == {"ev-1": True}
+    from agent.adjudicate import rerun
+
+    assert rerun(saved, ctx, "ev-1")
 
 
 def test_i11_bad_edit_lists_the_valid_choices(toy_ctx):
@@ -308,11 +310,11 @@ def test_i11_edit_object_must_exist(toy_ctx):
 
 
 def test_i5_a_supported_no_change_needs_quiet_facts(dropped):
-    from agent.verdicts import apply_rules
+    from agent.verdicts import decide
 
     ctx, inv = dropped
     h = hyp("h1", (), "no_real_change").model_copy(update={"label": "supported"})
-    checked = apply_rules(h, inv, ctx)
+    checked = decide(h, inv, ctx)
     assert checked.label == "unclear" and "moved" in checked.rule_note
 
 

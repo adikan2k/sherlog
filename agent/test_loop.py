@@ -15,10 +15,9 @@ from pydantic import BaseModel
 
 from agent.context import RunContext
 from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
-from agent.record import Investigation, Label, ToolCall
+from agent.record import Investigation, ToolCall
 from agent.summary import DATA_RULE, schema_text, summarize, tool_result
 from agent.tools import TOOLS, call_tool
-from agent.verdicts import apply_rules
 
 OUT_OF_MODEL = ("budget reached", "model unavailable")
 
@@ -32,15 +31,16 @@ class Limits:
 
 
 class NextStep(BaseModel):
-    """One move. Arguments travel as a JSON string: strict structured outputs allow no
-    free-form objects, and each tool checks its own arguments anyway."""
+    """One move. The model cannot label anything supported: code decides that after the
+    loop (D-041, D-047). Arguments travel as a JSON string: strict structured outputs allow
+    no free-form objects, and each tool checks its own arguments anyway."""
 
-    action: Literal["call_tool", "label", "finish"]
+    action: Literal["call_tool", "rule_out", "finish"]
     tool: str | None
     args_json: str  # the tool's arguments as a JSON object, "{}" when it takes none
-    hypothesis_id: str | None
-    label: Label | None
-    cites: list[str]  # evidence ids backing the label
+    hypothesis_ids: list[str]  # for rule_out: one or several hypotheses
+    reason: str | None  # for rule_out: why, in one line
+    cites: list[str]  # for rule_out: evidence ids that show it
 
 
 def system_prompt(ctx: RunContext, limits: Limits) -> str:
@@ -52,14 +52,14 @@ def system_prompt(ctx: RunContext, limits: Limits) -> str:
     return (
         "You are an on-call business analyst testing hypotheses about why a metric moved. "
         "Each step, choose one action: call_tool (name a tool and give its arguments as a "
-        "JSON object), label (give a hypothesis id, a label of supported, ruled_out or "
-        "unclear, and the evidence ids that back it), or finish.\n"
+        "JSON object), rule_out (name one or more hypotheses, a one-line reason and the "
+        "evidence ids that show it), or finish.\n"
         f"Tools:\n{tools}\n"
         f"Tables and views run_sql may read:\n{schema_text(ctx)}\n"
         f"Limits: {limits.max_steps} steps, {limits.max_tool_calls} tool calls, "
         f"{limits.max_sql} run_sql calls. A repeated identical call is refused.\n"
-        "Use run_sql only when no tool fits. Label every hypothesis before you finish. "
-        "Code re-checks each supported label against the evidence it cites. " + DATA_RULE
+        "Use run_sql only when no tool fits. Code tests and decides every hypothesis you "
+        "leave open; rule one out only with evidence. " + DATA_RULE
     )
 
 
@@ -77,6 +77,7 @@ def _prompt(summary: str, inv: Investigation, results: list[str], steps_left: in
     return (
         f"{summary}\n\nHypotheses:\n{_hypotheses_text(inv)}\n\n"
         f"Results so far:\n{chr(10).join(results) or '(none yet)'}\n\n"
+        f"Open hypotheses: {sum(h.label == 'unclear' for h in inv.hypotheses)}. "
         f"Steps left: {steps_left}."
     )
 
@@ -120,22 +121,24 @@ def _serve(inv, ctx, nxt: NextStep, step: int, seen: set, limits: Limits):
     )
 
 
-def _label(inv: Investigation, nxt: NextStep, step: int) -> tuple[Investigation, str]:
-    ids = [h.id for h in inv.hypotheses]
-    if nxt.hypothesis_id not in ids or nxt.label is None:
-        return inv, f"step {step} label: refused: give one of {', '.join(ids)} and a label"
-    unknown = [c for c in nxt.cites if c not in inv.evidence]
+def _rule_out(inv: Investigation, nxt: NextStep, step: int) -> tuple[Investigation, str]:
+    ids = {h.id for h in inv.hypotheses}
+    named = [i for i in nxt.hypothesis_ids if i in ids]
     cites = [c for c in nxt.cites if c in inv.evidence]
+    if not named or not cites:
+        return inv, (
+            f"step {step} rule_out: refused: name one of {', '.join(sorted(ids))} and cite at "
+            "least one evidence id from the results above"
+        )
     hypotheses = [
-        h.model_copy(update={"label": nxt.label, "cites": cites, "rule_note": None})
-        if h.id == nxt.hypothesis_id
+        h.model_copy(update={"label": "ruled_out", "cites": cites, "rule_note": nxt.reason})
+        if h.id in named
         else h
         for h in inv.hypotheses
     ]
-    note = f"step {step} label: {nxt.hypothesis_id} is {nxt.label}"
-    if unknown:
-        note += f" (ignored unknown evidence ids: {', '.join(unknown)})"
-    return inv.model_copy(update={"hypotheses": hypotheses}), note
+    return inv.model_copy(update={"hypotheses": hypotheses}), (
+        f"step {step} rule_out: {', '.join(named)} ruled out"
+    )
 
 
 def test_loop(
@@ -171,16 +174,15 @@ def test_loop(
         steps += 1
         if nxt.action == "finish":
             stop = "finished"
-        elif nxt.action == "label":
-            inv, line = _label(inv, nxt, steps)
+        elif nxt.action == "rule_out":
+            inv, line = _rule_out(inv, nxt, steps)
             results.append(line)
         else:
             inv, line, at_limit = _serve(inv, ctx, nxt, steps, seen, limits)
             results.append(line)
             if at_limit:
                 stop = "tool-call limit"
-    checked = [apply_rules(h, inv, ctx) for h in inv.hypotheses]
-    return inv.model_copy(update={"hypotheses": checked, "loop_steps": steps, "stop_reason": stop})
+    return inv.model_copy(update={"loop_steps": steps, "stop_reason": stop})
 
 
 test_loop.__test__ = False  # its name starts with "test"; pytest must not collect it

@@ -191,6 +191,7 @@ class ToolCall(BaseModel):
     args: dict
     evidence_id: str | None
     error: str | None
+    phase: Literal["loop", "verify"] = "loop"  # the model asked, or code's verify step did
 
 
 Label = Literal["supported", "ruled_out", "unclear"]
@@ -207,6 +208,7 @@ class ProposedHypothesis(BaseModel):
     cause_id: str  # an id from semantic/causes.yaml, or "unknown"
     claim: str
     test_plan: list[str]  # the tools it means to use
+    starts_on: date | None  # the day it claims the change began (the timing rule, D-047)
 
 
 class Hypothesis(ProposedHypothesis):

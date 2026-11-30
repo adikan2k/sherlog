@@ -96,3 +96,11 @@ def test_put_it_back_refuses_an_unknown_dimension(dropped):
         inv, ctx, "put_it_back", {"pairs": [{"dimension": "(SELECT 1)", "segment": "x"}]}, 1
     )
     assert summary is None and "dimension" in call.error
+
+
+def test_restore_records_how_much_of_the_total_the_pairs_cover(dropped):
+    ctx, inv = dropped
+    north, _ = restore(ctx, inv, [NORTH])
+    whole, _ = restore(ctx, inv, [WEB, Pair(dimension="channel", segment="app")])
+    assert north.share == pytest.approx(0.5, abs=0.02)  # north is half the toy shop
+    assert whole.share == pytest.approx(1.0)  # both channels are the whole shop

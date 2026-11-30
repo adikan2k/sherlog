@@ -1,6 +1,5 @@
 """The eval runner and its statistics, on the toy north drop with scripted models (D-039)."""
 
-import json
 from contextlib import nullcontext
 
 import pytest
@@ -9,13 +8,13 @@ from agent.agent_classify import ClassProposal
 from agent.draft import Draft
 from agent.hypothesize import HypothesisSet
 from agent.llm import Budget, FakeClient
-from agent.record import Alert, Pair, ProposedHypothesis
-from agent.test_loop import NextStep
+from agent.record import Alert, Pair
 from evals.b0 import B0Reply
 from evals.recipes import Case, Labels
 from evals.runner import Job, RunScore, eval_report, evaluate
 from evals.stats import bootstrap_ci, paired_ci, per_case_means
 from tests import toy
+from tests.agent_steps import proposed, step
 
 NORTH = Pair(dimension="region", segment="north")
 ECHOES = [Pair(dimension="channel", segment="web"), Pair(dimension="channel", segment="app")]
@@ -73,29 +72,6 @@ def test_runs_average_before_bootstrap():
     assert per_case_means(scores, "cause_type_ok") == {"a": pytest.approx(1 / 3), "b": 1.0}
 
 
-def proposed(pairs, claim):
-    return ProposedHypothesis(
-        id="",
-        cause_type="internal_business_change",
-        object=None,
-        pairs=pairs,
-        cause_id="unknown",
-        claim=claim,
-        test_plan=["segment_history"],
-    )
-
-
-def step(action, tool=None, args=None, hypothesis_id=None, label=None, cites=()):
-    return NextStep(
-        action=action,
-        tool=tool,
-        args_json=json.dumps(args or {}),
-        hypothesis_id=hypothesis_id,
-        label=label,
-        cites=list(cites),
-    )
-
-
 def agent_script():
     return {
         "hypothesize": [
@@ -103,7 +79,6 @@ def agent_script():
         ],
         "test_loop": [
             step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
-            step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
             step("finish"),
         ],
         "classify": [
@@ -180,7 +155,7 @@ def test_eval_with_fake_client_produces_every_row(jobs, tmp_path):
     ]
     assert result.stopped is None
     agent = next(s for s in result.scores if s.row == "agent")
-    assert agent.cause_type_ok and agent.validity == 1.0 and agent.steps == 3
+    assert agent.cause_type_ok and agent.validity == 1.0 and agent.steps == 2
     b0 = next(s for s in result.scores if s.row == "b0")
     assert b0.validity is not None and b0.validity < 1.0  # "3 points" is not in its table
     report = eval_report(result)

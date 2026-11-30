@@ -400,14 +400,21 @@ TOOLS: dict[str, Tool] = {
 
 
 def call_tool(
-    inv: Investigation, ctx: RunContext, name: str, raw_args: dict, step: int
+    inv: Investigation,
+    ctx: RunContext,
+    name: str,
+    raw_args: dict,
+    step: int,
+    phase: str = "loop",
 ) -> tuple[Investigation, ToolCall, dict | None]:
     """Run one tool. Returns the updated record, the call's log entry, and the summary
     (None when the request was refused; the log entry then says why)."""
     tool = TOOLS.get(name)
     if tool is None:
         error = f"unknown tool {name}; the tools are: {', '.join(TOOLS)}"
-        call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=None, error=error)
+        call = ToolCall(
+            step=step, tool=name, args=raw_args, evidence_id=None, error=error, phase=phase
+        )
         return _logged(inv, call), call, None
     try:
         args = tool.args_model.model_validate(raw_args)
@@ -432,12 +439,16 @@ def call_tool(
     except (ToolError, SqlRejected, ValueError, duckdb.Error) as err:
         # a database error (a wrong column, say) is a reason the model can read (review C1)
         error = str(err).splitlines()[0] if str(err) else type(err).__name__
-        call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=None, error=error)
+        call = ToolCall(
+            step=step, tool=name, args=raw_args, evidence_id=None, error=error, phase=phase
+        )
         return _logged(inv, call), call, None
 
     evidence_id = f"ev-{len(inv.evidence) + 1}"
     evidence = evidence.model_copy(update={"result": summary, "rows": rows})
-    call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=evidence_id, error=None)
+    call = ToolCall(
+        step=step, tool=name, args=raw_args, evidence_id=evidence_id, error=None, phase=phase
+    )
     inv = inv.model_copy(update={"evidence": {**inv.evidence, evidence_id: evidence}})
     return _logged(inv, call), call, summary
 

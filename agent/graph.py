@@ -34,10 +34,11 @@ from agent.route import load_owners
 from agent.runner import STAGES
 from agent.summary import cause_ids
 from agent.test_loop import test_loop
+from agent.verify import verify
 
 Mode = Literal["agent", "ablation"]
 STAGE_NODES = [s.__name__.removesuffix("_stage") for s in STAGES]
-AGENT_NODES = ["hypothesize", "test_loop", "adjudicate", "classify_agent", "draft"]
+AGENT_NODES = ["hypothesize", "test_loop", "verify", "adjudicate", "classify_agent", "draft"]
 NODES = [*STAGE_NODES, *AGENT_NODES, "approve", "deliver"]
 
 
@@ -165,6 +166,7 @@ def build_graph(
     }
     steps["hypothesize"] = lambda inv: hypothesize(inv, ctx, llm)
     steps["test_loop"] = lambda inv: test_loop(inv, ctx, llm)
+    steps["verify"] = lambda inv: verify(inv, ctx)  # code decides, in both modes (D-047)
     if not ablation:
         steps["adjudicate"] = lambda inv: adjudicate(inv, ctx)
     steps["classify_agent"] = lambda inv: classify_agent(inv, ctx, llm, overrides=not ablation)

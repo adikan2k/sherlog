@@ -18,6 +18,7 @@ from agent.record import Answer, Investigation, Pair
 from agent.report import verdict_line
 from agent.summary import DATA_RULE, data, summarize
 from agent.test_loop import _hypotheses_text
+from agent.verdicts import restore_result, restore_verdict
 
 PLACEHOLDER = re.compile(r"\{ev:([A-Za-z0-9_\-]+)\.([^{}\s]+)\}")
 SIGNED = {"change", "gap_alert", "max_gap_before", "low", "high"}  # changes: +12.3%
@@ -133,6 +134,17 @@ def _pairs(inv: Investigation) -> list[Pair]:
     if cause not in BUSINESS:
         return []
     ranked = [h for h in inv.hypotheses if h.label == "supported" and h.cause_type in BUSINESS]
+    full = [h for h in ranked if restore_verdict(h, inv) == "explains"]
+    if full:
+        # a full explanation makes the partial ones redundant (they are echoes), and among
+        # full ones the simplest wins: the one covering the least of the total, since
+        # naming a whole dimension "explains" everything trivially (D-047)
+        def coverage(h):
+            share = (restore_result(h, inv) or {}).get("share")
+            return share if share is not None else 1.0
+
+        smallest = min(coverage(h) for h in full)
+        ranked = [h for h in full if coverage(h) == smallest]
     if not ranked:
         ranked = [h for h in inv.hypotheses if h.label != "ruled_out" and h.cause_type == cause]
     out: list[Pair] = []
