@@ -83,7 +83,9 @@ class ChangeHit(BaseModel):
 class CheckResult(BaseModel):
     """One data-health check on one table."""
 
-    check: Literal["pipeline_log", "completeness", "duplicates", "units"]
+    check: Literal[
+        "pipeline_log", "completeness", "duplicates", "units", "time_of_day", "precision"
+    ]
     passed: bool
     table: str
     pipeline: str | None

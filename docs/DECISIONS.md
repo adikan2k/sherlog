@@ -239,3 +239,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** gameplan check 3, "does the dashboard agree with the definition?", is the only way to catch a number that is wrong because of the dashboard rather than the data. Comparing the alert week's gap with earlier gaps means a long-standing difference is not a new bug.
 - **Alternatives:** a real BI tool (out of scope, gameplan section 4); comparing only the alert week (would flag old, known differences).
 - **Revisit if:** a dashboard needs parameters other than the date window.
+
+## D-030 Two more data checks: time of day, and precision
+- **Decision:**
+  - *Time of day:* for each day of the alert week, compare how its rows spread over four six-hour blocks with the usual spread for that weekday (the median share over the four weeks before). A day fails when the total variation distance (half the sum of the share differences) exceeds 0.12, judged only when at least 20 rows are expected.
+  - *Precision:* for each numeric column and day, the share of values with a fractional part. A day fails when it moves more than 0.30 from the four weeks before, judged only when that share is usually at least 0.20.
+- **Why:** a half-loaded day, a timezone shift and truncated prices break the data without emptying a day or changing its scale, so the four Week-1 checks cannot see them (DESIGN-WEEK2 10.1). On Olist, orders spread 5/22/38/34% over the four blocks, and 71% of prices have cents.
+- **Alternatives:** the plan's "any one block off by 0.25" (misses a +3-hour shift, about 15 points per block); hourly blocks (noisier).
+- **Thresholds:** fixed here, before any case; confirmed by the clean-data backtest (at most 10% of clean weeks flagged), and adjusted at most once from that backtest only.
+- **The one adjustment (2026-11-29, from the clean backtest only):** at 0.12 per day, time of day flagged 75% of clean 2017 weeks. Clean days vary a lot (90th percentile 0.115, maximum 0.337), and there are seven chances a week. Precision was fine (clean shifts never exceed 0.126). The rule became: a week fails when **any day is over 0.40**, or when the **pooled week is over 0.10** against the four weeks before. On clean data the pooled week never exceeds 0.083. A lost afternoon shows about 0.72 on its day, and a +3-hour shift from Wednesday shows 0.122 pooled. After the change, the backtest is back to the Week 1 rates: the new checks flag no clean week. No case had been built when this was set.

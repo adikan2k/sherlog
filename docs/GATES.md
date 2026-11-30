@@ -583,3 +583,26 @@ A dashboard that has always reported 5% too much shows a 5% gap every week, so i
 
 **Calls made (check these)**
 - When a definition changes, the definition-change cases will also update the dashboard, as a BI team would. Otherwise every definition change would look like a dashboard bug.
+
+---
+
+## Gate 11 — Two more data checks: time of day and precision (Task 4)
+
+**What it is for.** Three planted data bugs break the data without emptying a day or
+changing its scale: half a day not loaded, a timezone shift, and prices cut to whole
+reais. The Week 1 checks can't see them; these two can.
+
+**`agent/validate.py`**
+- **Time of day.** Each order has a timestamp, so a day's rows spread over four six-hour blocks. On Olist the spread is about 5% / 22% / 38% / 34%.
+  - The check compares a day's spread with the usual spread for that weekday, using the *total variation distance*: half the sum of the share differences. 0 means the same spread; 1 means no overlap at all.
+  - **A single day over 0.40 fails.** A lost afternoon is about 0.72; clean days never exceed 0.34.
+  - **The pooled week over 0.10 fails.** A +3-hour shift from Wednesday is 0.12 pooled; clean weeks never exceed 0.083.
+- **Precision.** For each money column, the share of values with cents, against the four weeks before. On Olist 71% of prices have cents, and truncation drops that to 0%. A move of more than 0.30 fails, judged only for columns that usually have cents.
+
+**What the clean-data backtest taught.** The first rule (0.12 per day) flagged 75% of
+clean weeks: a single day is noisy, and a week has seven chances. Pooling the week cuts
+the noise. That was the one adjustment the design allows, made from clean data before
+any case existed. Afterwards the new checks flag no clean week.
+
+**Line to be able to say in an interview**
+- "I set the thresholds from what clean data actually does, the noisiest clean day and the noisiest clean week, and only then built the bugs they have to catch."

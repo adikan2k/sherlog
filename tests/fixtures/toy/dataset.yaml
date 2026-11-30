@@ -34,3 +34,4 @@ pipelines:
     table: sales
     rows_sql: SELECT *, CAST(sold_at AS DATE) AS load_date FROM sales
     numeric_columns: [amount]
+    time_column: sold_at

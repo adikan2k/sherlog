@@ -28,6 +28,7 @@ class PipelineConfig(BaseModel):
     table: str
     rows_sql: str  # a SELECT returning the table's rows plus a `load_date` DATE column
     numeric_columns: list[str] = []  # columns whose typical size is checked for unit changes
+    time_column: str | None = None  # a TIMESTAMP column of rows_sql, for the time-of-day check
 
 
 class MetricVersion(BaseModel):

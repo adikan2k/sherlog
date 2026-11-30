@@ -162,16 +162,21 @@ pipelines:
     rows_sql: |
       SELECT o.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
       FROM orders o
+    time_column: order_purchase_timestamp
   load_order_items:
     table: order_items
     rows_sql: |
-      SELECT i.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      SELECT i.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date,
+             o.order_purchase_timestamp AS loaded_at
       FROM order_items i
       JOIN orders o USING (order_id)
     numeric_columns: [price, freight_value]
+    time_column: loaded_at
   load_order_payments:
     table: order_payments
     rows_sql: |
-      SELECT p.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      SELECT p.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date,
+             o.order_purchase_timestamp AS loaded_at
       FROM order_payments p
       JOIN orders o USING (order_id)
+    time_column: loaded_at

@@ -24,6 +24,14 @@ COMPLETENESS_MIN_RATIO = 0.2  # a day with under 20% of its expected rows fails
 COMPLETENESS_MIN_EXPECTED = 20  # days expecting fewer rows than this are not judged
 UNITS_RATIO = 10.0  # a daily median 10x the usual, or a tenth of it, fails
 VALIDATE_LOOKBACK_WEEKS = 4  # "usual" means the four weeks before the alert week
+# Time of day (D-030, set from the clean-data backtest): a single day fails above 0.40
+# (clean days never exceed 0.34; a lost afternoon is about 0.72), and the pooled week
+# fails above 0.10 (clean weeks never exceed 0.083; a +3 h shift from Wednesday is 0.12).
+TOD_MAX_TVD_DAY = 0.40
+TOD_MAX_TVD_WEEK = 0.10
+TOD_MIN_EXPECTED = 20  # days expecting fewer rows than this are not judged
+PRECISION_MAX_SHIFT = 0.30  # the share of values with cents moved more than this
+PRECISION_MIN_SHARE = 0.20  # judged only for columns that usually have cents
 
 
 def _days(week: date) -> list[date]:
@@ -197,7 +205,136 @@ def _check_units(ctx, name, pipeline, week) -> CheckResult | None:
     return _result("units", name, pipeline, bad_days, detail, evidence)
 
 
-CHECKS = [_check_pipeline_log, _check_completeness, _check_duplicates, _check_units]
+def tvd(shares: dict[int, float], usual: dict[int, float]) -> float:
+    """Total variation distance between two spreads over the four blocks: half the sum of
+    the share differences. 0 means identical; 1 means no overlap at all."""
+    return 0.5 * sum(abs(shares.get(b, 0.0) - usual.get(b, 0.0)) for b in range(4))
+
+
+def tod_failures(
+    shares: dict[int, float],
+    usual: dict[int, float],
+    rows: int,
+    expected_rows: float,
+    limit: float = TOD_MAX_TVD_DAY,
+) -> bool:
+    """True when the rows' spread over the four six-hour blocks is further than `limit`
+    from the usual spread. Not judged when too few rows are expected."""
+    if rows == 0 or expected_rows < TOD_MIN_EXPECTED:
+        return False
+    return tvd(shares, usual) > limit
+
+
+def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
+    if not pipeline.time_column:
+        return None
+    start, end = _window(week)
+    sql = (
+        f"SELECT load_date, CAST(hour({pipeline.time_column}) // 6 AS INTEGER) AS block, "
+        f"COUNT(*) AS n FROM ({pipeline.rows_sql}) "
+        f"WHERE load_date >= {_lit(start)} AND load_date < {_lit(end)} "
+        f"GROUP BY 1, 2 ORDER BY 1, 2"
+    )
+    counts: dict[date, dict[int, int]] = {}
+    for day, block, n in ctx.con.execute(sql).fetchall():
+        counts.setdefault(day, {})[block] = n
+
+    def shares(day: date) -> dict[int, float]:
+        total = sum(counts.get(day, {}).values())
+        return {b: n / total for b, n in counts.get(day, {}).items()} if total else {}
+
+    bad, notes, results = [], [], {}
+    for day in _days(week):
+        prior = [day - timedelta(weeks=k) for k in range(1, VALIDATE_LOOKBACK_WEEKS + 1)]
+        prior_shares = [shares(p) for p in prior if shares(p)]
+        if not prior_shares:
+            continue
+        usual = {b: median([s.get(b, 0.0) for s in prior_shares]) for b in range(4)}
+        expected_rows = median([sum(counts.get(p, {}).values()) for p in prior])
+        rows = sum(counts.get(day, {}).values())
+        today = shares(day)
+        results[day.isoformat()] = {"shares": today, "usual": usual}
+        if tod_failures(today, usual, rows, expected_rows):
+            bad.append(day)
+            notes.append(f"{day}: rows moved between times of day")
+
+    # The pooled week against the pooled four weeks before catches a shift that is too
+    # small to see on any one day but runs over several days.
+    def pooled(days: list[date]) -> tuple[dict[int, float], int]:
+        totals = {b: sum(counts.get(d, {}).get(b, 0) for d in days) for b in range(4)}
+        n = sum(totals.values())
+        return ({b: v / n for b, v in totals.items()} if n else {}), n
+
+    week_shares, week_rows = pooled(_days(week))
+    before = [week - timedelta(days=i) for i in range(1, 7 * VALIDATE_LOOKBACK_WEEKS + 1)]
+    usual_week, rows_before = pooled(before)
+    results["week"] = {"shares": week_shares, "usual": usual_week}
+    weekly_rows_expected = rows_before / VALIDATE_LOOKBACK_WEEKS
+    if not bad and tod_failures(
+        week_shares, usual_week, week_rows, weekly_rows_expected / 7, limit=TOD_MAX_TVD_WEEK
+    ):
+        bad = [d for d in _days(week) if counts.get(d)]
+        notes.append(
+            f"the week's rows moved between times of day (distance {tvd(week_shares, usual_week):.2f})"
+        )
+    detail = "; ".join(notes) if notes else "each day's rows fall at the usual times of day"
+    evidence = Evidence(
+        label=f"{name}: rows per six-hour block per day",
+        queries=[sql],
+        function="agent.validate.tod_failures",
+        result=results,
+    )
+    return _result("time_of_day", name, pipeline, bad, detail, evidence)
+
+
+def precision_failures(usual: float | None, today: float | None) -> bool:
+    """True when the share of values with a fractional part moved more than
+    PRECISION_MAX_SHIFT, for a column that usually has cents."""
+    if usual is None or today is None or usual < PRECISION_MIN_SHARE:
+        return False
+    return abs(today - usual) > PRECISION_MAX_SHIFT
+
+
+def _check_precision(ctx, name, pipeline, week) -> CheckResult | None:
+    if not pipeline.numeric_columns:
+        return None
+    start, end = _window(week)
+    queries, notes, bad_days, results = [], [], set(), {}
+    for column in pipeline.numeric_columns:
+        sql = (
+            f"SELECT CASE WHEN load_date < {_lit(week)} THEN NULL ELSE load_date END AS day, "
+            f"AVG(CASE WHEN {column} <> floor({column}) THEN 1.0 ELSE 0.0 END) AS with_cents "
+            f"FROM ({pipeline.rows_sql}) "
+            f"WHERE load_date >= {_lit(start)} AND load_date < {_lit(end)} "
+            f"GROUP BY 1 ORDER BY 1 NULLS FIRST"
+        )
+        queries.append(sql)
+        rows = ctx.con.execute(sql).fetchall()
+        usual = next((v for d, v in rows if d is None), None)
+        daily = {d: v for d, v in rows if d is not None}
+        results[column] = {"usual": usual, **{d.isoformat(): v for d, v in daily.items()}}
+        failing = [d for d, v in sorted(daily.items()) if precision_failures(usual, v)]
+        if failing:
+            bad_days.update(failing)
+            notes.append(f"{column}: share with cents moved from {usual:.0%} from {failing[0]}")
+    detail = "; ".join(notes) if notes else "no numeric column lost or gained its fractions"
+    evidence = Evidence(
+        label=f"{name}: share of values with a fractional part",
+        queries=queries,
+        function="agent.validate.precision_failures",
+        result=results,
+    )
+    return _result("precision", name, pipeline, bad_days, detail, evidence)
+
+
+CHECKS = [
+    _check_pipeline_log,
+    _check_completeness,
+    _check_duplicates,
+    _check_units,
+    _check_time_of_day,
+    _check_precision,
+]
 
 
 def validate_stage(inv: Investigation, ctx: RunContext) -> Investigation:

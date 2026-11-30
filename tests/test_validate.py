@@ -16,7 +16,15 @@ def failed(ctx, metric="sales"):
 
 def test_clean_week_passes_everything(toy_ctx):
     checks = run(toy_ctx).checks
-    assert [c.check for c in checks] == ["pipeline_log", "completeness", "duplicates", "units"]
+    # Week 2 added time_of_day and precision (D-030)
+    assert [c.check for c in checks] == [
+        "pipeline_log",
+        "completeness",
+        "duplicates",
+        "units",
+        "time_of_day",
+        "precision",
+    ]
     assert all(c.passed for c in checks)
 
 

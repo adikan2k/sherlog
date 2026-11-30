@@ -3,6 +3,11 @@
 Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
+## 2026-11-29 (week 2)
+- Week 2 started on branch `week-2-agent`. Tasks 1–4 done: metric versions, case worlds carrying their own config, simulated dashboard queries with reconcile, and two new data checks. 254 tests pass.
+- Every real Olist dashboard query returns exactly the official numbers over the whole data range, checked by a test.
+- **The new time-of-day check was far too sensitive at first.** At 0.12 per day it flagged 75% of clean 2017 weeks, because one day's spread over the four six-hour blocks is noisy (clean maximum 0.34). The one allowed adjustment, from clean data only: a day fails above 0.40, or the pooled week above 0.10 (clean maximum 0.083). The backtest is back to the Week-1 rates. Precision was fine as set.
+
 ## 2026-11-29
 - **Final review of the whole branch** (one fresh reviewer on the most capable model): ready to merge with fixes. It found no critical problems, four important ones and eight minor ones. All five Review Focus items hold. Fixed in one pass, each with a test that failed first; 224 tests pass.
   1. **Stale case cache.** The cache key now covers the dataset and eval config, the context files and the template code. Every cache hit re-checks the labels.
