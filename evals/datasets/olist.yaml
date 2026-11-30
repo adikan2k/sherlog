@@ -195,9 +195,18 @@ targets:
 dev_seed: 20261130
 dev_plan:
   - {template: segment_drop, count: 5}
-  - {template: two_dim_drop, count: 2}
-  - {template: mix_shift, count: 3}
+  - {template: two_dim_drop, count: 3}
+  - {template: mix_shift, count: 4}
+  - {template: two_causes, count: 3}
   - {template: missing_day, count: 1}
   - {template: duplicate_load, count: 1}
   - {template: unit_change, count: 1}
-  - {template: nothing_happened, count: 2}
+  - {template: partial_day, count: 1}
+  - {template: timezone_shift, count: 1}
+  - {template: truncation, count: 1}
+  - {template: double_count_join, count: 1}
+  - {template: wrong_date_column, count: 1}
+  - {template: freight_excluded, count: 1}
+  - {template: counting_rule_changed, count: 1}
+  - {template: currency_changed, count: 1}
+  - {template: nothing_happened, count: 4}

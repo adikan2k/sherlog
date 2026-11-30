@@ -4,6 +4,11 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29 (week 2)
+- **First B1+ score** (Task 8), on 30 cases, before any model code exists (`evals/results/b1plus_dev_first.md`): **19 of 30 cause types right, 18 of 30 on where and on owner.**
+  - Definition changes 3/3, dashboard bugs 2/2, quiet weeks 4/4 (chosen without B1's band), data bugs 5/6.
+  - Business changes only 5 of 15: two-dimension drops 0/3, mix shifts 0/4.
+  - One costly error: a timezone shift that started on a Friday shifted only three days, and the pooled week stayed under the time-of-day line.
+  - "Dropped filter" could not be made material on Olist (F-005), so there are 30 cases, not 31.
 - Task 6 done: every row now returns one structured answer, B1+ classifies by six rules, and the scorer reads only the answer. 274 tests pass. A finding on the way: when the scan flags both the planted segment and one that merely overlaps it, the steadier overlapping one sits more spreads out, so ranking by distance sent the toy drop to the wrong team. Flagged segments now rank by how much of the total they explain. A preview on the 15 Week-1 cases: B1+ gets 8 cause types right (B1: 7). The scan's wider band, needed to keep false alarms down, still misses most planted drops.
 - Task 5 done: the segment scan. **Its own clean-data backtest came first, and it was too noisy:** at ±3 spreads it flagged 19–21% of clean weeks for orders, revenue and delivery days, and 53% for the late rate. The one allowed adjustment, from a grid run on clean weeks only: ±4 spreads, floors unchanged. That brings the three to 6–9%. The late rate stays at 34%, logged as F-004 rather than tuned separately. 262 tests pass.
 - Week 2 started on branch `week-2-agent`. Tasks 1–4 done: metric versions, case worlds carrying their own config, simulated dashboard queries with reconcile, and two new data checks. 254 tests pass.

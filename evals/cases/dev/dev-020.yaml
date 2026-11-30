@@ -1,0 +1,23 @@
+id: dev-020
+dataset: olist
+split: dev
+template: timezone_shift
+seed: 20261130:dev:20:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-12-04'
+params:
+  target: 0
+  day: '2017-12-08'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: time_of_day
+  where_object: null
+  mechanism: null
+  why: timezone_shift

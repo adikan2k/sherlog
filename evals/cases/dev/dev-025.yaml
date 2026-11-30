@@ -1,0 +1,23 @@
+id: dev-025
+dataset: olist
+split: dev
+template: counting_rule_changed
+seed: 20261130:dev:25:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-09-18'
+params:
+  target: 0
+  switch: '2017-09-18'
+labels:
+  cause_type: definition_change
+  owner:
+  - commercial-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: orders
+  mechanism: null
+  why: counting_rule_changed

@@ -1,22 +1,31 @@
 id: dev-011
 dataset: olist
 split: dev
-template: missing_day
-seed: 20261130:dev:11:0
-redraws: 0
+template: mix_shift
+seed: 20261130:dev:11:14
+redraws: 14
 alert:
-  metric: orders
-  week_start: '2017-06-26'
+  metric: late_rate
+  week_start: '2017-08-28'
 params:
-  target: 0
-  day: '2017-07-01'
+  dimension: customer_state
+  segments:
+  - SP
+  fraction: 0.84
 labels:
-  cause_type: pipeline_data_bug
+  cause_type: internal_business_change
   owner:
-  - data-platform
-  where: []
-  correlated: []
-  where_table: orders
-  where_check: completeness
-  mechanism: null
-  why: missing_load
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

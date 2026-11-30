@@ -1,28 +1,33 @@
 id: dev-008
 dataset: olist
 split: dev
-template: mix_shift
-seed: 20261130:dev:8:13
-redraws: 13
+template: two_dim_drop
+seed: 20261130:dev:8:1
+redraws: 1
 alert:
-  metric: late_rate
-  week_start: '2017-08-28'
+  metric: revenue
+  week_start: '2017-08-14'
 params:
-  dimension: payment_type
-  segments:
-  - credit_card
-  fraction: 0.8
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: price_band
+  segment_b: 200+
+  fraction: 0.65
 labels:
   cause_type: internal_business_change
   owner:
-  - payments
+  - marketplace
+  - pricing
   where:
-  - dimension: payment_type
-    segment: credit_card
-  correlated:
   - dimension: seller_state
     segment: SP
+  - dimension: price_band
+    segment: 200+
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
   where_table: null
   where_check: null
-  mechanism: mix
+  where_object: null
+  mechanism: null
   why: unknown

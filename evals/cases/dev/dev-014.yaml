@@ -1,19 +1,33 @@
 id: dev-014
 dataset: olist
 split: dev
-template: nothing_happened
-seed: 20261130:dev:14:1
-redraws: 1
+template: two_causes
+seed: 20261130:dev:14:0
+redraws: 0
 alert:
-  metric: orders
-  week_start: '2018-01-29'
-params: {}
+  metric: revenue
+  week_start: '2017-05-29'
+params:
+  drops:
+  - dimension: seller_state
+    segment: SP
+    fraction: 0.41
+  - dimension: payment_type
+    segment: boleto
+    fraction: 0.7
 labels:
-  cause_type: no_real_change
-  owner: []
-  where: []
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - payments
+  where:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: boleto
   correlated: []
   where_table: null
   where_check: null
+  where_object: null
   mechanism: null
-  why: none
+  why: unknown

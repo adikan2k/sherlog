@@ -1,0 +1,23 @@
+id: dev-017
+dataset: olist
+split: dev
+template: duplicate_load
+seed: 20261130:dev:17:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-05-14'
+params:
+  target: 0
+  day: '2018-05-15'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: duplicates
+  where_object: null
+  mechanism: null
+  why: duplicate_load

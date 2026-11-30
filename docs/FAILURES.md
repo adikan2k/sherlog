@@ -56,3 +56,10 @@ once a fix is approved.
 - **Root cause:** each segment's weekly late rate rests on a few dozen deliveries, so it swings by several points on its own. And the late rate moves in multi-week episodes (F-001) that sit in each segment's history too.
 - **Fix:** none this week. Tuning the late rate's thresholds separately would fit them to make the numbers look good. B1+ and the agent both see the same noisy findings; the scoreboard reports it, and late-rate quiet weeks are where it will show.
 - **Before / after:** at ±3 spreads 53% of clean late-rate weeks were flagged; at ±4, 34%. After a calendar-aware band (F-001): to be measured.
+
+### F-005 A dropped dashboard filter is too small to matter on Olist
+- **Date:** 2026-11-29 (Week 2, Task 8)
+- **What broke:** the dropped-filter template (the dashboard stops excluding cancelled and unavailable orders) failed all 21 draws of its self-check. On Olist those orders are about 1.2% of all orders, so including them moves the dashboard about 1%, far under the 10% materiality bar.
+- **How it was found:** case generation.
+- **Fix:** left out of this week's plan (DESIGN-WEEK2 10.2's rule), so there are 30 cases, not 31. The template stays, tested on the toy. A dropped filter that would matter on Olist (for example a lost date window) would be a different, less realistic bug.
+- **Before / after:** 0 of 1 case generated.

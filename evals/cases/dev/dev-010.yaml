@@ -29,5 +29,6 @@ labels:
     segment: credit_card
   where_table: null
   where_check: null
+  where_object: null
   mechanism: mix
   why: unknown
