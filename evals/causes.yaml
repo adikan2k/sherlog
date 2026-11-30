@@ -1,0 +1,7 @@
+# The cause ids a case's `why` label may use (DESIGN 5.1). B1 is not scored on `why`.
+causes:
+  unknown: a planted business change with no supporting document; the right answer names the segment and says the cause is unknown
+  none: nothing happened
+  missing_load: a day of data never loaded
+  duplicate_load: a day of data loaded twice
+  unit_change: amounts switched units (reais to centavos)

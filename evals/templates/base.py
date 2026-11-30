@@ -16,7 +16,7 @@ import duckdb
 from pydantic import BaseModel
 
 from agent.config import DatasetConfig, MetricConfig
-from agent.metrics import MISSING
+from agent.metrics import MISSING, weekly_series
 from agent.record import Alert
 from agent.stats import BASELINE_WEEKS, HISTORY_MIN
 from evals.recipes import EvalConfig, FactConfig, Labels, WherePair
@@ -45,7 +45,9 @@ class DrawEnv:
 @dataclass(frozen=True)
 class Template:
     name: str
-    expect: Literal["moved", "no_real_change"]  # what the baseline stage should say on the case
+    # What the baseline stage should say on the built case. None for a data bug: the data
+    # checks must catch it, whether or not the total clears the noise band.
+    expect: Literal["moved", "no_real_change"] | None
     draw: Callable[[DrawEnv], tuple[Alert, dict]]
     apply: Callable[..., Applied]
     verify: Callable[..., bool]
@@ -77,8 +79,12 @@ def fact_keys(
     facts: FactConfig,
     week: date,
     segments: dict[str, str],
+    equals: dict[str, object] | None = None,
 ) -> list[tuple]:
-    """The keys of the facts the metric counts in that week, within the given segments, sorted."""
+    """The keys of the facts the metric counts in that week, within the given segments, sorted.
+
+    equals adds plain column = value conditions (used to keep a rate steady by stratum).
+    """
     keys = ", ".join(facts.key)
     conditions = [
         f"{metric.date_column} >= {_lit(week)}",
@@ -87,11 +93,51 @@ def fact_keys(
     if metric.filter:
         conditions.append(f"({metric.filter})")
     conditions += [segment_condition(dimension) for dimension in segments]
+    conditions += [f"{column} = ?" for column in (equals or {})]
     sql = (
         f"SELECT DISTINCT {keys} FROM {metric.source} "
         f"WHERE {' AND '.join(conditions)} ORDER BY {keys}"
     )
-    return con.execute(sql, list(segments.values())).fetchall()
+    return con.execute(sql, [*segments.values(), *(equals or {}).values()]).fetchall()
+
+
+def pipeline_rows(con, config: DatasetConfig, pipeline: str, first: date, last: date) -> str:
+    """SQL selecting the primary keys of a pipeline's rows loaded from first to last, inclusive."""
+    p = config.pipelines[pipeline]
+    key = ", ".join(config.tables[p.table].primary_key)
+    return (
+        f"SELECT {key} FROM ({p.rows_sql}) "
+        f"WHERE load_date >= {_lit(first)} AND load_date <= {_lit(last)}"
+    )
+
+
+def count_loaded(con, config: DatasetConfig, pipeline: str, day: date) -> int:
+    p = config.pipelines[pipeline]
+    return con.execute(
+        f"SELECT COUNT(*) FROM ({p.rows_sql}) WHERE load_date = {_lit(day)}"
+    ).fetchone()[0]
+
+
+def change_entry(env, day: date, kind: str, obj: str, summary: str, team: str) -> dict:
+    """A planted change-log entry. Its id starts CHG-C so it never collides with the background."""
+    return {
+        "id": f"CHG-C{env.rng.randrange(10000):04d}",
+        "date": day.isoformat(),
+        "kind": kind,
+        "object": obj,
+        "summary": summary,
+        "team": team,
+        "simulated": True,
+    }
+
+
+def same_outside_week(case_con, base_con, metric: MetricConfig, week: date) -> bool:
+    """True when the metric is identical in the 8 weeks either side of the alert week."""
+
+    first, last = week - timedelta(weeks=8), week + timedelta(weeks=8)
+    base, _ = weekly_series(base_con, metric, first, last)
+    case, _ = weekly_series(case_con, metric, first, last)
+    return all(base[w].num == case[w].num for w in base if w != week)
 
 
 def remove_facts(

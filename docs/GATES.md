@@ -429,3 +429,36 @@ to slow regions.
 
 **Line to be able to say in an interview**
 - "Before blaming a segment for a rate change, the code checks whether the segment's own rate moved or only its weight. That's the mix-shift trap, and the split is exact, not a heuristic."
+
+---
+
+## Gate 8 (part 1) — The other six case templates (Task 13)
+
+**What it is for.** Every kind of planted case the first 15 need, each a small
+module with `draw` (pick it at random from a seed), `apply` (make the change and
+return the labels) and `verify` (prove the change is there).
+
+| Template | What it plants | The right answer |
+|---|---|---|
+| `segment_drop` (Task 10) | part of one segment's week disappears | business change, that segment, that dimension's team |
+| `two_dim_drop` | part of one *cell* disappears (say São Paulo sellers × credit card) | business change; both halves named; both teams |
+| `mix_shift` | some segments lose business, late and on-time alike, so their own rates hold but the overall rate moves | business change, mechanism **mix** |
+| `missing_day` | one day of one table never loaded; the run is marked failed; a deploy logged the day before | data bug on that table, completeness check, the pipeline's team |
+| `duplicate_load` | one day loaded twice; a re-run logged | data bug, duplicates check |
+| `unit_change` | prices and freight ×100 from one day on; "switched to centavos" logged | data bug, units check |
+| `nothing_happened` | nothing | no real change, nobody |
+
+**One idea to be able to explain:** the data bugs don't have to move the total
+outside the band. A missing day is only a seventh of the week, so the band might
+call it noise. The data checks are what must catch it. Their self-check is "the
+day really is empty", not "the number moved".
+
+**Finding (F-002).** On Olist a mix shift big enough to see is not believable.
+Even removing 90% of every below-average state's deliveries moves the late
+rate only a few points, inside its normal weekly swing. So this week's 15
+cases have no mix shift; the template is built and tested on the toy data and
+waits for a better band.
+
+**Calls made (check these)**
+- I wrote these six templates before their tests, against the test-first rule. To compensate, every test also checks that `verify` fails on an untouched copy.
+- The mix-shift slots go to more segment drops and "nothing happened" cases this week.

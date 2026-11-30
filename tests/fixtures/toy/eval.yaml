@@ -7,3 +7,12 @@ facts:
   sale_facts:
     key: [sale_id]
     cascade: [sales]
+
+# Dataset-specific targets for the templates that need them.
+targets:
+  missing_day: [{metric: sales, pipeline: load_sales}]
+  duplicate_load: [{metric: sales, pipeline: load_sales}]
+  unit_change: [{metric: takings, pipeline: load_sales, columns: [amount], factor: 100}]
+  # The toy has only 1-2 late sales per region a week, so its mix-shift test uses half of
+  # south (2 late of 42 become 1 of 21) and a tight tolerance.
+  mix_shift: [{metric: late_share, stratify_by: is_late, rate_tolerance_points: 1.0}]

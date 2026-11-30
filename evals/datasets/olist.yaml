@@ -114,3 +114,11 @@ events:
         sql: |
           SELECT AVG(is_late) FROM order_facts WHERE is_delivered = 1
             AND delivered_on >= DATE '2017-01-01' AND delivered_on < DATE '2018-01-01'
+
+# Dataset-specific targets for the templates that need them.
+targets:
+  missing_day: [{metric: orders, pipeline: load_orders}]
+  duplicate_load: [{metric: orders, pipeline: load_orders}]
+  unit_change:
+    - {metric: revenue, pipeline: load_order_items, columns: [price, freight_value], factor: 100}
+  mix_shift: [{metric: late_rate, stratify_by: is_late, rate_tolerance_points: 0.5}]
