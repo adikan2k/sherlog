@@ -321,3 +321,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** the pause for a human is the gameplan's rule ("a human approves every report"). In-memory checkpoints are enough while the reviewer answers in the same process (the CLI and the eval runner).
 - **Alternatives:** the SQLite checkpointer (resume across processes, but a fifth dependency); a plain loop with a saved file (D-003's fallback; not needed, the wiring took well under a day).
 - **Revisit if:** approval has to happen later or elsewhere (a web page, Slack): then a persistent checkpointer.
+
+## D-038 B0, and evidence validity for numbers a model typed
+- **Decision:** B0 is one model call. It sees the schema, a table of the metric's total and of every segment holding at least 5% (the alert week, the 4 before, and the change against their median), and the valid cause types and ids. Code routes from its answer: the first pair's dimension owner, else the object's owner, else the metric's. Its confidence is fixed at medium, and an unknown cause id becomes "unknown". For rows that type numbers (B0 and the ablation), `typed_validity` finds each number in the text (thousand separators, percentages, signs; ISO dates skipped). A number counts when some number the row was shown matches it at the precision the text shows. A sign is not required to match ("fell 12.5%" reports -0.125).
+- **Why:** B0 is the "just ask the model" row the agent must beat (DESIGN-WEEK2 7). Validity for typed numbers makes the contrast with the agent's re-run validity measurable rather than asserted.
+- **Alternatives:** give B0 tools (that is the agent); judge B0's numbers with an LLM (unvalidated judge, and code can do it).
+- **Revisit if:** B0's texts use derived numbers the table lacks (sums, ratios) often enough that validity understates it; then add those columns.

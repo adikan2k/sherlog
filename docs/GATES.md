@@ -898,3 +898,32 @@ The trace has 16 lines, one per node. The outbox gets `toy/outbox/regional-sales
 
 **Line to be able to say in an interview**
 - "The graph is a straight line of the same stage functions B1+ uses, plus the model steps, and it physically stops before delivery. A reviewer's edit is validated, delivered, and saved as a candidate test case. It isn't trusted until someone confirms the label."
+
+---
+
+## Gate 20 — B0 and typed-number validity (Task 14)
+
+**What it is for.** To show the agent is worth building, it must beat "just ask the
+model". B0 is that row. And since B0 types its own numbers, we need a way to score
+whether those numbers are real.
+
+**File by file**
+- `evals/b0.py`
+  - `b0_summary` builds what B0 sees: the tables and columns, then one table (below), then the cause types and ids.
+
+| series | 5 weeks … | change vs 4-week median |
+|---|---|---|
+| total | 140 · 142 · 139 · 141 · 99 | -0.2979 |
+| region = north | 49 · 50 · 48 · 49 · 14 | -0.7143 |
+| channel = web | … | … |
+
+  - `run_b0` makes one model call. Code routes from the answer: the owner of the first pair's dimension, else the object's owner, else the metric's. Confidence is "medium" for every answer (B0 has no way to know). The record keeps the table as evidence `ev-b0`.
+- `evals/validity.py`
+  - `numbers_in("fell -12.5% to 1,234")` gives `[-0.125, 1234.0]`. It handles commas, percentages and signs, and skips dates.
+  - `typed_validity(text, sources)`: the share of the text's numbers that match something the row was shown, at the precision the text shows. "12.5%" matches 0.12534 (within 0.0005). "7 states", with no 7 anywhere in the table, does not.
+
+**Worked example**
+B0 writes "Sales fell 29.8%, mostly north (-71.4%), across 7 days." 29.8% and 71.4% match the table. "7" matches nothing, so validity is 2/3. The agent's validity comes from re-running its queries instead, because it never types a number.
+
+**Line to be able to say in an interview**
+- "B0 is the honest baseline: same data, one call, no tools. We measure its numbers the same way a reviewer would, by checking each one against what it was shown."
