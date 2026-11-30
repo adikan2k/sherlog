@@ -516,3 +516,41 @@ whether B1 notices is B1's score.
 **Limits (check these)**
 - No customer-state or category case. No state but São Paulo and no category is big enough for a 10% move.
 - Most cases fall in 2017, because 2018 has more event windows and noisier weeks.
+
+---
+
+## Gate 9 — The scorer and the first B1 scoreboard (Task 15)
+
+**What it is for.** Turning fifteen runs into numbers a reader can trust, with
+rules simple enough to check by hand. No model judges anything.
+
+**File: `evals/score.py`**
+- `score_case` compares one run with its case's labels.
+  - **Cause type:** an exact match.
+  - **Where:**
+    - business change: the first ranked segment is the planted one (top 1), or all planted segments are in the first three (top 3);
+    - mix shift: B1 must also say "mix";
+    - data bug: the right table, *and* the right kind of check failed;
+    - quiet week: nothing ranked.
+  - **Correlated miss:** B1 named a segment that only moved because it overlaps the planted one. Counted, never credited.
+  - **Owner:** only the first-named owner counts, so naming two can't raise the score.
+  - **Costly errors:** a data bug called a business change, or the other way round.
+- `scoreboard` gives counts per template and in total, the costly errors, three fixed notes on what B1 cannot do by construction, and one line per case.
+
+**The first score: 7 of 15**
+
+| | cases | right |
+|---|---|---|
+| data bugs | 3 | **3** (the right table, the right check, the right team) |
+| nothing happened | 2 | **2** |
+| segment drops | 5 | 2 (both credit card) |
+| two-dimension drops | 2 | 0 |
+| mix shifts | 3 | 0 |
+
+Zero costly errors. **All eight misses are one miss:** the planted change was
+material, but B1's band called it noise (F-001). When B1 *did* see a move, it
+named the right segment and owner every time.
+
+**How to read it (for an interview)**
+- "The statistics-only baseline is strong exactly where it should be: data bugs, and staying quiet when nothing happened. Its weakness is sensitivity. Weekly business data is noisy, and a ±3-spread band misses changes a business would care about."
+- "That gives the agent a concrete job in week 2: notice material changes the band calls noise, without losing B1's perfect record on data bugs."

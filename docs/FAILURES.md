@@ -33,3 +33,9 @@ Every real failure goes here. This file is the answer to "what went wrong?"
 - **Fix:** D-025 changed what makes a case valid. A mix shift now only needs to move the overall rate more than 0.5 points while each planted segment's own rate holds within 0.5 points. B1's band need not notice. Three mix-shift cases are in the development set, and B1 is expected to miss most of them, which is the honest result.
 - **Before / after:** before, 0 of 3 mix-shift cases could be generated; after, 3 of 3 (11 redraws at most).
 - **What it taught me:** check that a trap can actually be planted before building the case set around it.
+
+**F-001 update (Task 15, first B1 score).** All eight B1 misses on the first 15
+cases are this failure: three segment drops, two two-dimension drops and three
+mix shifts, each material (at least a 10% move, or 0.5 points for a mix shift),
+each called "no real change" by the band. Before: 7 of 15. After: to be measured
+once a fix is approved.

@@ -206,3 +206,16 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** keep the band rule and accept a credit-card-only case set (a meaningless scoreboard); lower the band's threshold (tuning the detector to make cases, which D-013 forbids).
 - **Consequence:** some planted cases now fall inside B1's band, and B1 will call them "no real change". That is a B1 miss, counted on the scoreboard. It is what F-001 predicts.
 - **Revisit if:** the owner prefers the original rule; regenerating with it takes one command.
+
+## D-026 How a B1 run is scored against a case
+- **Decision:** each case is scored on these columns.
+  - **Cause type:** exact match with the label.
+  - **Where, top 1 / top 3**, for a business change: the first ranked pair is a labelled pair, or every labelled pair is among the first three. For a mix-shift label, both also need the mechanism "mix". For a data bug: the classified table is the labelled table and a check of the labelled kind failed. For "nothing happened": the cause type is right and nothing is ranked.
+  - **Correlated miss:** the first ranked pair is not planted but is in the label's correlated list. Counted in its own column, never credited.
+  - **Owner:** the first-named owner is in the label (or nobody, when the label is nobody). Naming two owners is counted separately and never raises the score.
+  - **Costly errors:** a data bug reported as a business change or as no change; a business change reported as a data bug.
+
+  Week 1 reports counts per template and in total, without percentages or intervals. Three fixed notes say what B1 cannot do by construction.
+- **Why:** structured scoring is the point of the project (PRIOR_ART.md), and every rule here can be checked by code, so there is no judge to validate (evals-skills: code checks for objective failures).
+- **Alternatives:** keyword matching on the report text (what a prior project did, and called crude); one accuracy number (hides where B1 fails, D-011).
+- **Revisit if:** week 2 adds the "why" score and the model baselines.

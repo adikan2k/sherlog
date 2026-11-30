@@ -7,6 +7,7 @@
     python -m evals.cli backtest  --dataset NAME            false alarms on clean data
     python -m evals.cli events    --dataset NAME            real events and their quoted figures
     python -m evals.cli generate  --dataset NAME --split dev   seeds -> the development cases
+    python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
 """
@@ -28,6 +29,7 @@ from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
 from evals.recipes import load_case, load_eval_config, save_case
+from evals.score import score_case, scoreboard
 from evals.simulate import background_changelog, build_context, write_jsonl
 
 
@@ -176,6 +178,35 @@ def _generate_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _score_command(args: argparse.Namespace) -> int:
+    folder = paths.repo_root() / "evals" / "cases" / args.split
+    files = sorted(folder.glob("*.yaml"))
+    if not files:
+        print(f"no cases in {folder}; run: python -m evals.cli generate", file=sys.stderr)
+        return 2
+    scores = []
+    for path in files:
+        try:
+            case, config, built = _build(path)
+        except BuildError as error:
+            print(str(error), file=sys.stderr)
+            return 2
+        if case.dataset != args.dataset:
+            continue
+        with open_context(built.db_path, config, built.context_dir) as ctx:
+            inv = run_b1(case.alert, ctx)
+        save_run(inv, paths.data_dir() / "runs" / case.dataset / f"{case.id}.json")
+        scores.append(score_case(case, inv))
+    board = scoreboard(scores)
+    print(board)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        title = f"# B1 scoreboard: {args.dataset}, {args.split} cases\n\n"
+        args.out.write_text(title + board, encoding="utf-8")
+        print(f"written to {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -210,6 +241,12 @@ def main(argv: list[str] | None = None) -> int:
     generate.add_argument("--dataset", required=True)
     generate.add_argument("--split", choices=["dev", "heldout"], required=True)
     generate.set_defaults(handler=_generate_command)
+
+    score = commands.add_parser("score", help="run B1 on every case and print the scoreboard")
+    score.add_argument("--dataset", required=True)
+    score.add_argument("--split", choices=["dev"], required=True)
+    score.add_argument("--out", type=Path, help="also write the scoreboard to this file")
+    score.set_defaults(handler=_score_command)
 
     args = parser.parse_args(argv)
     return args.handler(args)

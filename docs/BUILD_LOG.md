@@ -4,6 +4,19 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- **First B1 score** (Task 15), recorded before anything in B1 was changed. Full table in `evals/results/b1_dev_first.md`.
+
+  | | cases | cause type right | where right | owner right |
+  |---|---|---|---|---|
+  | segment drop | 5 | 2 | 2 | 2 |
+  | two-dimension drop | 2 | 0 | 0 | 0 |
+  | mix shift | 3 | 0 | 0 | 0 |
+  | data bugs (missing day, duplicate, ×100) | 3 | 3 | 3 | 3 |
+  | nothing happened | 2 | 2 | 2 | 2 |
+  | **total** | **15** | **7** | **7** | **7** |
+
+  Zero costly errors: no data bug reported as a business change, and no business change reported as a data bug. **All eight misses are the same miss:** B1 said "no real change" because the planted change fell inside its noise band (F-001). Whenever B1 did say the number moved, it named the right segment and the right owner. The two it caught were the two credit-card drops, the only segment big enough to clear the band.
+- What this means for week 2: the agent's first job is not a better story. It is noticing a material change that the band calls noise. And B1's data-bug detection (3 of 3, routed to the right team with the change-log entry quoted) is a strong baseline the agent must not lose.
 - Task 11 done: the clean-data backtest and the real-event check (`evals/results/`). 169 tests pass.
 - **Backtest** (18 seconds): the four data checks never fail on a clean week. False alarms from the band are 0% for orders, 0% for revenue in 2017 but 12.5% in 2018, 6.5% and 18.8% for the late rate, and 6.5% and 0% for delivery days. Every 2018 flag is a week just after a real event whose baseline still contains it: the revenue rebound after the World Cup, the late rate recovering after Christmas. **Ruling: no constant changed**, because a trend adjustment would not fix aftermath. Logged as F-001.
 - **Real events, computed once:**
