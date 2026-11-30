@@ -31,10 +31,12 @@ def system_prompt() -> str:
         "pipeline data bug, the dashboard for a dashboard bug, the metric for a "
         "definition change, otherwise null); the segments it is about as "
         'dimension/segment pairs; a cause id from the list below ("unknown" when no '
-        "document explains a business change); a one-line claim; and the tools you "
-        "would use to test it.\n"
-        "Name every FLAGGED segment in some hypothesis, even one you expect to rule out "
-        "(a segment can move only because another one did).\n"
+        "document explains a business change); a one-line claim; the tools you would use "
+        "to test it; and starts_on, the day you think the change began (YYYY-MM-DD), or "
+        "null if you cannot tell.\n"
+        "Name every FLAGGED or CONTRIBUTION-FLAGGED segment in some hypothesis, even one "
+        "you expect to rule out (a segment can move only because another one did). Code "
+        "tests each hypothesis and decides it; you do not.\n"
         f"Cause ids:\n{ids}\n"
         "Never write a number you did not read in the summary. " + DATA_RULE
     )
