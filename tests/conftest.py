@@ -1,5 +1,7 @@
 """Shared test fixtures. Everything here runs on the toy dataset (tests/toy.py)."""
 
+import shutil
+from contextlib import ExitStack
 from pathlib import Path
 
 import duckdb
@@ -35,3 +37,37 @@ def toy_ctx(toy_db, toy_config, tmp_path) -> RunContext:
         build_context(con, toy_config, toy.TOY_DIR / "context", context_dir, seed=1)
     with open_context(toy_db, toy_config, context_dir) as ctx:
         yield ctx
+
+
+@pytest.fixture
+def broken(toy_db, toy_config, tmp_path):
+    """Make a changed copy of the toy database and return a read-only run context on it.
+
+    broken(sql, params=(), pipeline_edits=()) copies the toy database, runs sql on a
+    writable connection, rebuilds the simulated context from the changed copy (with any
+    pipeline log edits), and opens it read-only. It can be called more than once per test.
+    """
+    stack = ExitStack()
+    count = 0
+
+    def make(sql: str, params=(), pipeline_edits=()) -> RunContext:
+        nonlocal count
+        count += 1
+        folder = tmp_path / f"broken{count}"
+        folder.mkdir()
+        db_path = folder / "case.duckdb"
+        shutil.copy(toy_db, db_path)
+        with duckdb.connect(str(db_path)) as con:
+            con.execute(sql, list(params))
+            build_context(
+                con,
+                toy_config,
+                toy.TOY_DIR / "context",
+                folder / "context",
+                seed=1,
+                pipeline_edits=pipeline_edits,
+            )
+        return stack.enter_context(open_context(db_path, toy_config, folder / "context"))
+
+    with stack:
+        yield make

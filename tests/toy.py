@@ -56,3 +56,14 @@ def write_toy_raw(raw_dir: Path, weeks: int = 30) -> None:
                             str(late).lower(),
                         ]
                     )
+
+
+# The alert week most tests use, and its Wednesday.
+WEEK25 = date(2024, 6, 24)  # TOY_START + 25 weeks
+WED = date(2024, 6, 26)
+
+# A business-sized drop: 70% of north's sales gone in week 25 (every sale whose id ends 0-6).
+DROP_NORTH_70 = (
+    "DELETE FROM sales WHERE region = 'north' AND sale_id % 10 < 7 "
+    "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+)

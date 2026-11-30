@@ -118,3 +118,14 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** Olist has none of this, and routing and the data checks need it. Eighty unrelated entries make "something changed near the date" worthless as proof on its own, which is the trap a real change log sets. Building the pipeline log from the case's own database means a planted business change cannot be told from a data bug just by comparing the log with the table.
 - **Alternatives:** a hand-written change log (small and convenient for the agent); a pipeline log built once from the untouched data (it would disagree with every planted case's tables).
 - **Revisit if:** the background entries turn out to be too easy to tell apart from planted ones.
+
+## D-018 Four data checks, with fixed starting thresholds
+- **Decision:** before any business explanation, four checks run on the tables and pipelines the metric depends on, for the alert week:
+  1. **Pipeline log:** every day has a run, and every run succeeded.
+  2. **Completeness:** no day is empty or nearly empty. A day fails when it has under 20% of its expected rows. Expected is the median of the same weekday in the four weeks before. Days expecting fewer than 20 rows are not judged.
+  3. **Duplicates:** no primary-key value appears twice among the rows loaded that week.
+  4. **Units:** for each numeric column, no day's median is 10 times larger or smaller than the median of the four weeks before.
+- **Why:** these are the checks that catch the three Week 1 data bugs (a missing day, a duplicate load, a ×100 unit change) and they need no change-log entry, so they still work when nobody wrote the change down. The completeness threshold is set for whole-day gaps, so a business dip in one region (a segment-sized drop) passes. Units are judged per day because a unit change can start mid-week.
+- **Alternatives:** statistical tests on every column (more to explain, more false alarms); a data-quality library such as Great Expectations (a dependency, and more than four checks need).
+- **Thresholds:** 0.2, 20 and 10 are starting values chosen before any case exists. They may move once, from the Task 11 backtest on clean data, with the reason written here. Never from case labels.
+- **Revisit if:** the backtest shows these checks failing on clean weeks.

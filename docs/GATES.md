@@ -159,3 +159,56 @@ this module makes them up, reproducibly, and labels every line `simulated`.
 - Ten teams rather than "six or so": one per business area, plus metric owners and three data-engineering teams.
 - Background dashboard entries name dashboards (`orders_weekly`) that won't exist until week 2.
 - Olist has no orders on Jan 2–4, 2017, so those days' pipeline runs show 0 rows. That is the real data.
+
+---
+
+## Gate 4 — The validation stage (Task 6)
+
+**What it is for.** The first question every analyst asks: *is the number wrong,
+or did the business change?* These four checks look for direct evidence that
+the data itself is broken, before anyone looks for a business story.
+
+**File:** `agent/validate.py`. It finds the pipelines that load the tables the
+metric depends on (three for every Olist metric), and runs each check on each
+pipeline for the alert week.
+
+| Check | Fails when | Catches |
+|---|---|---|
+| Pipeline log | a day has no run, or a run did not succeed | a failed nightly load |
+| Completeness | a day has under 20% of its usual rows, "usual" being the median of the same weekday in the four weeks before | a missing day |
+| Duplicates | a primary-key value was loaded twice that week | a duplicate load |
+| Units | a numeric column's median on a day is 10× (or a tenth of) the median of the four weeks before | reais switched to centavos |
+
+Each check returns pass or fail, the table and pipeline, the failing days, a
+one-line detail, and its evidence (the SQL, or for the log, the runs it read).
+The pass/fail logic sits in small pure functions (`completeness_failures`,
+`units_failures`, `pipeline_log_failures`) so it can be tested and re-run alone.
+
+**Worked example (toy shop, Wednesday 2024-06-26).** Usual Wednesdays have 20 or 21 sales.
+
+| What was done to the copy | Pipeline log | Completeness | Duplicates | Units |
+|---|---|---|---|---|
+| nothing | pass | pass | pass | pass |
+| deleted every Wednesday sale | pass | **fail** (0 rows, expected about 20) | pass | pass |
+| marked Wednesday's run failed | **fail** | pass | pass | pass |
+| loaded Wednesday twice | pass | pass | **fail** (21 ids appear twice) | pass |
+| amounts ×100 from Wednesday on | pass | pass | pass | **fail** (Wed–Sun) |
+| 70% of north's sales gone all week | pass | pass | pass | pass |
+
+The last row matters most. A business-sized dip in one region leaves each day
+at about 13 of 20 sales, far above the 20% line, so it is *not* called a data
+bug. That is the costly error the gameplan warns about: a real business change
+reported as a data bug.
+
+**On real data.** All ten checks pass on six real weeks (the strike, Black
+Friday, Christmas, March 2018, February 2017, a June week). Real events are not
+mistaken for broken data.
+
+**Lines to be able to say in an interview**
+- "A data-bug verdict needs direct evidence, a failed check, not just a strange number."
+- "None of the checks reads the change log, so they still catch a change nobody wrote down."
+
+**Calls made (check these)**
+- Units are judged day by day, because a unit change can start mid-week.
+- Duplicates are checked only on the three tables loaded by a pipeline, within the alert week.
+- A duplicate load of orders also duplicates rows in the items check, because that check joins orders. Both fail; the classifier takes the first in config order, which is orders.
