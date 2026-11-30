@@ -26,7 +26,7 @@ from pathlib import Path
 import duckdb
 
 from agent.baseline import baseline_stage, judge_week
-from agent.config import DatasetConfig
+from agent.config import DatasetConfig, load_config
 from agent.context import open_context
 from agent.metrics import weekly_series
 from agent.record import Alert, Investigation
@@ -72,6 +72,8 @@ class Workspace:
     base_db: Path
     context_src: Path
     out_root: Path  # where built cases are cached
+    config_src: Path | None = None  # default: semantic/<dataset>
+    dashboards_src: Path | None = None  # default: dashboards/<dataset>
     _eligible: dict[str, list[date]] = field(default_factory=dict)
     _base_ready: bool = False
 
@@ -118,7 +120,8 @@ def _passes(template, ws: Workspace, built, base_con, alert, params, seed: str) 
         rng=random.Random(f"{seed}:verify"),
         weeks=lambda m: eligible_weeks(ws, m),
     )
-    with open_context(built.db_path, ws.config, built.context_dir) as ctx:
+    config = load_config(built.config_dir)  # the case's own config (D-028)
+    with open_context(built.db_path, config, built.context_dir, built.dashboards_dir) as ctx:
         if not template.verify(ctx.con, base_con, alert, params, env):
             return False
         if template.expect is None:
@@ -161,10 +164,25 @@ def _one_case(split, seed, index, template, ws, base_con, fingerprint, templates
             params=params,
             labels=Labels(cause_type="no_real_change", owner=[], why="none"),  # replaced below
         )
-        setup = setup_digest(ws.config, ws.eval_config, ws.context_src, template.name, templates)
+        setup = setup_digest(
+            ws.config,
+            ws.eval_config,
+            ws.context_src,
+            template.name,
+            templates,
+            dashboards_src=ws.dashboards_src,
+        )
         folder = ws.out_root / recipe_hash(case, fingerprint, setup)
         built, applied = materialise(
-            case, ws.config, ws.eval_config, ws.base_db, ws.context_src, folder, templates
+            case,
+            ws.config,
+            ws.eval_config,
+            ws.base_db,
+            ws.context_src,
+            folder,
+            templates,
+            config_src=ws.config_src,
+            dashboards_src=ws.dashboards_src,
         )
         if _passes(template, ws, built, base_con, alert, params, case_seed):
             (folder / "DONE").write_text(applied.labels.model_dump_json(), encoding="utf-8")

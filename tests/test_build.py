@@ -14,7 +14,9 @@ EVAL = load_eval_config(TOY_DIR / "eval.yaml")
 
 
 def build(case, toy_config, toy_db, out_root):
-    return build_case(case, toy_config, EVAL, toy_db, TOY_DIR / "context", out_root)
+    return build_case(
+        case, toy_config, EVAL, toy_db, TOY_DIR / "context", out_root, config_src=TOY_DIR
+    )
 
 
 def week25_north(db_path):
@@ -99,7 +101,7 @@ def test_changing_the_setup_rebuilds_the_case(toy_config, toy_db, tmp_path):
     (src / "owners.yaml").write_text(
         (src / "owners.yaml").read_text().replace("shop-data", "data-team"), encoding="utf-8"
     )
-    again = build_case(a_case(), toy_config, EVAL, toy_db, src, tmp_path)
+    again = build_case(a_case(), toy_config, EVAL, toy_db, src, tmp_path, config_src=TOY_DIR)
     assert again.db_path.parent != first.db_path.parent
 
 

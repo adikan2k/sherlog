@@ -227,3 +227,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** "the number means something new" is one of the six cause types (gameplan section 4). It can only be tested if the code knows definitions change, and the agent must be told so as a fact, not left to guess it (DESIGN-WEEK2 5.3).
 - **Alternatives:** separate metric names per version (orders_v2), which loses the link between versions; dbt MetricFlow (D-005).
 - **Revisit if:** a definition change needs more than a new aggregate or filter, such as a new source view.
+
+## D-028 A case world carries its own config
+- **Decision:** a built case folder holds a copy of the dataset's `dataset.yaml`, `metrics.yaml` and dashboard queries, with the template's patch applied (a new metric version, a replaced dashboard query), next to its database and context. Every run of a case loads its config from that folder, never from the repository.
+- **Why:** definition-change and dashboard-bug cases change the config, not the data. Keeping the patch inside the case means the repository's definitions never change, and the cache key covers the patch (DESIGN-WEEK2 5.4).
+- **Alternatives:** patching the repository's files per run (dangerous, and leaks the answer into the shared config); passing patches through every stage (spreads case knowledge into agent code).
+- **Revisit if:** a case needs to change something other than metrics and dashboards.

@@ -93,11 +93,13 @@ def _build_command(args: argparse.Namespace) -> int:
 
 def _run_command(args: argparse.Namespace) -> int:
     try:
-        case, config, built = _build(args.case)
+        case, _, built = _build(args.case)
     except BuildError as error:
         print(str(error), file=sys.stderr)
         return 2
-    with open_context(built.db_path, config, built.context_dir) as ctx:
+    with open_context(
+        built.db_path, load_config(built.config_dir), built.context_dir, built.dashboards_dir
+    ) as ctx:
         inv = run_b1(case.alert, ctx)
     out = paths.data_dir() / "runs" / case.dataset / f"{case.id}.json"
     save_run(inv, out)
@@ -187,13 +189,15 @@ def _score_command(args: argparse.Namespace) -> int:
     scores = []
     for path in files:
         try:
-            case, config, built = _build(path)
+            case, _, built = _build(path)
         except BuildError as error:
             print(str(error), file=sys.stderr)
             return 2
         if case.dataset != args.dataset:
             continue
-        with open_context(built.db_path, config, built.context_dir) as ctx:
+        with open_context(
+            built.db_path, load_config(built.config_dir), built.context_dir, built.dashboards_dir
+        ) as ctx:
             inv = run_b1(case.alert, ctx)
         save_run(inv, paths.data_dir() / "runs" / case.dataset / f"{case.id}.json")
         scores.append(score_case(case, inv))

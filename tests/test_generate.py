@@ -24,6 +24,7 @@ def workspace(toy_config, toy_db, tmp_path, eval_config=EVAL):
         base_db=toy_db,
         context_src=TOY_DIR / "context",
         out_root=tmp_path / "built",
+        config_src=TOY_DIR,
     )
 
 

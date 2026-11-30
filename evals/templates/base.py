@@ -30,6 +30,9 @@ class Applied(BaseModel):
     labels: Labels
     extra_changes: list[dict] = []  # change-log entries the case adds
     pipeline_edits: list[dict] = []  # edits to the generated pipeline log
+    # changes to the case's own config (D-028): {"metrics": {name: {"versions": [...]}},
+    #                                          "dashboards": {metric: sql_text}}
+    config_patch: dict = {}
 
 
 @dataclass

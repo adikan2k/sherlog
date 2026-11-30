@@ -20,13 +20,21 @@ class RunContext:
     con: duckdb.DuckDBPyConnection  # opened read-only: the database itself refuses writes
     config: DatasetConfig
     context_dir: Path
+    dashboards_dir: Path | None = None  # the dashboard queries this world's BI tool runs
 
 
 @contextmanager
-def open_context(db_path: Path, config: DatasetConfig, context_dir: Path) -> Iterator[RunContext]:
+def open_context(
+    db_path: Path,
+    config: DatasetConfig,
+    context_dir: Path,
+    dashboards_dir: Path | None = None,
+) -> Iterator[RunContext]:
     """Open the database read-only for the length of a `with` block, then close it."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
-        yield RunContext(con=con, config=config, context_dir=context_dir)
+        yield RunContext(
+            con=con, config=config, context_dir=context_dir, dashboards_dir=dashboards_dir
+        )
     finally:
         con.close()

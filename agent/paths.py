@@ -30,6 +30,11 @@ def dataset_dir(dataset: str) -> Path:
     return repo_root() / "semantic" / dataset
 
 
+def dashboards_dir(dataset: str) -> Path:
+    """The folder holding a dataset's (simulated) dashboard queries."""
+    return repo_root() / "dashboards" / dataset
+
+
 def context_src_dir(dataset: str) -> Path:
     """The folder holding a dataset's committed (simulated) company context."""
     return repo_root() / "context" / dataset
