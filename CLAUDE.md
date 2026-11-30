@@ -13,9 +13,12 @@ with SQL, and names the team that owns it. A human approves every report.
   `docs/GAMEPLAN.md` section 12.
 - **Decision first, code second.** Before creating a new module, add an entry to
   `docs/DECISIONS.md` (what, why, alternatives, revisit-if).
-- **Explain-back gate.** After each module, stop and give the owner a short
-  plain-English walkthrough. He must be able to explain every line in an
-  interview. Don't move on until he says he has it.
+- **Explain-back log** (changed by the owner on 2026-11-29; it replaces the
+  explain-back gate). After each module, write a plain-English walkthrough in
+  `docs/GATES.md`: what it does, file by file, a worked example, and the calls
+  made. Don't stop for sign-off. At the end of each week of the plan, give the
+  owner one visual summary of the workflow, the work done and where the project
+  stands. He must still be able to explain every line in an interview.
 - **Workflow:** superpowers (brainstorm, written plan, test-first build, review).
 - **Four working rules:** think before coding and state assumptions; keep it
   simple, no features or abstractions nobody asked for; make small, surgical
