@@ -4,6 +4,8 @@ Copied from the build's progress log (which is scratch and gets deleted). Each l
 decision made on the owner's behalf while working without stops: what was decided, why,
 and what it costs if wrong. The important ones are also in the week-2 summary page.
 
+## Rulings
+
 - Task 1: Ruling: weekly_series adds result["versions"] only when the metric has versions, so every Week-1 evidence result keeps its shape — cost: consumers must treat "versions" as optional.
 - Task 2: Ruling: materialise/build_case/setup_digest take optional config_src and dashboards_src (default: the dataset folders) instead of a new required argument, so Week-1 callers keep working; Workspace gains the same two fields — cost: toy tests must pass config_src=TOY_DIR.
 - Task 3: Ruling: the evidence function is named agent.reconcile.gap (the plan named none); dashboards/olist/README.md marks the folder simulated (CLAUDE.md honesty rule) — cost: none.
@@ -55,3 +57,22 @@ and what it costs if wrong. The important ones are also in the week-2 summary pa
 - Task 15: Ruling: a B0 outage (it has no fallback) scores as an abstention — cost: none.
 - Task 15: Ruling: `eval_report` takes the whole `EvalResult` (scores, the stop note, the spend), not bare scores — cost: none.
 - Task 15: Ruling: the code was committed (c753732) and one real investigation was run as a smoke test ($0.004, 44 s, orders week of 2018-05-21) before the full eval; the report is committed separately — cost: none.
+- Final: Ruling: the guard blocks functions by name prefix (read_, parquet_, glob, sniff_, duckdb_, pragma_, getenv, current_setting, query, iceberg_, delta_) rather than allow-listing every function — an allow-list would refuse ordinary SQL the model needs — cost: a file-reading function with another prefix would pass the name check (the read-only connection still holds).
+- Final: Ruling: WITH is allowed only at the top of a query, and each CTE sees only configured tables and earlier CTEs — simpler than sqlglot scope resolution and closes the hole — cost: a nested WITH the model writes is refused with a reason.
+- Final: Ruling: extra hypotheses (over 5) and B0 pairs (over 3) are dropped, not refused; test_hypothesize_caps_at_five and test_b0_reply_allows_at_most_three_pairs changed to assert truncation — a sixth idea must not cost the run — cost: the plan's validator behaviour changed.
+- Final: Ruling: numbers_in now reads "points" as percentage points (÷100); test_numbers_in_parses_formats updated — cost: none.
+- Final: Ruling: confidence counts supported causes by (cause type, object), so two segments of one business change stay one cause — cost: two competing business explanations also count as one; their pairs are both reported.
+- Final: Ruling: the first full eval was started before the review, on the pre-fix code; it is kept as the unchanged first report (plan Step 4) and a second eval runs on the fixed code — cost: about $1 more, inside the same $10.
+
+## Deferred minors from the final review
+
+- the <data> fence breaks only the exact "</data>"; segment names and claims sit outside it
+- cache entries and run files are written non-atomically
+- the 15-tool-call limit cannot bind under 12 steps; the 120-second limit is checked only between model calls
+- the guard's timeout timer can fire just after a query ends and interrupt the next one
+- an edit to a non-business type clears pairs but not mechanism
+- the checkpoint is in memory only; Ctrl-C at the approval prompt loses the run
+- a data bug called external_event is not counted as a costly error
+- spelled-out numbers pass the draft's digit rule
+- an infinite reconcile gap is saved as null
+- agent.cli run (B1+) opens the context without the dashboards folder, so reconcile is skipped there
