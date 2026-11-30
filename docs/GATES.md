@@ -1287,3 +1287,48 @@ the replay's prediction exactly. None of the differences is significant on 30 ca
   untested.
 - The trigger (step limit) was fixed before looking at which runs it picked, but it was
   judged on dev runs; the held-out cases decide whether it holds.
+
+## Gate 32 — Making a re-run repeat exactly (week 3, F-014: D-054 and D-052 amended)
+
+**What it is for.** The eval's paired comparisons, and the CI replay coming in Task 14,
+assume that running the same code twice shows the model the same prompts, so every reply
+comes from the cache and every run takes the same path. It did not quite: a run here and
+there took a different path, and a re-run spent money it should not have. Three causes, all
+"the data reached the prompt in a slightly different form".
+
+**File by file.**
+- `agent/guard.py`: after the safety checks, the guard fixes the row order. A query with
+  no ORDER BY gets `ORDER BY ALL` (every output column, left to right). A query with its own
+  ORDER BY keeps it and gets the output column numbers appended (`ORDER BY rows DESC, 1, 2,
+  3`), which only reorders rows that tie on the model's keys. The order goes before the
+  LIMIT, so it also fixes which rows a LIMIT keeps. Guarding the guard's own output changes
+  nothing (`run_sql` guards a query, then `run_guarded` guards it again); a test pins that,
+  after a first version broke it with `ORDER BY ALL, 1`.
+- `agent/summary.py`: `_clean(x)` rounds a float to 12 significant digits, which removes the
+  noise of parallel float sums (it sits around the 16th). `rounded` (tool results, the
+  draft's values) and the B1+ summary's own formats (4 digits, percentages, points) clean
+  first, then round.
+
+**Worked examples** (each found by diffing two passes of the same code).
+- dev-004, run 1: luna's ninth call was a `run_sql` with no ORDER BY. The same 15
+  categories came back in a different order, the prompt differed, and the run stopped at
+  the step limit in one pass and finished in the other. Now: `ORDER BY ALL`.
+- dev-017, run 2: luna wrote `ORDER BY rows DESC`; "perfumery" and "cool_stuff" both had 12
+  rows and swapped places. Now: `ORDER BY rows DESC, 1, 2, 3`.
+- dev-001, run 0: a `timing` result's "usual" value for 7 November is 2143.925. One pass
+  summed it as 2143.925, the next as 2143.9249999999997; rounded to 6 digits, 2143.93 and
+  2143.92. Now both clean to 2143.925 first, then round to 2143.93.
+
+**The check.** Two passes of the escalation eval after the three fixes: the first spent
+$0.68 on the prompts that changed, the second $0.00, every score matched, and a run-by-run
+diff of all 270 saved model runs found no difference in any tool call or result.
+
+**Calls made**
+- Fix the order in SQL, not in Python after the query: sorting afterwards cannot change
+  which rows a LIMIT kept.
+- Column numbers as tie-breakers, not `COLUMNS(*)`: in DuckDB that means the table's columns
+  and fails on GROUP BY and UNION.
+- Leave a `SELECT *` with its own ORDER BY alone: its column count is unknown until it runs,
+  and counting it would cost a second query per call. Not seen so far.
+- 12 digits for cleaning: well above the noise (16th digit), well below anything the prompt
+  shows (6 digits at most).

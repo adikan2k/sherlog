@@ -1,10 +1,10 @@
-# Week-3 escalation eval (D-053): olist, dev cases, model gpt-6-luna (escalating to gpt-6.2-sol at the step limit)
+# Week-3 escalation eval (D-053, after the F-014 fixes): olist, dev cases, model gpt-6-luna (escalating to gpt-6.2-sol at the step limit)
 
 | row | cases | runs | cause | where top 1 | owner | why | false causes | abstained | validity | $ / investigation | latency median s | latency p95 s | steps | SQL | errors | escalated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| b1plus | 30 | 30 | 0.67 [0.50, 0.83] | 0.60 [0.43, 0.77] | 0.63 [0.47, 0.80] | n/a | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | n/a | 0.0000 | 1.3 | 1.7 | 0.0 | 0.0 | 0 | - |
-| agent | 30 | 90 | 0.72 [0.57, 0.86] | 0.57 [0.39, 0.73] | 0.60 [0.43, 0.76] | 0.59 [0.43, 0.73] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.0051 | n/a (cached) | n/a (cached) | 9.3 | 0.6 | 0 | - |
-| escalating | 30 | 90 | 0.72 [0.57, 0.86] | 0.59 [0.41, 0.76] | 0.63 [0.47, 0.79] | 0.60 [0.46, 0.74] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.0229 | n/a (cached) | n/a (cached) | 9.2 | 0.8 | 0 | 20% |
+| b1plus | 30 | 30 | 0.67 [0.50, 0.83] | 0.60 [0.43, 0.77] | 0.63 [0.47, 0.80] | n/a | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | n/a | 0.0000 | 1.0 | 1.4 | 0.0 | 0.0 | 0 | - |
+| agent | 30 | 90 | 0.72 [0.57, 0.86] | 0.57 [0.39, 0.73] | 0.60 [0.43, 0.76] | 0.59 [0.43, 0.73] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.0050 | n/a (cached) | n/a (cached) | 9.2 | 0.6 | 0 | - |
+| escalating | 30 | 90 | 0.72 [0.57, 0.86] | 0.59 [0.41, 0.76] | 0.63 [0.47, 0.79] | 0.61 [0.47, 0.76] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.0254 | n/a (cached) | n/a (cached) | 9.0 | 0.9 | 0 | 23% |
 
 **Paired comparisons** (per-case difference, 95% interval):
 
@@ -27,7 +27,7 @@
 - Model rows ran 3 times per case; each case's runs are averaged before the bootstrap over cases (2,000 resamples, seed 20261130). B1+ ran once.
 - Confidence thresholds (4 spreads, half the change, the 30% rule) were set on these development cases; the held-out cases will show whether they hold.
 - Validity: for the agent, the share of cited evidence whose re-run matched; for B0 and the ablation, the share of typed numbers matching something the row was shown.
-- Total spent: $0.18. Cost per investigation counts cached replies at what they cost when first made; latency counts only runs with no cached reply.
+- Total spent: $0.00. Cost per investigation counts cached replies at what they cost when first made; latency counts only runs with no cached reply.
 - Every planned run completed.
 
 | case | template | label | b1plus | agent | escalating |
