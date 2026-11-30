@@ -1,3 +1,5 @@
+import shutil
+
 import duckdb
 import pytest
 
@@ -85,3 +87,24 @@ def test_built_case_runs_through_b1(toy_config, toy_db, tmp_path):
     assert (first.dimension, first.segment) == ("region", "north")
     assert inv.classification.cause_type == "internal_business_change"
     assert inv.alert.week_start == WEEK25
+
+
+# --- final review, finding 1: the cache key covers the whole setup ----------------------
+
+
+def test_changing_the_setup_rebuilds_the_case(toy_config, toy_db, tmp_path):
+    first = build(a_case(), toy_config, toy_db, tmp_path)
+    src = tmp_path / "ctx_src"
+    shutil.copytree(TOY_DIR / "context", src)
+    (src / "owners.yaml").write_text(
+        (src / "owners.yaml").read_text().replace("shop-data", "data-team"), encoding="utf-8"
+    )
+    again = build_case(a_case(), toy_config, EVAL, toy_db, src, tmp_path)
+    assert again.db_path.parent != first.db_path.parent
+
+
+def test_a_cache_hit_still_checks_the_labels(toy_config, toy_db, tmp_path):
+    build(a_case(), toy_config, toy_db, tmp_path)
+    wrong = a_case(labels=Labels(cause_type="no_real_change", owner=[], why="none"))
+    with pytest.raises(BuildError, match="labels"):
+        build(wrong, toy_config, toy_db, tmp_path)

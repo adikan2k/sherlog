@@ -3,15 +3,18 @@
 For each case in the plan, a template draws parameters from the case's own
 seed, the case is built, and it must pass its self-check:
   - the template's verify() says the change is really there, and
-  - a business change is material: the week's total moved by at least 10% against
-    the untouched data; a "nothing happened" case is still quiet (decision D-025).
-    Whether B1's noise band notices a change is never asked: that is B1's result.
+  - a business change is material, measured two ways (decision D-025, amended after
+    the final review): the planted change moved the week at least 10% against the
+    untouched data, AND the built week is at least 10% off its own baseline (the
+    median of the 4 weeks before), which is what any detector actually sees.
+    Whether B1's noise band notices is never asked: that is B1's result.
 A draw that fails is thrown away and drawn again with the next seed, up to
 MAX_REDRAWS times; the case file records how many redraws it took.
 
 Cases may only be planted in eligible weeks: weeks with room for history,
-outside every real-event window, and quiet on the untouched data (inside the
-band, every data check passing), so the planted change is the only thing wrong.
+outside every real-event window, and quiet on the untouched data: under 10% off
+their own baseline, every data check passing. B1's band is not consulted, so the
+"nothing happened" controls are not chosen by the detector they test.
 """
 
 import random
@@ -28,7 +31,7 @@ from agent.context import open_context
 from agent.metrics import weekly_series
 from agent.record import Alert, Investigation
 from agent.validate import validate_stage
-from evals.build import base_fingerprint, materialise, recipe_hash
+from evals.build import base_fingerprint, materialise, recipe_hash, setup_digest
 from evals.recipes import Case, EvalConfig, Labels
 from evals.simulate import build_context
 from evals.templates import TEMPLATES
@@ -36,6 +39,25 @@ from evals.templates.base import DrawEnv, DrawError, simple_weeks
 
 MAX_REDRAWS = 20
 MATERIAL_CHANGE = 0.10  # a planted business change moves the week's total at least 10%
+
+
+def is_material(before: float, after: float, observed: float | None) -> bool:
+    """Planted effect (after against before, same week) and observed change (the built
+    week against its own baseline, as a fraction) must both be at least MATERIAL_CHANGE."""
+    return (
+        bool(before)
+        and abs(after / before - 1) >= MATERIAL_CHANGE
+        and observed is not None
+        and abs(observed) >= MATERIAL_CHANGE
+    )
+
+
+def observed_change(values: dict, week: date, change_as: str, data_start: date) -> float | None:
+    """The week against the median of its 4 earlier weeks, always as a fraction."""
+    r = judge_week(values, week, change_as, data_start)
+    if r.value is None or not r.baseline:
+        return None
+    return r.value / r.baseline - 1
 
 
 class GenerationError(RuntimeError):
@@ -51,12 +73,15 @@ class Workspace:
     context_src: Path
     out_root: Path  # where built cases are cached
     _eligible: dict[str, list[date]] = field(default_factory=dict)
+    _base_ready: bool = False
 
 
 def _base_context(ws: Workspace) -> Path:
-    """The simulated context of the untouched data, built once per workspace."""
+    """The simulated context of the untouched data, rebuilt once per workspace (per run),
+    so it can never be stale (final review, finding 1)."""
     folder = ws.out_root / "_base" / "context"
-    if not (folder / "pipeline_runs.jsonl").is_file():
+    if not ws._base_ready:
+        ws._base_ready = True
         with duckdb.connect(str(ws.base_db), read_only=True) as con:
             build_context(con, ws.config, ws.context_src, folder, seed=ws.eval_config.context_seed)
     return folder
@@ -72,9 +97,8 @@ def eligible_weeks(ws: Workspace, metric: str) -> list[date]:
         series, _ = weekly_series(ctx.con, m, ws.config.data_start, ws.config.data_end)
         values = {w: v.value for w, v in series.items()}
         for week in simple_weeks(ws.config, ws.eval_config):
-            if judge_week(values, week, m.change_as, ws.config.data_start).status != (
-                "no_real_change"
-            ):
+            change = observed_change(values, week, m.change_as, ws.config.data_start)
+            if change is None or abs(change) >= MATERIAL_CHANGE:
                 continue
             inv = Investigation(
                 dataset=ws.config.dataset, alert=Alert(metric=metric, week_start=week)
@@ -102,9 +126,11 @@ def _passes(template, ws: Workspace, built, base_con, alert, params, seed: str) 
         if template.expect == "material":
             metric = ws.config.metrics[alert.metric]
             week = alert.week_start
-            before = weekly_series(base_con, metric, week, week)[0][week].num
-            after = weekly_series(ctx.con, metric, week, week)[0][week].num
-            return bool(before) and abs(after / before - 1) >= MATERIAL_CHANGE
+            before = weekly_series(base_con, metric, week, week)[0][week].value
+            series, _ = weekly_series(ctx.con, metric, ws.config.data_start, week)
+            values = {w: v.value for w, v in series.items()}
+            observed = observed_change(values, week, metric.change_as, ws.config.data_start)
+            return is_material(before or 0.0, values[week] or 0.0, observed)
         inv = baseline_stage(Investigation(dataset=ws.config.dataset, alert=alert), ctx)
         return inv.baseline.status == template.expect
 
@@ -135,12 +161,13 @@ def _one_case(split, seed, index, template, ws, base_con, fingerprint, templates
             params=params,
             labels=Labels(cause_type="no_real_change", owner=[], why="none"),  # replaced below
         )
-        folder = ws.out_root / recipe_hash(case, fingerprint)
+        setup = setup_digest(ws.config, ws.eval_config, ws.context_src, template.name, templates)
+        folder = ws.out_root / recipe_hash(case, fingerprint, setup)
         built, applied = materialise(
             case, ws.config, ws.eval_config, ws.base_db, ws.context_src, folder, templates
         )
         if _passes(template, ws, built, base_con, alert, params, case_seed):
-            (folder / "DONE").write_text("", encoding="utf-8")
+            (folder / "DONE").write_text(applied.labels.model_dump_json(), encoding="utf-8")
             return case.model_copy(update={"labels": applied.labels})
         shutil.rmtree(folder)
     raise GenerationError(

@@ -46,10 +46,11 @@ class DrawEnv:
 class Template:
     name: str
     # The generator's extra self-check on a built case (decision D-025):
-    #   "material"        the week's total moved at least MATERIAL_CHANGE against the base data
+    #   "material"        the planted change moved the week at least 10%, and the built
+    #                     week is at least 10% off its own 4-week baseline (generate.py)
     #   "no_real_change"  the baseline stage still says the week is quiet
-    #   None              verify() alone (data bugs, whose job is to trip a data check,
-    #                     and mix shifts, whose verify() already demands a material rate move)
+    #   None              verify() alone (data bugs, whose job is to trip a data check;
+    #                     "nothing happened", whose week is already chosen quiet)
     # It never asks whether B1's band notices the change: that is B1's result to be scored.
     expect: Literal["material", "no_real_change"] | None
     draw: Callable[[DrawEnv], tuple[Alert, dict]]
@@ -123,9 +124,10 @@ def count_loaded(con, config: DatasetConfig, pipeline: str, day: date) -> int:
 
 
 def change_entry(env, day: date, kind: str, obj: str, summary: str, team: str) -> dict:
-    """A planted change-log entry. Its id starts CHG-C so it never collides with the background."""
+    """A planted change-log entry. build_context renumbers every entry by date, so the id
+    given here is only a placeholder and the planted entry looks like any other."""
     return {
-        "id": f"CHG-C{env.rng.randrange(10000):04d}",
+        "id": "planted",
         "date": day.isoformat(),
         "kind": kind,
         "object": obj,
@@ -179,5 +181,10 @@ def remove_facts(
 
     for table in facts.cascade:
         con.execute(f"DELETE FROM {table} WHERE ({key}) IN (SELECT {key} FROM _removed)")
+    for rule in facts.orphans:
+        con.execute(
+            f"DELETE FROM {rule.table} WHERE {rule.key} NOT IN "
+            f"(SELECT {rule.key} FROM {rule.parent} WHERE {rule.key} IS NOT NULL)"
+        )
     con.execute("DROP TABLE _removed")
     return correlated

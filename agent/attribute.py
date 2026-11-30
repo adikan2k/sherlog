@@ -72,8 +72,11 @@ def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         ranked, mechanism = rank_additive(dims), None
         gap = sum(a for _, a in first.values()) - sum(f for f, _ in first.values())
     agrees = gap == 0 or (gap > 0) == (inv.baseline.change > 0)
+    # The shares divide by the gap against the baseline weeks' mean (or pooled rate). If
+    # that gap points the other way from the headline change (against their median),
+    # the shares would explain a different move, so rank nothing (final review, finding 4).
     attribution = Attribution(
-        ranked=ranked,
+        ranked=ranked if agrees else [],
         mechanism=mechanism,
         direction_agrees=agrees,
         note=None if agrees else DISAGREE_NOTE,

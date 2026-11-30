@@ -16,6 +16,8 @@ Costly errors: data bug reported as a business change or no change: 0; business 
 - Why is not scored for B1, by construction: it has no way to name a cause.
 - B1 cannot tell an internal change from an external event (no event calendar until week 3).
 - B1 has no definition-change or dashboard rules until week 2.
+- A planted business change moved its week at least 10% against its own 4-week baseline; quiet weeks were under 10%. Neither was chosen by B1's band.
+- Owners are teams from the simulated owners file.
 
 | case | template | label | B1 said | B1's top segment | B1's owner | cause | where | owner |
 |---|---|---|---|---|---|---|---|---|

@@ -6,7 +6,7 @@ seed: 20261130:dev:5:0
 redraws: 0
 alert:
   metric: orders
-  week_start: '2017-06-12'
+  week_start: '2017-06-26'
 params:
   dimension: payment_type
   segment: boleto

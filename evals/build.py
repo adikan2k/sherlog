@@ -1,11 +1,14 @@
 """Turns a case file into a database and a company context (decision D-022).
 
-The result is cached in a folder named by a hash of the recipe and of the base
-data's fingerprint, so a case is built once and any change to either rebuilds
-it. A DONE file is written last; a folder without one is rebuilt from scratch.
+The result is cached in a folder named by a hash of the recipe, the base data's
+fingerprint and the rest of the setup (config, context files, template code), so
+a case is built once and any change to these rebuilds it. A DONE file, holding
+the labels the template produced, is written last; a folder without one is
+rebuilt from scratch, and every cache hit re-checks the labels.
 """
 
 import hashlib
+import inspect
 import json
 import random
 import shutil
@@ -16,7 +19,7 @@ import duckdb
 import yaml
 
 from agent.config import DatasetConfig
-from evals.recipes import Case, EvalConfig
+from evals.recipes import Case, EvalConfig, Labels
 from evals.simulate import build_context
 from evals.templates import TEMPLATES
 from evals.templates.base import Applied, DrawEnv, simple_weeks
@@ -32,12 +35,39 @@ class BuiltCase:
     context_dir: Path
 
 
-def recipe_hash(case: Case, base_fingerprint: str) -> str:
-    """Same recipe on the same base data -> same hash. The case's id and labels don't count."""
+def setup_digest(
+    config: DatasetConfig,
+    eval_config: EvalConfig,
+    context_src: Path,
+    template_name: str,
+    templates=TEMPLATES,
+) -> str:
+    """A hash of everything besides the recipe that shapes a built case (final review, 1):
+    the dataset and eval config, the committed context files, and the code that plants
+    the change and writes the context. Any edit to these rebuilds the case."""
+    import evals.simulate
+    import evals.templates.base
+
+    digest = hashlib.sha256()
+    digest.update(config.model_dump_json().encode())
+    digest.update(eval_config.model_dump_json().encode())
+    for name in ("owners.yaml", "changelog.jsonl"):
+        path = context_src / name
+        digest.update(path.read_bytes() if path.is_file() else b"")
+    template_file = inspect.getsourcefile(templates[template_name].apply)
+    for source in (template_file, evals.templates.base.__file__, evals.simulate.__file__):
+        digest.update(Path(source).read_bytes())
+    return digest.hexdigest()
+
+
+def recipe_hash(case: Case, base_fingerprint: str, setup: str = "") -> str:
+    """Same recipe on the same base data and setup -> same hash. Id and labels don't count."""
     recipe = case.model_dump(
         mode="json", include={"dataset", "template", "seed", "alert", "params"}
     )
-    payload = json.dumps({"recipe": recipe, "base": base_fingerprint}, sort_keys=True)
+    payload = json.dumps(
+        {"recipe": recipe, "base": base_fingerprint, "setup": setup}, sort_keys=True
+    )
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
@@ -102,17 +132,26 @@ def build_case(
     context_src: Path,
     out_root: Path,
 ) -> BuiltCase:
-    """Build a case from its file, or reuse the cached build. The labels must match."""
-    folder = out_root / recipe_hash(case, base_fingerprint(base_db))
+    """Build a case from its file, or reuse the cached build. The labels must match either way.
+
+    DONE holds the labels the template produced, so a cache hit is checked too."""
+    setup = setup_digest(config, eval_config, context_src, case.template)
+    folder = out_root / recipe_hash(case, base_fingerprint(base_db), setup)
     built = BuiltCase(db_path=folder / "case.duckdb", context_dir=folder / "context")
     if (folder / "DONE").is_file():
+        produced = Labels.model_validate_json((folder / "DONE").read_text(encoding="utf-8"))
+        _check_labels(case, produced)
         return built
     built, applied = materialise(case, config, eval_config, base_db, context_src, folder)
-    if applied.labels != case.labels:
+    _check_labels(case, applied.labels)
+    (folder / "DONE").write_text(applied.labels.model_dump_json(), encoding="utf-8")
+    return built
+
+
+def _check_labels(case: Case, produced: Labels) -> None:
+    if produced != case.labels:
         raise BuildError(
             f"case {case.id}: the labels the template produced differ from the case file's\n"
-            f"  template: {applied.labels.model_dump_json()}\n"
+            f"  template: {produced.model_dump_json()}\n"
             f"  case:     {case.labels.model_dump_json()}"
         )
-    (folder / "DONE").write_text("", encoding="utf-8")
-    return built

@@ -6,7 +6,7 @@ seed: 20261130:dev:3:0
 redraws: 0
 alert:
   metric: orders
-  week_start: '2017-12-11'
+  week_start: '2017-10-30'
 params:
   dimension: payment_type
   segment: credit_card

@@ -74,13 +74,6 @@ def test_weeks_without_history_are_never_drawn(toy_config, toy_db, tmp_path):
     assert weeks and min(weeks) >= date(2024, 4, 22)
 
 
-def test_eligible_weeks_are_quiet_on_the_base_data(toy_config, toy_db, tmp_path):
-    ws = workspace(toy_config, toy_db, tmp_path)
-    late = eligible_weeks(ws, "late_share")
-    sales = eligible_weeks(ws, "sales")
-    assert len(late) == len(sales) - 1  # the toy late share has one flagged week (Task 11)
-
-
 def stub(fail_times):
     calls = {"n": 0}
 
@@ -140,3 +133,37 @@ def test_a_material_drop_does_not_need_the_band_to_notice(toy_config, toy_db, tm
     # Every generated segment drop moved its week's total at least 10%, band or no band.
     cases = generate_cases("dev", 7, [("segment_drop", 3)], workspace(toy_config, toy_db, tmp_path))
     assert all(c.params["fraction"] >= 0.3 for c in cases)
+
+
+# --- final review, finding 3: materiality a detector could see; controls not chosen by B1 --
+
+
+from evals.generate import is_material
+
+
+def test_material_means_moved_against_its_own_baseline():
+    # dev-001 before the fix: the planted segment fell 52%, but the week was only 2.9% off its baseline
+    assert not is_material(before=1000, after=870, observed=-0.029)
+    assert is_material(before=1000, after=870, observed=-0.13)
+    assert not is_material(before=1000, after=960, observed=-0.20)  # planted effect too small
+    assert not is_material(before=1000, after=870, observed=None)
+
+
+def test_eligible_weeks_do_not_ask_the_band(toy_config, toy_db, tmp_path):
+    from agent.baseline import judge_week
+    from agent.context import open_context
+    from agent.metrics import weekly_series
+    from evals.templates.base import simple_weeks
+
+    ws = workspace(toy_config, toy_db, tmp_path)
+    metric = toy_config.metrics["late_share"]
+    with open_context(toy_db, toy_config, tmp_path) as ctx:
+        series, _ = weekly_series(ctx.con, metric, toy_config.data_start, toy_config.data_end)
+    values = {w: v.value for w, v in series.items()}
+    expected = []
+    for week in simple_weeks(toy_config, EVAL):
+        r = judge_week(values, week, metric.change_as, toy_config.data_start)
+        relative = (r.value - r.baseline) / r.baseline
+        if abs(relative) < 0.10:
+            expected.append(week)
+    assert eligible_weeks(ws, "late_share") == expected

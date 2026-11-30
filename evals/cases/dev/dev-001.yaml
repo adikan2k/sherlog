@@ -2,22 +2,22 @@ id: dev-001
 dataset: olist
 split: dev
 template: segment_drop
-seed: 20261130:dev:1:1
-redraws: 1
+seed: 20261130:dev:1:2
+redraws: 2
 alert:
-  metric: orders
-  week_start: '2017-08-14'
+  metric: revenue
+  week_start: '2017-11-06'
 params:
-  dimension: price_band
-  segment: 100-200
-  fraction: 0.52
+  dimension: customer_state
+  segment: SP
+  fraction: 0.54
 labels:
   cause_type: internal_business_change
   owner:
-  - pricing
+  - regional-ops
   where:
-  - dimension: price_band
-    segment: 100-200
+  - dimension: customer_state
+    segment: SP
   correlated:
   - dimension: seller_state
     segment: SP

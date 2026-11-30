@@ -62,3 +62,25 @@ def test_ratio_stage_finds_a_within_shift(broken):
         "region",
         "north",
     )
+
+
+# --- final review, finding 4: no ranking when the segments disagree with the headline -----
+
+
+def test_no_ranking_when_the_gap_points_the_other_way(broken):
+    from agent.baseline import baseline_stage
+    from agent.classify import classify_stage
+    from agent.record import Alert, Investigation
+    from agent.route import route_stage
+
+    ctx = broken(toy.DROP_NORTH_70)
+    inv = baseline_stage(
+        Investigation(dataset="toy", alert=Alert(metric="sales", week_start=toy.WEEK25)), ctx
+    )
+    # pretend the headline said the number rose, while every segment fell
+    inv = inv.model_copy(update={"baseline": inv.baseline.model_copy(update={"change": 0.3})})
+    inv = attribute_stage(inv, ctx)
+    assert not inv.attribution.direction_agrees
+    assert inv.attribution.ranked == [] and "different directions" in inv.attribution.note
+    routed = route_stage(classify_stage(inv, ctx), ctx)
+    assert routed.routing.owners == ["sales-analytics"]  # the metric's owner, not a segment's

@@ -4,6 +4,13 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- **Final review of the whole branch** (one fresh reviewer on the most capable model): ready to merge with fixes. It found no critical problems, four important ones and eight minor ones. All five Review Focus items hold. Fixed in one pass, each with a test that failed first; 224 tests pass.
+  1. **Stale case cache.** The cache key now covers the dataset and eval config, the context files and the template code. Every cache hit re-checks the labels.
+  2. **Planted cases left clues.** Orphan customers and reviews are now removed with their orders, and planted change-log entries are renumbered into the same id series as the background.
+  3. **Labels no detector could see.** Materiality now also requires the built week to be at least 10% off its own 4-week baseline. Quiet weeks are chosen without B1's band, so the controls no longer test B1 against itself.
+  4. **Shares against a gap of the opposite sign.** When the segment gap and the headline change disagree, nothing is ranked and the alert goes to the metric's owner.
+- **Cases regenerated and B1 re-scored:** still 7 of 15, with the same pattern (data bugs 3/3, quiet weeks 2/2, segment drops 2/5, two-dimension 0/2, mix 0/3, zero costly errors). It now means more: the controls were not picked by B1, and every planted change is visible against its baseline. The earlier scoreboard is kept as `evals/results/b1_dev_before_review.md`.
+- Eight minor findings deferred, listed in the week-1 summary.
 - **First B1 score** (Task 15), recorded before anything in B1 was changed. Full table in `evals/results/b1_dev_first.md`.
 
   | | cases | cause type right | where right | owner right |

@@ -6,7 +6,7 @@ seed: 20261130:dev:4:1
 redraws: 1
 alert:
   metric: revenue
-  week_start: '2017-10-02'
+  week_start: '2017-10-09'
 params:
   dimension: price_band
   segment: 100-200

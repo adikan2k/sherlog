@@ -88,6 +88,7 @@ def render_report(inv: Investigation) -> str:
     elif not att.ranked:
         out.append(f"   no single segment stands out{f' ({att.note})' if att.note else ''}")
     else:
+        out.append("   (shares of the change against the four baseline weeks taken together)")
         for n, item in enumerate(att.ranked[:3], start=1):
             out.append(
                 f"   {n}. {item.dimension} = {item.segment}   "

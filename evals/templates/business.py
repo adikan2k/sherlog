@@ -224,7 +224,6 @@ def verify_nothing(case_con, base_con, alert, params, env) -> bool:
 
 
 TWO_DIM_DROP = Template("two_dim_drop", "material", draw_two_dim, apply_two_dim, verify_two_dim)
-MIX_SHIFT = Template("mix_shift", None, draw_mix, apply_mix, verify_mix)
-NOTHING_HAPPENED = Template(
-    "nothing_happened", "no_real_change", draw_nothing, apply_nothing, verify_nothing
-)
+MIX_SHIFT = Template("mix_shift", "material", draw_mix, apply_mix, verify_mix)
+# No band check: its week is already under 10% off its baseline (see eligible_weeks).
+NOTHING_HAPPENED = Template("nothing_happened", None, draw_nothing, apply_nothing, verify_nothing)

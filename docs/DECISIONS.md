@@ -219,3 +219,5 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** structured scoring is the point of the project (PRIOR_ART.md), and every rule here can be checked by code, so there is no judge to validate (evals-skills: code checks for objective failures).
 - **Alternatives:** keyword matching on the report text (what a prior project did, and called crude); one accuracy number (hides where B1 fails, D-011).
 - **Revisit if:** week 2 adds the "why" score and the model baselines.
+
+- **Amended after the final review (2026-11-29, F-003):** a planted business change must also leave its week at least 10% off its own 4-week baseline, which is what any detector sees. Eligible weeks, and so the "nothing happened" controls, are weeks under 10% off their baseline; B1's band is not consulted anywhere in case selection.

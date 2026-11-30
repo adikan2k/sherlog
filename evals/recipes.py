@@ -58,11 +58,24 @@ class Period(BaseModel):
     end: date
 
 
+class OrphanRule(BaseModel):
+    """After facts are removed, delete rows of `table` whose `key` no parent row uses any more.
+
+    Without this, a planted case leaves tell-tale orphans (for example a customer with no
+    order) that the untouched data never has (final review, finding 2).
+    """
+
+    table: str
+    key: str
+    parent: str
+
+
 class FactConfig(BaseModel):
     """How to remove whole facts from a view: their key columns, and the tables to delete from."""
 
     key: list[str]
     cascade: list[str]
+    orphans: list[OrphanRule] = []
 
 
 class Figure(BaseModel):

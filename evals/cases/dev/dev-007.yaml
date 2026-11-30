@@ -6,7 +6,7 @@ seed: 20261130:dev:7:2
 redraws: 2
 alert:
   metric: orders
-  week_start: '2017-10-16'
+  week_start: '2017-10-02'
 params:
   dimension_a: seller_state
   segment_a: SP

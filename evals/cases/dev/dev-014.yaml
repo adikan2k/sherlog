@@ -6,7 +6,7 @@ seed: 20261130:dev:14:1
 redraws: 1
 alert:
   metric: orders
-  week_start: '2018-02-19'
+  week_start: '2018-01-29'
 params: {}
 labels:
   cause_type: no_real_change

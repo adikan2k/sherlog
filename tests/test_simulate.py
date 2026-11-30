@@ -86,7 +86,8 @@ def test_build_context_writes_three_files(toy_db, toy_config, tmp_path):
     with duckdb.connect(str(toy_db), read_only=True) as con:
         build_context(con, toy_config, TOY_DIR / "context", tmp_path, seed=1, extra_changes=[extra])
     assert yaml.safe_load((tmp_path / "owners.yaml").read_text()) == OWNERS
-    assert read_jsonl(tmp_path / "changelog.jsonl") == [extra]  # the toy has no background log
+    # the toy has no background log; the planted entry is renumbered like any other
+    assert read_jsonl(tmp_path / "changelog.jsonl") == [extra | {"id": "CHG-0001"}]
     assert len(read_jsonl(tmp_path / "pipeline_runs.jsonl")) > 100
 
 
@@ -103,3 +104,28 @@ def test_pipeline_edit_for_a_missing_day_is_an_error(toy_db, toy_config, tmp_pat
     edit = {"pipeline": "load_sales", "run_date": "2030-01-01", "set": {"status": "failed"}}
     with duckdb.connect(str(toy_db), read_only=True) as con, pytest.raises(ValueError):
         build_context(con, toy_config, TOY_DIR / "context", tmp_path, seed=1, pipeline_edits=[edit])
+
+
+# --- final review, finding 2: planted entries must not stand out ------------------------
+
+
+def test_planted_entries_share_the_id_space(toy_db, toy_config, tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "owners.yaml").write_text((TOY_DIR / "context" / "owners.yaml").read_text())
+    background = background_changelog(toy_config, OWNERS, seed=3, n=5)
+    (src / "changelog.jsonl").write_text("\n".join(json.dumps(e) for e in background) + "\n")
+    planted = {
+        "id": "planted",
+        "date": "2024-03-04",
+        "kind": "pipeline_deploy",
+        "object": "pipeline:load_sales",
+        "summary": "planted",
+        "team": "shop-data",
+        "simulated": True,
+    }
+    with duckdb.connect(str(toy_db), read_only=True) as con:
+        build_context(con, toy_config, src, tmp_path / "out", seed=1, extra_changes=[planted])
+    entries = read_jsonl(tmp_path / "out" / "changelog.jsonl")
+    assert [e["id"] for e in entries] == [f"CHG-{i:04d}" for i in range(1, 7)]
+    assert [e["date"] for e in entries] == sorted(e["date"] for e in entries)

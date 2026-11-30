@@ -6,10 +6,10 @@ seed: 20261130:dev:12:0
 redraws: 0
 alert:
   metric: orders
-  week_start: '2017-06-12'
+  week_start: '2017-06-26'
 params:
   target: 0
-  day: '2017-06-12'
+  day: '2017-06-26'
 labels:
   cause_type: pipeline_data_bug
   owner:

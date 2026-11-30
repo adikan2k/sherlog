@@ -161,7 +161,10 @@ def build_context(
     shutil.copy(src_dir / "owners.yaml", out_dir / "owners.yaml")
 
     changes = read_jsonl(src_dir / "changelog.jsonl") + list(extra_changes)
-    changes.sort(key=lambda e: (e["date"], e["id"]))
+    # Renumber everything by date, so a planted entry's id looks like any other's
+    # (final review, finding 2). Ties sort the way background_changelog sorts.
+    changes.sort(key=lambda e: (e["date"], e["kind"], e["object"], e["summary"]))
+    changes = [{**e, "id": f"CHG-{i:04d}"} for i, e in enumerate(changes, start=1)]
     write_jsonl(out_dir / "changelog.jsonl", changes)
 
     runs = pipeline_log(con, config, seed)

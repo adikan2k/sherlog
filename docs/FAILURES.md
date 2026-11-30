@@ -39,3 +39,12 @@ cases are this failure: three segment drops, two two-dimension drops and three
 mix shifts, each material (at least a 10% move, or 0.5 points for a mix shift),
 each called "no real change" by the band. Before: 7 of 15. After: to be measured
 once a fix is approved.
+
+### F-003 The first case set had labels no detector could see
+- **Date:** 2026-11-29 (found by the final whole-branch review)
+- **What broke:** D-025 measured a planted change against the untouched copy of the same week. A detector only sees the week against its own recent past. dev-001 was labelled a business change though its week was only 2.9% off its baseline (dev-006 −1.6%, dev-007 +3.0%). The two "nothing happened" controls, and every eligible week, were still chosen by B1's own band, so B1's 2/2 on controls was guaranteed.
+- **How it was found:** the final review read the generator against the scoreboard and measured the built cases.
+- **Root cause:** I fixed the "detector picks its exam" problem for planted cases (D-025) but not for the controls, and chose a materiality measure nobody could observe.
+- **Fix:** a planted business change must move its week at least 10% against the untouched data *and* leave the week at least 10% off its own 4-week baseline. Eligible weeks are those under 10% off their baseline; B1's band is not consulted.
+- **Before / after:** before, 7/15 on a set where 3 labels were unobservable and the 2 controls were chosen by B1. After, 7/15 on a set where every label is observable and no case was chosen by B1. Same score, now meaningful.
+- **What it taught me:** "who chose the exam" has to be asked of every case, including the controls.

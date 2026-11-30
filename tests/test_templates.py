@@ -131,13 +131,15 @@ def test_missing_day(toy_config, toy_db, tmp_path):
     )
     assert count(copy, f"CAST(sold_at AS DATE) = DATE '{WED}'") == 0
     assert applied.labels.where_table == "sales" and applied.labels.where_check == "completeness"
-    assert applied.extra_changes[0]["id"].startswith("CHG-C")
+    assert applied.extra_changes[0]["summary"] == "Deployed a new loader version"
     assert planted and not untouched
     failed = {c.check for c in inv.checks if not c.passed}
     assert {"completeness", "pipeline_log"} <= failed
     assert inv.classification.cause_type == "pipeline_data_bug"
     assert inv.routing.owners == ["shop-data"]
-    assert applied.extra_changes[0]["id"] in inv.routing.reason
+    # the routing reason quotes the planted entry by its renumbered id
+    planted = next(h for h in inv.changes if h.summary == "Deployed a new loader version")
+    assert planted.id.startswith("CHG-") and planted.id in inv.routing.reason
 
 
 def test_duplicate_load(toy_config, toy_db, tmp_path):
@@ -178,3 +180,45 @@ def test_nothing_happened_fails_on_a_changed_copy(toy_config, toy_db, tmp_path):
     with duckdb.connect(str(toy_db), read_only=True) as base, duckdb.connect(str(copy)) as con:
         con.execute(f"DELETE FROM sales WHERE CAST(sold_at AS DATE) = DATE '{WED}'")
         assert not TEMPLATES["nothing_happened"].verify(con, base, alert, {}, env(toy_config, base))
+
+
+# --- final review, finding 2: removing facts leaves no orphans --------------------------
+
+
+def test_removed_facts_leave_no_orphans(tmp_path):
+    from agent.config import MetricConfig
+    from evals.recipes import FactConfig, OrphanRule
+    from evals.templates.base import remove_facts
+
+    db = tmp_path / "o.duckdb"
+    with duckdb.connect(str(db)) as con:
+        con.execute("CREATE TABLE people (person_id INTEGER, region VARCHAR)")
+        con.execute("CREATE TABLE buys (buy_id INTEGER, person_id INTEGER, day DATE)")
+        con.execute("CREATE TABLE notes (buy_id INTEGER)")
+        con.execute("INSERT INTO people VALUES (1, 'n'), (2, 's')")
+        con.execute(
+            "INSERT INTO buys VALUES (10, 1, DATE '2024-01-01'), (20, 2, DATE '2024-01-01')"
+        )
+        con.execute("INSERT INTO notes VALUES (10), (20)")
+        con.execute(
+            "CREATE VIEW buy_facts AS SELECT b.*, p.region FROM buys b JOIN people p USING (person_id)"
+        )
+        metric = MetricConfig(
+            name="buys",
+            version=1,
+            valid_from="2024-01-01",
+            kind="count",
+            source="buy_facts",
+            date_column="day",
+            numerator="COUNT(*)",
+            dimensions=["region"],
+            depends_on=[],
+        )
+        facts = FactConfig(
+            key=["buy_id"],
+            cascade=["notes", "buys"],
+            orphans=[OrphanRule(table="people", key="person_id", parent="buys")],
+        )
+        remove_facts(con, metric, facts, [(10,)], planted={"region"})
+        assert con.execute("SELECT list(person_id) FROM people").fetchone()[0] == [2]
+        assert con.execute("SELECT list(buy_id) FROM notes").fetchone()[0] == [20]

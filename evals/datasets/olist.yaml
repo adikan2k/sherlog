@@ -14,15 +14,18 @@ exclude_weeks:
   - {start: 2018-06-11, end: 2018-07-15, reason: 2018 World Cup (weekly volume dips in early July)}
   - {start: 2018-08-20, end: 2018-12-31, reason: fading tail of the data}
 
-# A fact is a whole order: its payments, items and the order row are removed together,
-# so every view stays consistent. Both views key their facts by order.
+# A fact is a whole order: its payments, items, review and the order row are removed
+# together, and so is its customer (in Olist every order has its own customer id), so
+# no table is left with rows the untouched data never has. Both views key facts by order.
 facts:
   order_facts:
     key: [order_id]
-    cascade: [order_payments, order_items, orders]
+    cascade: [order_payments, order_items, order_reviews, orders]
+    orphans: [{table: customers, key: customer_id, parent: orders}]
   item_facts:
     key: [order_id]
-    cascade: [order_payments, order_items, orders]
+    cascade: [order_payments, order_items, order_reviews, orders]
+    orphans: [{table: customers, key: customer_id, parent: orders}]
 
 # The backtest reports false alarms separately for the growth year and the plateau.
 periods:
