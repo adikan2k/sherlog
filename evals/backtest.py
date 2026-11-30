@@ -28,6 +28,7 @@ class BacktestRow(BaseModel):
     excluded_reason: str | None
     scan_flagged: list[str] = []  # "dimension=segment" for each flagged segment (D-031)
     band_excluded: int = 0  # history weeks the calendar left out of the band (D-044)
+    max_contrib: float | None = None  # the largest segment contribution distance (D-045)
 
     @property
     def flagged(self) -> bool:
@@ -111,14 +112,22 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     dataset=config.dataset, alert=Alert(metric=name, week_start=week)
                 )
                 failed = [c.check for c in validate_stage(inv, ctx).checks if not c.passed]
-            scan_flagged = []
+            scan_flagged, distances = [], []
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
                     for f in judge_segments(
-                        d, segments, week, metric, config.data_start, verdict.baseline
+                        d,
+                        segments,
+                        week,
+                        metric,
+                        config.data_start,
+                        verdict.baseline,
+                        ctx.skip_weeks,
                     ):
                         if f.flagged:
                             scan_flagged.append(f"{f.dimension}={f.segment}")
+                        if f.contrib_distance is not None:
+                            distances.append(f.contrib_distance)
             rows.append(
                 BacktestRow(
                     metric=name,
@@ -129,7 +138,41 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     period=_period(eval_config, week),
                     excluded_reason=eval_config.excluded(week),
                     scan_flagged=scan_flagged,
+                    max_contrib=max(distances) if distances else None,
                 )
             )
             week += timedelta(weeks=1)
     return BacktestResult(rows=rows)
+
+
+K_GRID = [2.0 + 0.5 * i for i in range(13)]  # 2.0 to 8.0 (D-045)
+K_BUDGET = 0.10  # at most 10% of clean weeks flagged, in every period
+
+
+def choose_k_contrib(
+    result: BacktestResult, grid: list[float] = K_GRID
+) -> tuple[dict[str, float | None], str]:
+    """Per metric, the smallest k on the grid at which every period's clean-week flag
+    rate is within budget (None: no k fits, the test is off), and the table behind it."""
+    groups: dict[str, dict[str, list[BacktestRow]]] = {}
+    for r in result.rows:
+        if r.status != "too_little_history" and r.excluded_reason is None:
+            groups.setdefault(r.metric, {}).setdefault(r.period, []).append(r)
+    lines = [
+        "| metric | period | judgeable weeks | " + " | ".join(f"k={k:g}" for k in grid) + " |",
+        "|---|---|---|" + "---|" * len(grid),
+    ]
+    chosen: dict[str, float | None] = {}
+    for metric, periods in groups.items():
+
+        def rate(rows, k):
+            return sum(r.max_contrib is not None and r.max_contrib >= k for r in rows) / len(rows)
+
+        for period, rows in periods.items():
+            cells = " | ".join(f"{rate(rows, k):.1%}" for k in grid)
+            lines.append(f"| {metric} | {period} | {len(rows)} | {cells} |")
+        chosen[metric] = next(
+            (k for k in grid if all(rate(rows, k) <= K_BUDGET for rows in periods.values())),
+            None,
+        )
+    return chosen, chr(10).join(lines) + chr(10)

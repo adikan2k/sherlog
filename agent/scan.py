@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from agent.baseline import judge_week
 from agent.config import MetricConfig
 from agent.context import RunContext
+from agent.contribution import contribution_history, contributions, judge_contribution
 from agent.metrics import MISSING, WeekValue, weekly_segments
 from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
@@ -37,8 +38,10 @@ def judge_segments(
     metric: MetricConfig,
     data_start: date,
     total_baseline: float | None,
+    contrib_skip: frozenset[date] = frozenset(),
 ) -> list[SegmentFinding]:
-    """Judge each segment of one dimension against its own weekly history."""
+    """Judge each segment of one dimension against its own weekly history, by its band
+    and by its contribution to the total (D-045; event weeks left out of that history)."""
     baseline_weeks = [week - timedelta(weeks=i) for i in range(1, BASELINE_WEEKS + 1)]
 
     def weight(series: dict[date, WeekValue]) -> float:
@@ -47,6 +50,8 @@ def judge_segments(
         return sum(series[w].num for w in baseline_weeks if w in series)
 
     total_weight = sum(weight(s) for s in segments.values())
+    this_contrib = contributions(metric, segments, week, data_start)
+    contrib_hist = contribution_history(metric, segments, week, data_start, contrib_skip)
     findings = []
     for name, series in sorted(segments.items()):
         share = weight(series) / total_weight if total_weight else 0.0
@@ -62,6 +67,9 @@ def judge_segments(
                 impact = share * abs(r.value - r.baseline) / abs(total_baseline)
             else:
                 impact = abs(r.value - r.baseline) / abs(total_baseline)
+        contrib, contrib_distance, contrib_flagged = judge_contribution(
+            metric, name, this_contrib, contrib_hist
+        )
         findings.append(
             SegmentFinding(
                 dimension=dimension,
@@ -75,6 +83,9 @@ def judge_segments(
                 status=r.status,
                 impact=impact,
                 flagged=r.status == "moved" and impact is not None and impact >= SCAN_MIN_IMPACT,
+                contrib=contrib,
+                contrib_distance=contrib_distance,
+                contrib_flagged=contrib_flagged,
             )
         )
     return findings
@@ -90,7 +101,13 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     for dimension in metric.dimensions:
         segments, seg_evidence = weekly_segments(ctx.con, metric, dimension, first, week)
         judged = judge_segments(
-            dimension, segments, week, metric, ctx.config.data_start, total_baseline
+            dimension,
+            segments,
+            week,
+            metric,
+            ctx.config.data_start,
+            total_baseline,
+            ctx.skip_weeks,
         )
         findings += judged
         evidence.append(

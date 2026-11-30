@@ -141,6 +141,9 @@ class SegmentFinding(BaseModel):
     status: str
     impact: float | None  # how much its move matters to the total (share of the total)
     flagged: bool
+    contrib: float | None = None  # how much it moved the total, as a share of its baseline (D-045)
+    contrib_distance: float | None = None  # how unusual that is for this segment
+    contrib_flagged: bool = False  # the calibrated contribution test fired
 
 
 class ScanResult(BaseModel):

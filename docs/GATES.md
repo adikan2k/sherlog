@@ -1008,3 +1008,35 @@ their whole history.
 **A finding worth saying in an interview:** a median-based band hardly moves when you
 drop a minority of its weeks; that is what "robust" means. So the calendar helps at the
 edges. It is the contribution test (next) that has to catch quiet changes.
+
+---
+
+## Gate 24 — The calibrated contribution test (week 3, Task 2)
+
+**What it is for.** Some planted changes are real but quiet: neither the total nor the
+segment leaves its own band. Telling them from noise needs a test with a known
+false-alarm rate, set without looking at the cases.
+
+**How it works**
+- A segment's **contribution** this week is how much it moved the total, as a share of the total's baseline. For example: SP fell by 120 orders against a total baseline of 1,800, so its contribution is −6.7%. For a rate, the contributions of all segments add up exactly to the total's change, so mix and within moves both count.
+- Code computes the same number for each of the segment's past 20 weeks (event weeks left out), and asks how unusual this week is, in robust spreads (median and MAD, as the band does).
+- At least `K_CONTRIB[metric]` spreads flags it.
+
+**How the threshold was set** (clean Olist data only, before any case ran): the
+smallest k from 2.0 to 8.0 at which at most 10% of clean weeks were flagged, in every
+period.
+
+| metric | k | clean weeks flagged (2017 / 2018) |
+|---|---|---|
+| orders | 5.0 | 0.0% / 6.2% |
+| late rate | 5.0 | 9.7% / 6.2% |
+| delivery days | 4.5 | 9.7% / 0.0% |
+| revenue | off | no k fits: 12.5% of 2017 even at 8.0 |
+
+**Files:** `agent/contribution.py` (the measure, the distance, the thresholds),
+`agent/scan.py` (every finding now carries `contrib`, `contrib_distance` and
+`contrib_flagged`), `evals/backtest.py` (`choose_k_contrib`), and `python -m evals.cli
+backtest --dataset olist --contribution`.
+
+**Line to be able to say in an interview**
+- "The quiet-change detector has a measured false-alarm rate of at most 10%, set on clean data before it saw a single test case, and where no setting met that, it's switched off and the report says so."

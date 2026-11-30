@@ -83,3 +83,40 @@ def test_backtest_uses_the_calendar(toy_db, toy_config, toy_ctx):
     with open_context(toy_db, toy_config, toy_ctx.context_dir) as ctx:
         rows = backtest(ctx, EVAL).rows
     assert any(r.band_excluded > 0 for r in rows)
+
+
+def row(metric, week_i, period, max_contrib):
+    from evals.backtest import BacktestRow
+
+    return BacktestRow(
+        metric=metric,
+        week=date(2024, 1, 1),
+        status="no_real_change",
+        failed_checks=[],
+        period=period,
+        excluded_reason=None,
+        max_contrib=max_contrib,
+    )
+
+
+def test_contribution_k_is_the_smallest_within_budget_in_every_period():
+    from evals.backtest import BacktestResult, choose_k_contrib
+
+    rows = [row("m", i, "p1", d) for i, d in enumerate([1, 1, 1, 1, 1, 1, 1, 1, 1, 3.2])]
+    rows += [row("m", i, "p2", d) for i, d in enumerate([1, 1, 1, 1, 1, 1, 1, 1, 4.6, 5.1])]
+    k, table = choose_k_contrib(BacktestResult(rows=rows), grid=[2.0, 3.0, 4.0, 5.0, 6.0])
+    # p1: 10% at 3.0; p2: 20% at 4.0, 10% at 5.0 -> the smallest k within 10% in both is 5.0
+    assert k == {"m": 5.0} and "| m | p2 | 10 |" in table
+
+
+def test_contribution_test_off_when_no_k_fits():
+    from evals.backtest import BacktestResult, choose_k_contrib
+
+    rows = [row("m", i, "p", 99.0) for i in range(5)]
+    assert choose_k_contrib(BacktestResult(rows=rows), grid=[2.0, 8.0])[0] == {"m": None}
+
+
+def test_backtest_records_contribution_distances(broken):
+    rows = backtest(broken(toy.DROP_NORTH_70), EVAL).rows
+    r = next(r for r in rows if (r.metric, r.week) == ("sales", toy.WEEK25))
+    assert r.max_contrib is not None and r.max_contrib > 3

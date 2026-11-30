@@ -160,3 +160,4 @@ decided, what surprised me.
 ## 2026-11-30 (week 3)
 
 - Task 1: the event calendar (`context/olist/events.yaml`, real events with sources) and the calendar-aware band (D-044). The clean backtest failed the design's gate with the calendar on segment bands too. The owner chose the total's band only: two metric-periods gain one clean false-alarm week, and delivery days now catches the strike. The backtest had been calling the band directly; it now passes the calendar.
+- Task 2: the calibrated contribution test (D-045). Calibrated on clean Olist data by the rule fixed in advance: orders 5.0, late rate 5.0, delivery days 4.5, revenue off (no k keeps 2017 within 10%). The values were committed before any case ran with the test.

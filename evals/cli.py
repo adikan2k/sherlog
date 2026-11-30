@@ -28,7 +28,7 @@ from agent.context import open_context
 from agent.env import load_env
 from agent.report import render_report, save_run
 from agent.runner import run_b1
-from evals.backtest import backtest
+from evals.backtest import backtest, choose_k_contrib
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
@@ -134,7 +134,16 @@ def _write_result(dataset: str, name: str, title: str, body: str) -> Path:
 def _backtest_command(args: argparse.Namespace) -> int:
     eval_config = load_eval_config(eval_config_path(args.dataset))
     with _open_base(args.dataset) as ctx:
-        summary = backtest(ctx, eval_config).summary()
+        result = backtest(ctx, eval_config)
+    summary = result.summary()
+    if getattr(args, "contribution", False):
+        chosen, table = choose_k_contrib(result)
+        note = "Chosen K_CONTRIB (smallest k within 10% in every period; None = off)"
+        body = f"{table}{chr(10)}{note}: {chosen}{chr(10)}"
+        print(body)
+        title = "Contribution test on clean data"
+        print(f"written to {_write_result(args.dataset, 'contribution_backtest', title, body)}")
+        return 0
     print(summary)
     print(
         f"written to {_write_result(args.dataset, 'backtest', 'Backtest on clean data', summary)}"
@@ -293,6 +302,12 @@ def main(argv: list[str] | None = None) -> int:
     ):
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--dataset", required=True)
+        if name == "backtest":
+            command.add_argument(
+                "--contribution",
+                action="store_true",
+                help="calibrate the contribution test's k on clean data (D-045)",
+            )
         command.set_defaults(handler=handler)
 
     generate = commands.add_parser("generate", help="generate the development cases from seeds")
