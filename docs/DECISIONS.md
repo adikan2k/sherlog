@@ -2,7 +2,9 @@
 
 One entry per decision, written before the code. Format: Decision, Why,
 Alternatives, Revisit if. Entries D-001 to D-010 come from the planning phase
-(Nov 29, 2026); challenge any of them during brainstorming.
+(Nov 29, 2026). They were challenged in the design conversation the same day:
+D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
+`docs/DESIGN.md` has the detail.
 
 ## D-001 Real base data: Olist
 - **Decision:** Olist Brazilian E-Commerce (about 99,000 orders, 2017–2018) is the base dataset.
@@ -21,12 +23,14 @@ Alternatives, Revisit if. Entries D-001 to D-010 come from the planning phase
 - **Why:** explicit state, bounded loops, a pause for human approval, checkpoints for replay and resume.
 - **Alternatives:** a plain Python loop (about 300 lines; would work, but pause/resume and replay would be hand-built).
 - **Revisit if:** the graph adds more friction than the checkpointing saves.
+- **Amended 2026-11-29 (see D-014):** LangGraph arrives in week 2 as wiring over plain stage functions, not as the skeleton from day one. If the wiring costs more than a day, fall back to a plain loop with a saved-file checkpoint and log it.
 
 ## D-004 DuckDB, opened read-only
 - **Decision:** DuckDB file per case, read-only connection.
 - **Why:** no server; read-only is enforced by the connection, not by a prompt; one database file per planted case is trivial.
 - **Alternatives:** Postgres (more ops, no added story).
 - **Revisit if:** concurrency needs outgrow a file database.
+- **Amended 2026-11-29 (see D-012):** still DuckDB and still read-only, but a case is a recipe and its database is rebuilt on demand, not kept as a file per case.
 
 ## D-005 YAML for metric definitions and ownership
 - **Decision:** `semantic/metrics.yaml` (versioned definitions) and `context/owners.yaml`.
@@ -39,6 +43,7 @@ Alternatives, Revisit if. Entries D-001 to D-010 come from the planning phase
 - **Why:** the corpus is small (about 60–150 docs); exact metric and column names matter, which keyword search handles best.
 - **Alternatives:** Qdrant or pgvector (unneeded at this size).
 - **Revisit if:** recall@5 on the labeled queries is poor.
+- **Amended 2026-11-29:** keyword search is built first. Embeddings are added in week 3 only as a measured comparison; if they do not beat keyword on recall@5, keyword ships and the report says so. Why: the corpus and the queries are both written by us, so the fused version should have to earn its dependency.
 
 ## D-007 Small model by default
 - **Decision:** a small OpenAI model for all agent calls; a larger one only in one final comparison run.
@@ -59,3 +64,30 @@ Alternatives, Revisit if. Entries D-001 to D-010 come from the planning phase
 - **Decision:** UCI Online Retail is run with new config files and zero agent code changes, once, after Olist work is frozen.
 - **Why:** it is the honest test of "does it work on data it wasn't built on?"
 - **Revisit if:** never; forced code changes get logged as failures instead.
+- **Consequence for Week 1 (2026-11-29):** no Olist table or column name may appear in agent code. Tables, join paths and date columns live in `semantic/metrics.yaml`.
+
+## D-011 Score "where" and "why" separately; B1 is the full no-model pipeline
+- **Decision:** every case is labeled with cause type, owner, where (segment, or table for a data bug), mechanism and why. B1 is change-log lookup, validation, attribution, rule-based classify and owner lookup. B1 is scored on cause type, where and owner, and gets no "why" score by construction.
+- **Why:** B1 already solves most planted cases, so one "root-cause accuracy" number would be either a tie or rigged. Splitting it shows exactly which categories the model earns its cost in.
+- **Alternatives:** make cases harder until statistics fails (looks like building cases to flatter the agent); give B1 rules for "why" too (more convincing, about two more days; a calendar rule may follow in week 3).
+- **Revisit if:** the model adds nothing on "why" either.
+
+## D-012 Cases are seeded recipes; held-out comes from a separate seed
+- **Decision:** one template per case type; a seed draws the week, segment and size; a case is a small YAML file and its database is rebuilt on demand. Held-out cases are generated from a different seed at the week-4 freeze into a folder nobody opens. Each built case checks in code that its planted change is really there.
+- **Why:** hand-written held-out cases are not unseen by the person who wrote them. Recipes also avoid a few GB of database copies and let the second dataset reuse the templates through config.
+- **Alternatives:** hand-written cases with a file each (the original plan); the owner hand-writing the held-out set privately.
+- **Limit:** held-out cases are new instances of known case types, not new types. The second dataset covers new ground.
+- **Revisit if:** the templates cannot express a case type we need.
+
+## D-013 "The number moved" means outside a noise band on trailing weeks
+- **Decision:** baseline is the median of the four weeks before the alert week. Normal swing is the same comparison over the previous 12 to 20 weeks: median, plus or minus three robust spreads. Inside the band is "no real change."
+- **Why:** it gives "nothing happened" and "I don't know" a computed basis, and it can be explained in two sentences. Median-based so one odd week cannot distort it.
+- **Alternatives:** previous week only (no measure of noise); a forecasting model (a dependency, and hard to explain).
+- **Limits:** no verdict in the first 16 or so weeks of data; two odd weeks in four still distort the baseline; a change in growth rate takes a few months to wash through.
+- **Revisit if:** the Week 1 backtest flags more than about 10% of ordinary clean weeks. Then add a trend adjustment and log it in `FAILURES.md`.
+
+## D-014 Plain stage functions first
+- **Decision:** each stage is an ordinary function that takes the investigation record (a Pydantic object) and returns it with findings added. Week 1 chains them in a short runner, which is B1 and the command line.
+- **Why:** the day-3 target carries no framework risk; B1 and the agent share the same deterministic code, so the only difference between them is the model; and D-003 becomes cheap to reverse.
+- **Alternatives:** LangGraph from day one; no LangGraph at all.
+- **Revisit if:** keeping the runner and the graph in agreement becomes a burden.
