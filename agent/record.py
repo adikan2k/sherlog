@@ -1,11 +1,23 @@
 """The investigation record: what every stage reads and adds to.
 
-Only the Evidence part exists so far. The rest arrives with the baseline stage.
+A run starts with an Alert. Each stage fills in one part of the Investigation
+and passes it on. The printed report and the saved JSON are both made from this
+record alone, so every number in them can be traced to a part of it.
 """
 
-from typing import Any
+from datetime import date, timedelta
+from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+CauseType = Literal[
+    "pipeline_data_bug",
+    "dashboard_logic_bug",
+    "definition_change",
+    "internal_business_change",
+    "external_event",
+    "no_real_change",
+]
 
 
 class Evidence(BaseModel):
@@ -20,3 +32,101 @@ class Evidence(BaseModel):
     queries: list[str]  # complete SQL text, dates written in, runnable as is
     function: str | None = None  # dotted name, for example "agent.stats.robust_band"
     result: Any = None
+
+
+class Alert(BaseModel):
+    """What the on-call analyst was told: this metric, this week."""
+
+    metric: str
+    week_start: date  # the Monday the week starts on
+
+    @field_validator("week_start")
+    @classmethod
+    def _must_be_monday(cls, value: date) -> date:
+        if value.weekday() != 0:
+            monday = value - timedelta(days=value.weekday())
+            raise ValueError(
+                f"{value} is a {value:%A}; weeks are named by their Monday. "
+                f"Did you mean the week of {monday}?"
+            )
+        return value
+
+
+class BaselineResult(BaseModel):
+    """Did the number move, compared with its own recent past?"""
+
+    status: Literal["moved", "no_real_change", "too_little_history"]
+    value: float | None  # the metric in the alert week
+    baseline: float | None  # median of the 4 weeks before
+    change: float | None  # value against baseline
+    change_as: Literal["relative", "points"]
+    centre: float | None  # the normal band, from past weeks' changes
+    spread: float | None
+    low: float | None
+    high: float | None
+    distance: float | None  # how many spreads the change is from the centre
+    n_history: int  # how many past weeks the band was learned from
+    evidence: list[Evidence]
+
+
+class ChangeHit(BaseModel):
+    """A change-log entry near the alert date that touches something the metric uses."""
+
+    id: str
+    date: date
+    kind: str
+    object: str
+    summary: str
+    team: str
+
+
+class CheckResult(BaseModel):
+    """One data-health check on one table."""
+
+    check: Literal["pipeline_log", "completeness", "duplicates", "units"]
+    passed: bool
+    table: str
+    pipeline: str | None
+    dates: list[date]  # the days that failed, if any
+    detail: str
+    evidence: Evidence
+
+
+class RankedItem(BaseModel):
+    """One segment the attribution engine thinks explains the move."""
+
+    dimension: str
+    segment: str
+    explained_share: float  # share of the total change this segment accounts for
+    surprise: float  # how much this segment's share of the total moved
+    mechanism: Literal["within", "mix"] | None = None
+
+
+class Attribution(BaseModel):
+    ranked: list[RankedItem]
+    mechanism: Literal["within", "mix"] | None
+    direction_agrees: bool  # segment gap and headline change point the same way
+    note: str | None
+    evidence: list[Evidence]
+
+
+class Classification(BaseModel):
+    cause_type: CauseType | None
+    object: str | None  # the table, for a data bug
+    rule: str  # which rule decided it
+
+
+class Routing(BaseModel):
+    owners: list[str]  # first-named first; empty means nobody needs to act
+    reason: str
+
+
+class Investigation(BaseModel):
+    dataset: str
+    alert: Alert
+    baseline: BaselineResult | None = None
+    changes: list[ChangeHit] = []
+    checks: list[CheckResult] = []
+    attribution: Attribution | None = None
+    classification: Classification | None = None
+    routing: Routing | None = None

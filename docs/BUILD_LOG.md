@@ -4,6 +4,13 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- Task 4 done: the investigation record, the noise band and the baseline stage. First run on real weeks:
+  - Orders, strike week (2018-05-21): 946 against a baseline of 1,796, −47.3%, band −25.7% to +34.6% → **moved**.
+  - Orders, Black Friday week: 2,973 against 1,077, +176% → **moved**.
+  - Orders, a quiet June week (2018-06-11): +20.3%, inside −27.4% to +26.7% → no real change.
+  - Orders, March 2017: too little history (5 usable weeks of the 12 needed), as designed.
+  - **Late rate, week after the strike (2018-05-28): 12.8% against 5.7%, +7.1 points, but the band is −24.4 to +23.0 points → not flagged.** The weekly late rate by delivery week runs in episodes several weeks long: 14–17% over Christmas 2017, 19–20% from late March to mid-April 2018, 12–13% after the strike. The 20-week band learns those episodes as normal swing. Not tuned now: the band constants change only from the Task 11 backtest, and Task 11's real-event check raises D-001 if an event week sits inside the band. Note the backtest measures false alarms, not misses; this is a miss.
+  - The March 2018 delivery crisis is plain by delivery week (19.1–20.3% from 2018-03-26 to 2018-04-16), close to the gameplan's 19.0%.
 - Week 1 started on branch `week-1-core`. Tasks 1–3 done: scaffold and toy dataset, config and loader, metric queries, and the first real Olist load. 42 tests pass; none need an API key.
 - First Olist load: row counts match the dataset's published counts (orders 99,441; items 112,650; payments 103,886; reviews 99,224; customers 99,441; products 32,951; sellers 3,095; category names 71). Declared primary keys are unique. Review ids are not (789 repeat), so that table has no key.
 - What the data showed, which set the config:
