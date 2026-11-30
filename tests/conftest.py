@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from agent.config import DatasetConfig, load_config
+from agent.context import RunContext, open_context
 from agent.load import load_dataset
 from tests import toy
 
@@ -22,3 +23,10 @@ def toy_db(toy_config, tmp_path_factory) -> Path:
     db_path = root / "base.duckdb"
     load_dataset(toy_config, root / "raw", db_path)
     return db_path
+
+
+@pytest.fixture
+def toy_ctx(toy_db, toy_config, tmp_path) -> RunContext:
+    """A read-only run context on the untouched toy database."""
+    with open_context(toy_db, toy_config, tmp_path) as ctx:
+        yield ctx
