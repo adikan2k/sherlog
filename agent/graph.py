@@ -221,14 +221,21 @@ def investigate(
     runs_dir: Path | None = None,
     corrections_dir: Path | None = None,
     run_id: str | None = None,
+    escalate_llm: LLMClient | None = None,
 ) -> Investigation:
     """Run the graph to the approval pause, ask `approve` (None approves), and resume
-    the same thread until it finishes."""
+    the same thread until it finishes. With `escalate_llm`, a run that stopped at the step
+    limit is dropped at the pause, before anyone sees it, and redone from the start on
+    that client, which does not escalate again (D-053)."""
     run_id = run_id or f"{alert.metric}_{alert.week_start}_{mode}"
-    graph = build_graph(ctx, llm, mode, tracer, runs_dir, corrections_dir, run_id)
-    config = {"configurable": {"thread_id": run_id}}
     start = Investigation(dataset=ctx.config.dataset, alert=alert)
-    result = graph.invoke({"inv": start.model_dump(mode="json")}, config)
+    for client, last in ((llm, escalate_llm is None), (escalate_llm, True)):
+        graph = build_graph(ctx, client, mode, tracer, runs_dir, corrections_dir, run_id)
+        config = {"configurable": {"thread_id": run_id}}
+        result = graph.invoke({"inv": start.model_dump(mode="json")}, config)
+        if last or Investigation.model_validate(result["inv"]).stop_reason != "step limit":
+            break
+        start = start.model_copy(update={"escalated": True})  # the record says so (D-053)
     while result.get("__interrupt__"):
         payload = result["__interrupt__"][0].value
         reply = approve(payload) if approve is not None else {"action": "approve"}

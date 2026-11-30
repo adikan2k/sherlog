@@ -130,20 +130,26 @@ def _investigate(args: argparse.Namespace) -> int:
     run_id = f"{alert.metric}_{alert.week_start}_{args.mode}_r{args.run_index}"
     runs = paths.data_dir() / "runs"
     max_usd = args.max_usd or float(os.environ.get("MAX_USD_PER_RUN", "0.15"))
+    prices = load_prices()
+    if args.escalate_model and args.escalate_model not in prices:
+        return _fail(f"unknown model {args.escalate_model}; add it to semantic/models.yaml")
+    budget = Budget(max_usd)  # one budget for both models (D-053)
+
+    def client(model: str) -> OpenAIClient:
+        cache = paths.data_dir() / "llm_cache"
+        return OpenAIClient(model, prices[model], cache, args.run_index, budget)
+
     try:
-        llm = OpenAIClient(
-            args.model,
-            load_prices()[args.model],
-            paths.data_dir() / "llm_cache",
-            args.run_index,
-            Budget(max_usd),
-        )
+        llm = client(args.model)
+        big = client(args.escalate_model) if args.escalate_model else None
     except ModelUnavailable as error:
         return _fail(str(error))
     tracer = Tracer(runs / config.dataset / "traces" / f"{run_id}.jsonl")
     approve = None if args.auto_approve else ask
     with open_context(db_path, config, context_dir, paths.dashboards_dir(config.dataset)) as ctx:
-        inv = investigate(alert, ctx, llm, args.mode, approve, tracer, runs, None, run_id)
+        inv = investigate(
+            alert, ctx, llm, args.mode, approve, tracer, runs, None, run_id, escalate_llm=big
+        )
     print(inv.answer.text)
     print(f"review: {inv.review.action}; saved {runs / config.dataset / f'{run_id}.json'}")
     return 0
@@ -178,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     inv.add_argument("--auto-approve", action="store_true", help="approve without asking")
     inv.add_argument("--run-index", type=int, default=0, help="which repeat (cache key)")
     inv.add_argument("--model", default=DEFAULT_MODEL)
+    inv.add_argument(
+        "--escalate-model", help="redo a run that hit the step limit on this model (D-053)"
+    )
     inv.add_argument("--max-usd", type=float, help="budget (default: MAX_USD_PER_RUN)")
     inv.add_argument("--config", type=Path, help="dataset folder (default: semantic/<dataset>)")
     inv.add_argument("--db", type=Path, help="database file (default: the base database)")

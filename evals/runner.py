@@ -30,8 +30,15 @@ from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
-MODEL_ROWS = ("b0", "agent", "ablation", "cascade")
-COMPARE = [("agent", "b1plus"), ("agent", "b0"), ("agent", "ablation")]
+MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating")
+COMPARE = [
+    ("agent", "b1plus"),
+    ("agent", "b0"),
+    ("agent", "ablation"),
+    ("escalating", "agent"),
+    ("escalating", "b1plus"),
+]
+ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
 COMPARED = [("cause type", "cause_type_ok"), ("where top 1", "where_top1"), ("owner", "owner_ok")]
 SCORED = [
     ("cause", "cause_type_ok"),
@@ -60,7 +67,7 @@ class RunScore(CaseScore):
     validity: float | None
     cached_calls: int = 0  # model replies served from the cache: cost kept, latency not real
     error: str | None = None  # an unforeseen failure; the run is scored as an abstention
-    escalated: bool = False  # cascade only: handed to the full agent
+    escalated: bool = False  # cascade: handed to the full agent; escalating: to the big model
 
 
 @dataclass
@@ -89,7 +96,7 @@ def _validity(row: str, inv: Investigation) -> float | None:
     return None
 
 
-def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path) -> Investigation:
+def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> Investigation:
     case = job.case
     with job.open() as ctx:
         if row == "b1plus":
@@ -113,11 +120,12 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path) -> Investigatio
             case.alert,
             ctx,
             llm,
-            mode="agent" if row == "agent" else "ablation",
+            mode="ablation" if row == "ablation" else "agent",
             tracer=Tracer(trace),
             runs_dir=runs_dir,
             corrections_dir=runs_dir / "from_review",
             run_id=run_id,
+            escalate_llm=big,  # the escalating row only (D-053)
         )
 
 
@@ -129,7 +137,10 @@ def evaluate(
     budget: Budget,
     runs_dir: Path,
     per_run_usd: float | None = None,
+    make_escalation: Callable[[int, Budget], LLMClient] | None = None,
 ) -> EvalResult:
+    if "escalating" in rows and make_escalation is None:
+        raise ValueError("the escalating row needs a model to escalate to (D-053)")
     scores: list[RunScore] = []
     stopped = None
     log = runs_dir / "scores.jsonl"  # written as the eval goes, so a crash keeps what was done
@@ -140,17 +151,20 @@ def evaluate(
         (r, job, row) for r in range(runs) for job in jobs for row in rows if row in MODEL_ROWS
     ]
     for run_index, job, row in plan:
-        llm = None
+        llm = big = None
         if row != "b1plus":
             if budget.exhausted or budget.spent >= budget.max_usd:
                 stopped = f"stopped: the ${budget.max_usd:.2f} budget was reached"
                 break
             run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
             llm = make_llm(row, run_index, run_budget)
+            if row == "escalating":  # one run budget covers both models
+                big = make_escalation(run_index, run_budget)
+        clients = [c for c in (llm, big) if c is not None]
         started = time.perf_counter()
         error = None
         try:
-            inv = _run_one(row, job, llm, run_index, runs_dir)
+            inv = _run_one(row, job, llm, run_index, runs_dir, big)
         except BudgetExceeded:
             inv = None
         except ModelUnavailable:  # B0 has no fallback: an outage is an abstention
@@ -170,12 +184,12 @@ def evaluate(
             **score_case(job.case, inv).model_dump(),
             row=row,
             run_index=run_index,
-            usd=sum(u.usd for u in llm.usage) if llm is not None else 0.0,
+            usd=sum(u.usd for c in clients for u in c.usage),
             seconds=time.perf_counter() - started,
             steps=inv.loop_steps,
             sql_count=sum(c.tool == "run_sql" for c in inv.tool_calls),
             validity=_validity(row, inv),
-            cached_calls=sum(u.cached for u in llm.usage) if llm is not None else 0,
+            cached_calls=sum(u.cached for c in clients for u in c.usage),
             error=error,
             escalated=inv.escalated,
         )
@@ -203,8 +217,10 @@ def run_eval(
     per_run_usd: float,
     model: str,
     runs_dir: Path | None = None,
+    escalate_model: str | None = None,
 ) -> EvalResult:
     """The real eval: OpenAI calls (cached), one total budget, one budget per run."""
+    big = openai_factory(escalate_model) if escalate_model else None
     return evaluate(
         jobs,
         rows,
@@ -213,6 +229,7 @@ def run_eval(
         Budget(max_total_usd),
         runs_dir or data_dir() / "runs" / "eval",
         per_run_usd,
+        (lambda r, b: big("escalating", r, b)) if big else None,
     )
 
 
@@ -255,7 +272,7 @@ def eval_report(result: EvalResult) -> str:
             f"{statistics.mean(s.steps for s in ss):.1f}",
             f"{statistics.mean(s.sql_count for s in ss):.1f}",
             str(sum(s.error is not None for s in ss)),
-            f"{sum(s.escalated for s in ss) / len(ss):.0%}" if r == "cascade" else "-",
+            f"{sum(s.escalated for s in ss) / len(ss):.0%}" if r in ESCALATING else "-",
         ]
         lines.append("| " + " | ".join(cells) + " |")
 

@@ -68,27 +68,36 @@ def test_ask_reject_and_shows_a_refusal():
     assert any("unknown owner mars" in s for s in shown)
 
 
+def command(toy_db, tmp_path, *extra):
+    return [
+        "investigate",
+        "--dataset",
+        "toy",
+        "--metric",
+        "sales",
+        "--week",
+        str(toy.WEEK25),
+        "--config",
+        str(toy.TOY_DIR),
+        "--db",
+        str(toy_db),
+        "--context",
+        str(tmp_path / "context"),
+        "--auto-approve",
+        "--no-env",
+        *extra,
+    ]
+
+
 def test_investigate_without_api_permission_fails_cleanly(
     toy_ctx, toy_db, tmp_path, monkeypatch, capsys
 ):
     monkeypatch.delenv("SHERLOG_ALLOW_API", raising=False)
-    code = main(
-        [
-            "investigate",
-            "--dataset",
-            "toy",
-            "--metric",
-            "sales",
-            "--week",
-            str(toy.WEEK25),
-            "--config",
-            str(toy.TOY_DIR),
-            "--db",
-            str(toy_db),
-            "--context",
-            str(tmp_path / "context"),
-            "--auto-approve",
-            "--no-env",
-        ]
-    )
+    code = main(command(toy_db, tmp_path))
     assert code == 2 and "SHERLOG_ALLOW_API" in capsys.readouterr().err
+
+
+def test_unknown_escalation_model_fails_cleanly(toy_ctx, toy_db, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("SHERLOG_ALLOW_API", raising=False)
+    code = main(command(toy_db, tmp_path, "--escalate-model", "gpt-nope"))
+    assert code == 2 and "gpt-nope" in capsys.readouterr().err

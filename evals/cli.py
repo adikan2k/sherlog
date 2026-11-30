@@ -228,7 +228,7 @@ def _score_command(args: argparse.Namespace) -> int:
     return 0
 
 
-ROWS = ["b0", "b1plus", "agent", "ablation", "cascade"]
+ROWS = ["b0", "b1plus", "agent", "ablation", "cascade", "escalating"]
 
 
 def _eval_command(args: argparse.Namespace) -> int:
@@ -244,6 +244,9 @@ def _eval_command(args: argparse.Namespace) -> int:
         print(
             "model rows make real API calls; set SHERLOG_ALLOW_API=1 for this run", file=sys.stderr
         )
+        return 2
+    if ("escalating" in rows) != bool(args.escalate_model):
+        print("the escalating row and --escalate-model go together (D-053)", file=sys.stderr)
         return 2
     folder = paths.repo_root() / "evals" / "cases" / args.split
     jobs = []
@@ -266,8 +269,12 @@ def _eval_command(args: argparse.Namespace) -> int:
         print(f"no {args.dataset} cases in {folder}", file=sys.stderr)
         return 2
     per_run = args.per_run_usd or float(os.environ.get("MAX_USD_PER_RUN", "0.15"))
-    result = run_eval(jobs, rows, args.runs, args.max_usd, per_run, args.model)
+    result = run_eval(
+        jobs, rows, args.runs, args.max_usd, per_run, args.model, escalate_model=args.escalate_model
+    )
     title = f"# Week-2 eval: {args.dataset}, {args.split} cases, model {args.model}"
+    if args.escalate_model:
+        title += f" (escalating to {args.escalate_model} at the step limit)"
     report = title + "\n\n" + eval_report(result)
     print(report)
     if args.out:
@@ -334,6 +341,9 @@ def main(argv: list[str] | None = None) -> int:
         "--per-run-usd", type=float, help="per investigation (default: MAX_USD_PER_RUN)"
     )
     ev.add_argument("--model", default="gpt-6-luna")
+    ev.add_argument(
+        "--escalate-model", help="the escalating row's model after a step-limit stop (D-053)"
+    )
     ev.add_argument("--out", type=Path, help="also write the report to this file")
     ev.set_defaults(handler=_eval_command)
 
