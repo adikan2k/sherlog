@@ -124,6 +124,27 @@ class ReconcileResult(BaseModel):
     evidence: Evidence
 
 
+class SegmentFinding(BaseModel):
+    """One segment judged against its own weekly history (decision D-031)."""
+
+    dimension: str
+    segment: str
+    value: float | None
+    baseline: float | None
+    change: float | None
+    low: float | None
+    high: float | None
+    distance: float | None
+    status: str
+    impact: float | None  # how much its move matters to the total (share of the total)
+    flagged: bool
+
+
+class ScanResult(BaseModel):
+    findings: list[SegmentFinding]
+    evidence: list[Evidence]
+
+
 class Classification(BaseModel):
     cause_type: CauseType | None
     object: str | None  # the table, for a data bug
@@ -142,6 +163,7 @@ class Investigation(BaseModel):
     changes: list[ChangeHit] = []
     checks: list[CheckResult] = []
     reconcile: ReconcileResult | None = None
+    scan: ScanResult | None = None
     attribution: Attribution | None = None
     classification: Classification | None = None
     routing: Routing | None = None

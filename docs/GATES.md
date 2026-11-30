@@ -606,3 +606,32 @@ any case existed. Afterwards the new checks flag no clean week.
 
 **Line to be able to say in an interview**
 - "I set the thresholds from what clean data actually does, the noisiest clean day and the noisiest clean week, and only then built the bugs they have to catch."
+
+---
+
+## Gate 12 — The segment scan (Task 5)
+
+**What it is for.** B1 missed 8 of 10 material business changes because the *total*
+sat inside its normal band. One segment can collapse while the total still looks
+normal. The scan judges every segment against its own history, and both B1+ and the
+agent see what it finds.
+
+**File: `agent/scan.py`** (plus `weekly_segments` in `agent/metrics.py`)
+1. For each dimension, one query gives every segment's weekly value for the 24 weeks before the alert and the alert week.
+2. Each segment holding at least 5% of the metric over the baseline weeks is judged with the same rule as the total: median of 4 weeks, band from up to 20 weeks.
+3. A segment is **flagged** when it moved outside its own band **and** its move is at least 2% of the total. The second condition stops a tiny segment's noise from raising an alarm.
+4. For a rate, a segment is judged on its *own* rate. A mix shift therefore shows as "no segment moved", even though the total did.
+
+**Worked example (toy).** Remove 40% of east's sales in one week. The total drops
+about 8%. East's own weekly count never varies on the toy, so any change is outside its
+band, and its move is 8% of the total (over the 2% floor). East is **flagged** and
+listed first.
+
+**What the clean-data backtest taught.** With dozens of segments, some cross their
+band by luck. At ±3 spreads the scan flagged about 1 clean week in 5, and half of the
+late-rate weeks. The one allowed adjustment, chosen from a grid on clean data only:
+**±4 spreads**. That gives 6–9% for orders, revenue and delivery days. The late rate
+stays noisy (34%) and is logged as F-004 rather than tuned separately.
+
+**Line to be able to say in an interview**
+- "Testing every segment is a multiple-comparisons problem. I measured the false-alarm rate on clean data, widened the band once, and reported the one metric where it still doesn't hold, rather than tuning it away."

@@ -102,6 +102,54 @@ def weekly_series(
     return series, evidence
 
 
+def weekly_segments(
+    con: duckdb.DuckDBPyConnection,
+    m: MetricConfig,
+    dimension: str,
+    first_week: date,
+    last_week: date,
+) -> tuple[dict[str, dict[date, WeekValue]], Evidence]:
+    """Every segment's weekly value from first_week to last_week (version-aware, D-027).
+    A week a segment has no rows in is 0 for a count or sum and None for a ratio."""
+    if dimension not in m.dimensions:
+        raise ValueError(f"metric {m.name} cannot be cut by {dimension}; allowed: {m.dimensions}")
+    weeks = []
+    week = first_week
+    while week <= last_week:
+        weeks.append(week)
+        week += timedelta(days=7)
+    runs: list[tuple[MetricConfig, list[date]]] = []
+    for week in weeks:
+        defined = resolve(m, week)
+        if runs and runs[-1][0].version == defined.version:
+            runs[-1][1].append(week)
+        else:
+            runs.append((defined, [week]))
+
+    found: dict[str, dict[date, tuple[float, float | None]]] = {}
+    queries = []
+    for defined, run_weeks in runs:
+        sql = (
+            f"SELECT CAST(date_trunc('week', {defined.date_column}) AS DATE) AS week_start, "
+            f"COALESCE(CAST({dimension} AS VARCHAR), '{MISSING}') AS segment, "
+            f"{_aggregates(defined)} FROM {defined.source} "
+            f"WHERE {_where(defined, run_weeks[0], run_weeks[-1] + timedelta(days=7))} "
+            f"GROUP BY 1, 2 ORDER BY 1, 2"
+        )
+        queries.append(sql)
+        for w, segment, num, den in con.execute(sql).fetchall():
+            found.setdefault(segment, {})[w] = (num or 0.0, den)
+
+    series = {}
+    for segment, by_week in found.items():
+        series[segment] = {}
+        for week in weeks:
+            num, den = by_week.get(week, (0.0, 0.0 if m.kind == "ratio" else None))
+            series[segment][week] = WeekValue(num=num, den=den, value=_value(m, num, den))
+    evidence = Evidence(label=f"weekly {m.name} by {dimension}", queries=queries)
+    return series, evidence
+
+
 def segment_totals(
     con: duckdb.DuckDBPyConnection, m: MetricConfig, dimension: str, start: date, end: date
 ) -> tuple[dict[str, tuple[float, float | None]], Evidence]:

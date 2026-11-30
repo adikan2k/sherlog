@@ -1,0 +1,99 @@
+"""Stage 5: did any segment move against its own history? (decision D-031)
+
+The total can sit inside its normal band while one segment collapses: weekly
+business data swings a lot in total, much less segment by segment. So every
+segment big enough to matter is judged with the same median-and-band rule as the
+total, and flagged when it moved outside its own band and the move matters to the
+total. B1+ and the agent both see these findings.
+"""
+
+from datetime import date, timedelta
+
+from agent.baseline import judge_week
+from agent.config import MetricConfig
+from agent.context import RunContext
+from agent.metrics import MISSING, WeekValue, weekly_segments
+from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
+from agent.stats import BASELINE_WEEKS, HISTORY_MAX
+
+SCAN_MIN_SHARE = 0.05  # only segments with at least 5% of the metric are judged
+SCAN_MIN_IMPACT = 0.02  # a flagged move is at least 2% of the total's baseline
+SCAN_BAND_K = 4.0  # set once from the clean-data backtest (D-031): 3.0 flagged up to 21%
+
+
+def _sort_key(f: SegmentFinding):
+    distance = float("inf") if f.distance is None else f.distance  # zero spread, moved
+    return (not f.flagged, -distance, f.dimension, f.segment)
+
+
+def judge_segments(
+    dimension: str,
+    segments: dict[str, dict[date, WeekValue]],
+    week: date,
+    metric: MetricConfig,
+    data_start: date,
+    total_baseline: float | None,
+) -> list[SegmentFinding]:
+    """Judge each segment of one dimension against its own weekly history."""
+    baseline_weeks = [week - timedelta(weeks=i) for i in range(1, BASELINE_WEEKS + 1)]
+
+    def weight(series: dict[date, WeekValue]) -> float:
+        if metric.kind == "ratio":
+            return sum(series[w].den or 0.0 for w in baseline_weeks if w in series)
+        return sum(series[w].num for w in baseline_weeks if w in series)
+
+    total_weight = sum(weight(s) for s in segments.values())
+    findings = []
+    for name, series in sorted(segments.items()):
+        share = weight(series) / total_weight if total_weight else 0.0
+        if name == MISSING or share < SCAN_MIN_SHARE:
+            continue
+        values = {w: v.value for w, v in series.items()}
+        r = judge_week(values, week, metric.change_as, data_start, k=SCAN_BAND_K)
+        impact = None
+        if r.value is not None and r.baseline is not None and total_baseline:
+            if metric.kind == "ratio":
+                impact = share * abs(r.value - r.baseline) / abs(total_baseline)
+            else:
+                impact = abs(r.value - r.baseline) / abs(total_baseline)
+        findings.append(
+            SegmentFinding(
+                dimension=dimension,
+                segment=name,
+                value=r.value,
+                baseline=r.baseline,
+                change=r.change,
+                low=r.low,
+                high=r.high,
+                distance=r.distance,
+                status=r.status,
+                impact=impact,
+                flagged=r.status == "moved" and impact is not None and impact >= SCAN_MIN_IMPACT,
+            )
+        )
+    return findings
+
+
+def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
+    metric = ctx.config.metrics[inv.alert.metric]
+    week = inv.alert.week_start
+    first = week - timedelta(weeks=HISTORY_MAX + BASELINE_WEEKS)
+    total_baseline = inv.baseline.baseline if inv.baseline else None
+
+    findings, evidence = [], []
+    for dimension in metric.dimensions:
+        segments, seg_evidence = weekly_segments(ctx.con, metric, dimension, first, week)
+        judged = judge_segments(
+            dimension, segments, week, metric, ctx.config.data_start, total_baseline
+        )
+        findings += judged
+        evidence.append(
+            Evidence(
+                label=f"{dimension}: every segment's weekly {metric.name} against its own band",
+                queries=seg_evidence.queries,
+                function="agent.scan.judge_segments",
+                result={f.segment: f.change for f in judged},
+            )
+        )
+    findings.sort(key=_sort_key)
+    return inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})

@@ -1,15 +1,15 @@
 # Backtest on clean data: olist
 
-| metric | period | judgeable weeks | flagged | share flagged |
-|---|---|---|---|---|
-| orders | growth (2017) | 32 | 0 | 0.0% |
-| orders | plateau (2018) | 16 | 0 | 0.0% |
-| revenue | growth (2017) | 32 | 0 | 0.0% |
-| revenue | plateau (2018) | 16 | 2 | 12.5% |
-| late_rate | growth (2017) | 31 | 2 | 6.5% |
-| late_rate | plateau (2018) | 16 | 3 | 18.8% |
-| avg_delivery_days | growth (2017) | 31 | 2 | 6.5% |
-| avg_delivery_days | plateau (2018) | 16 | 0 | 0.0% |
+| metric | period | judgeable weeks | flagged (band, checks) | share | flagged with scan (B1+) | share |
+|---|---|---|---|---|---|---|
+| orders | growth (2017) | 32 | 0 | 0.0% | 1 | 3.1% |
+| orders | plateau (2018) | 16 | 0 | 0.0% | 2 | 12.5% |
+| revenue | growth (2017) | 32 | 0 | 0.0% | 3 | 9.4% |
+| revenue | plateau (2018) | 16 | 2 | 12.5% | 3 | 18.8% |
+| late_rate | growth (2017) | 31 | 2 | 6.5% | 13 | 41.9% |
+| late_rate | plateau (2018) | 16 | 3 | 18.8% | 3 | 18.8% |
+| avg_delivery_days | growth (2017) | 31 | 2 | 6.5% | 3 | 9.7% |
+| avg_delivery_days | plateau (2018) | 16 | 0 | 0.0% | 1 | 6.2% |
 
 Weeks inside real-event windows (not counted above):
 

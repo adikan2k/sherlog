@@ -48,3 +48,11 @@ once a fix is approved.
 - **Fix:** a planted business change must move its week at least 10% against the untouched data *and* leave the week at least 10% off its own 4-week baseline. Eligible weeks are those under 10% off their baseline; B1's band is not consulted.
 - **Before / after:** before, 7/15 on a set where 3 labels were unobservable and the 2 controls were chosen by B1. After, 7/15 on a set where every label is observable and no case was chosen by B1. Same score, now meaningful.
 - **What it taught me:** "who chose the exam" has to be asked of every case, including the controls.
+
+### F-004 The segment scan is noisy on the late rate
+- **Date:** 2026-11-29 (Week 2, Task 5, clean-data backtest)
+- **What broke:** with the scan set as for every metric (±4 spreads, a 2% impact floor), it flags 34% of clean late-rate weeks against the 10% budget. Orders, revenue and delivery days are within budget (6–9%).
+- **How it was found:** the scan's own clean-data backtest, before any case was built (DESIGN-WEEK2 10.7).
+- **Root cause:** each segment's weekly late rate rests on a few dozen deliveries, so it swings by several points on its own. And the late rate moves in multi-week episodes (F-001) that sit in each segment's history too.
+- **Fix:** none this week. Tuning the late rate's thresholds separately would fit them to make the numbers look good. B1+ and the agent both see the same noisy findings; the scoreboard reports it, and late-rate quiet weeks are where it will show.
+- **Before / after:** at ±3 spreads 53% of clean late-rate weeks were flagged; at ±4, 34%. After a calendar-aware band (F-001): to be measured.

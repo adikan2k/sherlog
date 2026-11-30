@@ -14,6 +14,7 @@ from agent.context import RunContext
 from agent.metrics import weekly_series
 from agent.record import BaselineResult, Evidence, Investigation
 from agent.stats import (
+    BAND_K,
     BASELINE_WEEKS,
     HISTORY_MAX,
     HISTORY_MIN,
@@ -48,7 +49,11 @@ def _change(series, w, change_as, data_start) -> tuple[float | None, float | Non
 
 
 def judge_week(
-    series: dict[date, float | None], week: date, change_as: str, data_start: date
+    series: dict[date, float | None],
+    week: date,
+    change_as: str,
+    data_start: date,
+    k: float = BAND_K,
 ) -> BaselineResult:
     """Compare one week with its baseline, and the change with the normal band."""
     value = series.get(week)
@@ -72,7 +77,7 @@ def judge_week(
         empty = {"centre": None, "spread": None, "low": None, "high": None, "distance": None}
         return BaselineResult(status="too_little_history", **result, **empty)
 
-    band = robust_band(history)
+    band = robust_band(history, k)
     if band.spread == 0:
         # Every past week changed by exactly the same amount: any difference is a move.
         distance = None
