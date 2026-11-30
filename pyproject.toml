@@ -1,0 +1,32 @@
+[project]
+name = "sherlog"
+version = "0.1.0"
+description = "On-call business analyst agent: works out why a metric moved."
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb",
+    "pydantic",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+# Plain folders run with `python -m`; nothing is built or installed (D-015).
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "olist: needs the real Olist database (skipped when it has not been loaded)",
+]
+
+[tool.ruff]
+line-length = 100
+# Lint and format our Python only, not code samples inside docs or vendored skills.
+extend-exclude = [".agents", ".claude", ".superpowers", "docs"]

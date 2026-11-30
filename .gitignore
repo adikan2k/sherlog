@@ -6,7 +6,7 @@ __pycache__/
 .pytest_cache/
 node_modules/
 .next/
-data/raw/
-data/cases/*.duckdb
+data/
+runs/
 .cache/
 traces/

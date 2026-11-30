@@ -91,3 +91,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** the day-3 target carries no framework risk; B1 and the agent share the same deterministic code, so the only difference between them is the model; and D-003 becomes cheap to reverse.
 - **Alternatives:** LangGraph from day one; no LangGraph at all.
 - **Revisit if:** keeping the runner and the graph in agreement becomes a burden.
+
+## D-015 Project scaffolding: no build step, a toy dataset for tests, heavy files outside OneDrive
+- **Decision:** three things.
+  1. The code is plain folders (`agent/`, `evals/`) run with `python -m`. There is no build backend and nothing is installed as a package.
+  2. Unit tests run on a small made-up dataset (`tests/toy.py`: one `sales` table, three regions, two channels) whose table and column names differ from Olist's.
+  3. The virtual environment and the DuckDB files live under `%LOCALAPPDATA%\sherlog`, set by two environment variables in `scripts/dev-env.ps1` for the current PowerShell session only.
+- **Why:** (1) fewer moving parts to explain. (2) tests need no Olist files, so they run anywhere, and code that passes on a different schema is proven config-driven in week 1 instead of week 4. (3) OneDrive syncs and locks files that change during a test run; session-only because setting uv's variable for the whole account would redirect every other uv project.
+- **Alternatives:** an installable package with a `sherlog` command (nicer to type, more to explain); testing on a slice of Olist (cannot be committed under its license, and would hide Olist-specific code); moving the whole repository out of OneDrive (the owner chose to keep the code where it is).
+- **Revisit if:** typing `python -m agent.cli` becomes a nuisance, or the toy dataset stops catching what real data catches.

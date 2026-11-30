@@ -1,0 +1,58 @@
+"""A small made-up dataset for unit tests (decision D-015).
+
+One table of shop sales with a different schema from the real data, so tests
+need no downloaded files and prove the code is driven by config, not by names.
+
+The rule that generates it is fixed. Later tests depend on its exact numbers.
+"""
+
+import csv
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+
+TOY_START = date(2024, 1, 1)  # a Monday
+TOY_DIR = Path(__file__).resolve().parent / "fixtures" / "toy"
+
+# Rows per day for each (region, channel): 20 a day in total.
+DAILY_ROWS = [
+    ("north", "web", 6),
+    ("north", "app", 4),
+    ("south", "web", 4),
+    ("south", "app", 2),
+    ("east", "web", 3),
+    ("east", "app", 1),
+]
+
+# A sale is late when its region's running row count divides by this number:
+# every 5th north sale (20% late), every 20th south or east sale (5% late).
+LATE_EVERY = {"north": 5, "south": 20, "east": 20}
+
+
+def write_toy_raw(raw_dir: Path, weeks: int = 30) -> None:
+    """Write sales.csv into raw_dir. The same call always writes the same bytes."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    seen_in_region = {region: 0 for region in LATE_EVERY}
+    sale_id = 0
+    with open(raw_dir / "sales.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["sale_id", "sold_at", "region", "channel", "amount", "late"])
+        for day_index in range(weeks * 7):
+            sold_at = datetime.combine(TOY_START + timedelta(days=day_index), time(12, 0))
+            for region, channel, rows in DAILY_ROWS:
+                # One extra north/web sale every third day, so weekly totals wobble a little.
+                if (region, channel) == ("north", "web") and day_index % 3 == 0:
+                    rows += 1
+                for _ in range(rows):
+                    sale_id += 1
+                    seen_in_region[region] += 1
+                    late = seen_in_region[region] % LATE_EVERY[region] == 0
+                    writer.writerow(
+                        [
+                            sale_id,
+                            sold_at.isoformat(sep=" "),
+                            region,
+                            channel,
+                            10.0,
+                            str(late).lower(),
+                        ]
+                    )
