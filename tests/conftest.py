@@ -35,7 +35,7 @@ def toy_ctx(toy_db, toy_config, tmp_path) -> RunContext:
     context_dir = tmp_path / "context"
     with duckdb.connect(str(toy_db), read_only=True) as con:
         build_context(con, toy_config, toy.TOY_DIR / "context", context_dir, seed=1)
-    with open_context(toy_db, toy_config, context_dir) as ctx:
+    with open_context(toy_db, toy_config, context_dir, toy.TOY_DIR / "dashboards") as ctx:
         yield ctx
 
 
@@ -67,7 +67,9 @@ def broken(toy_db, toy_config, tmp_path):
                 seed=1,
                 pipeline_edits=pipeline_edits,
             )
-        return stack.enter_context(open_context(db_path, toy_config, folder / "context"))
+        return stack.enter_context(
+            open_context(db_path, toy_config, folder / "context", toy.TOY_DIR / "dashboards")
+        )
 
     with stack:
         yield make

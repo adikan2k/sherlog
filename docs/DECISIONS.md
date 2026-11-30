@@ -233,3 +233,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** definition-change and dashboard-bug cases change the config, not the data. Keeping the patch inside the case means the repository's definitions never change, and the cache key covers the patch (DESIGN-WEEK2 5.4).
 - **Alternatives:** patching the repository's files per run (dangerous, and leaks the answer into the shared config); passing patches through every stage (spreads case knowledge into agent code).
 - **Revisit if:** a case needs to change something other than metrics and dashboards.
+
+## D-029 Simulated dashboard queries, and reconcile
+- **Decision:** each metric has a saved dashboard query in `dashboards/<dataset>/<metric>.sql`, written straight from the raw tables the way an analyst would, independent of `metrics.yaml`. On the untouched data each returns exactly the official values, and a test checks that over the whole data range. Reconcile computes the alert week and the four weeks before both ways. It flags a mismatch when the alert week's gap is over 1% of the official value and larger than any baseline week's gap. A dashboard is named `<metric>_weekly`, and its owner is in `owners.yaml` under `dashboards`.
+- **Why:** gameplan check 3, "does the dashboard agree with the definition?", is the only way to catch a number that is wrong because of the dashboard rather than the data. Comparing the alert week's gap with earlier gaps means a long-standing difference is not a new bug.
+- **Alternatives:** a real BI tool (out of scope, gameplan section 4); comparing only the alert week (would flag old, known differences).
+- **Revisit if:** a dashboard needs parameters other than the date window.

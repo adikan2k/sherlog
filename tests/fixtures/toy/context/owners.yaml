@@ -1,5 +1,5 @@
 # SIMULATED ownership map for the toy dataset used in tests.
-teams: [sales-analytics, shop-data, regional-sales, digital]
+teams: [sales-analytics, shop-data, regional-sales, digital, shop-bi]
 metrics:
   sales: sales-analytics
   takings: sales-analytics
@@ -11,3 +11,7 @@ pipelines:
 dimensions:
   region: regional-sales
   channel: digital
+dashboards:
+  sales_weekly: shop-bi
+  takings_weekly: shop-bi
+  late_share_weekly: shop-bi

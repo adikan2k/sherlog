@@ -110,6 +110,18 @@ class Attribution(BaseModel):
     evidence: list[Evidence]
 
 
+class ReconcileResult(BaseModel):
+    """The dashboard's number against the official definition (decision D-029)."""
+
+    dashboard: str
+    official: dict[str, float | None]  # week ISO -> value, the alert week and the 4 before
+    reported: dict[str, float | None]
+    gap_alert: float | None
+    max_gap_before: float | None
+    mismatch: bool
+    evidence: Evidence
+
+
 class Classification(BaseModel):
     cause_type: CauseType | None
     object: str | None  # the table, for a data bug
@@ -127,6 +139,7 @@ class Investigation(BaseModel):
     baseline: BaselineResult | None = None
     changes: list[ChangeHit] = []
     checks: list[CheckResult] = []
+    reconcile: ReconcileResult | None = None
     attribution: Attribution | None = None
     classification: Classification | None = None
     routing: Routing | None = None

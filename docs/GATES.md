@@ -554,3 +554,32 @@ named the right segment and owner every time.
 **How to read it (for an interview)**
 - "The statistics-only baseline is strong exactly where it should be: data bugs, and staying quiet when nothing happened. Its weakness is sensitivity. Weekly business data is noisy, and a ±3-spread band misses changes a business would care about."
 - "That gives the agent a concrete job in week 2: notice material changes the band calls noise, without losing B1's perfect record on data bugs."
+
+---
+
+## Gate 10 — Definition versions, case worlds and reconcile (Week 2, Tasks 1–3)
+
+**What it is for.** Two of the "the number is wrong" cause types need more than data:
+a metric whose *definition* changed, and a *dashboard* that computes it wrongly. These
+three pieces let a case change a definition or a dashboard, and let the code notice.
+
+**File by file**
+- `agent/config.py`: a metric may carry `versions`, each with a `valid_from` date and the fields that change. `resolve(metric, day)` gives the definition in force on a day; `versions_in` lists versions taking effect in a window (D-027).
+- `agent/metrics.py`: `weekly_series` computes each week with the version in force on its Monday. It runs one query per stretch of weeks sharing a version and records which version produced which week.
+- `evals/build.py`: a built case now carries a copy of `dataset.yaml`, `metrics.yaml` and the dashboard queries, with its template's patch applied. Every run of the case reads that copy, never the repository (D-028).
+- `dashboards/olist/*.sql` (**simulated**): one saved dashboard query per metric, written from the raw tables. A test proves each matches the official numbers over the whole data range.
+- `agent/reconcile.py`: computes the alert week and the four before both ways. It flags a mismatch when the alert week's gap is over 1% *and* bigger than any earlier gap, so an old, known difference is not a new bug (D-029).
+
+**Worked example (from the tests).** The toy late-share dashboard is edited to count
+every sale from Monday 2024-06-24 as late. The official late share that week is still
+about 12%, but the dashboard reports 100%. Reconcile finds a gap far over 1% (it was
+0% before), so it flags a **mismatch**: the number is wrong because of the dashboard.
+
+A dashboard that has always reported 5% too much shows a 5% gap every week, so it is
+**not** flagged.
+
+**Line to be able to say in an interview**
+- "Before blaming the business, Sherlog checks whether the dashboard still agrees with the official definition, and whether the definition itself changed that week."
+
+**Calls made (check these)**
+- When a definition changes, the definition-change cases will also update the dashboard, as a BI team would. Otherwise every definition change would look like a dashboard bug.

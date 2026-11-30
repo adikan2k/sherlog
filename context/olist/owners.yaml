@@ -12,6 +12,7 @@ teams:
   - category-management  # business area: product categories
   - payments             # business area: how customers pay
   - pricing              # business area: price levels
+  - bi-analytics         # maintains the BI dashboards
 
 metrics:
   orders: commercial-analytics
@@ -41,3 +42,10 @@ dimensions:
   product_category: category-management
   payment_type: payments
   price_band: pricing
+
+# The saved BI dashboards (simulated), one per metric, and who maintains them.
+dashboards:
+  orders_weekly: bi-analytics
+  revenue_weekly: bi-analytics
+  late_rate_weekly: bi-analytics
+  avg_delivery_days_weekly: bi-analytics
