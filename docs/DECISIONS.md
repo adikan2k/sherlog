@@ -441,7 +441,7 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Revisit if:** the escalation rate makes it cost more than the agent alone (D-043).
 
 ## D-050 The model widens the search; only evidence narrows it (week 3, Task 8b; amends D-041, D-047, D-048)
-- **Decision:** three changes to the verify step and the adjudicator.
+- **Decision:** three changes to the verify step and the adjudicator (failures F-010, F-011).
   1. **Code adds hypotheses** before verify, for each cause its own stages point to that no hypothesis covers: a data bug on each table with a failed check; a dashboard bug when the reconcile mismatches; a definition change when a new version falls in the window; a business change for each of the top 3 flagged or contribution-flagged segments that no business hypothesis names (one segment each, so the answer can keep the smallest set that explains); and "no real change", always. Their ids start with `c`; their cause id is `unknown`.
   2. **A passing test outranks the model's rule-out.** Verify runs the required tests on every hypothesis, the ruled-out ones too. If the evidence passes the code rule, the hypothesis is supported and the note says the model had ruled it out. If not, the model's rule-out stands.
   3. **One data bug is one cause** (F-010). The adjudicator counts data bugs on different tables as one cause; the classification names the table (B1+'s first failed table, or the model's choice among the failed ones). This replaces D-048's "two tables still lower confidence".

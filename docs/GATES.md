@@ -1143,3 +1143,55 @@ show it.
 **One limit, written down:** a cascade answer that doesn't escalate skips the approval
 pause. That is fine for an eval row, where every run is auto-approved. A real deployment
 would end in the same approve-and-deliver steps as the agent.
+
+## Gate 29 — The model widens the search; only evidence narrows it (week 3, Task 8b)
+
+**What it is for.** The checkpoint showed the agent losing to B1+ almost entirely by
+abstaining on cases B1+ answered. Code already decided "supported" (Gate 26), but two
+choices were still the model's alone: which causes got tested at all, and a "rule out"
+that stopped testing. On dev-002 the model proposed only a data bug, ruled it out, and the
+flagged segments were never tested. Now the model can add candidates but cannot remove one
+the evidence supports.
+
+**File by file**
+- `agent/verify.py`: `code_hypotheses(inv, ctx)` looks at what the code's own stages
+  already found and adds a hypothesis for each one no hypothesis covers:
+  - a data bug for each table with a failed check;
+  - a dashboard bug if the reconcile mismatches;
+  - a definition change if a new version falls in the window;
+  - a business change for each of the top 3 flagged or contribution-flagged segments that
+    no business hypothesis names, one segment each;
+  - "no real change", always.
+
+  Their ids are `c1`, `c2` and so on, and their cause id is `unknown` (code doesn't guess a
+  why). `verify` tests them first, so the call limits never starve them. It then tests
+  every model hypothesis too, the ruled-out ones included.
+- `agent/verdicts.py`, `decide`: if the evidence passes the rule, the label is "supported",
+  even when the model had ruled it out. The note keeps the model's reason ("the model ruled
+  this out (seasonal); its test passed"). If the evidence fails, the model's rule-out
+  stands; otherwise the label is "unclear" with the reason.
+- `agent/adjudicate.py`: data bugs on different tables count as one cause. A missing day
+  fails the checks on orders, order_items and order_payments; that is one bug, not three.
+
+**Worked example** (dev-002, run 0 of the checkpoint re-run; the planted cause is a drop in
+credit-card orders). The model proposes h1, "a pipeline bug" on credit card, 50–100 and
+200+, and rules it out ("the drop was already there before the deployment, and the payment
+checks found nothing"). Before the fix, that was the whole list, so the run abstained. Now
+code sees the scan flagged one segment, price band 50–100, and no business hypothesis
+names it. It adds c1 (price band 50–100) and c2 ("no real change"). Putting 50–100 back
+passes, so c1 is supported. c2 fails because the total moved. One cause survives: a
+business change, which is right. But the segment is wrong. Credit card is the planted
+cause, the scan did not flag it, and 50–100 is its echo, so the run routes to pricing
+instead of payments. Code's hypotheses fix the cause type; they cannot find a segment the
+scan never flagged. That part is still the model's job, and it isn't doing it yet.
+
+**Calls made**
+- Code's hypotheses are derived only from B1+'s stages, never from case labels, so nothing
+  is tuned on the exam.
+- The cost: up to about 8 more verify calls per investigation, within the 20-call limit.
+- What changes in the claim: the agent's cause type now rests on code, and the report must
+  say so. The model still chooses its own segments and the why, and its business
+  hypotheses compete with code's on equal terms: the answer prefers the smallest set that
+  fully explains the move.
+- One test changed meaning: with no model at all (budget gone), the agent now answers from
+  code's hypotheses instead of abstaining.

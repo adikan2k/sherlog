@@ -99,3 +99,34 @@ once a fix is approved.
 - **Root cause:** "the total comes back" is necessary but not sufficient. A segment big enough restores any broad move.
 - **Fix:** "explains" also needs the rest of the total to be normal without the claimed segments (D-046 amended). No threshold is involved; it uses the total's own band. Hypotheses are capped at 3 segments. Three tests on the toy shop, including a broad 30% drop where 95% of the shop is put back.
 - **Before / after:** the smoke run answered "internal business change, payments"; after the fix, see BUILD_LOG.
+
+### F-010 A missing day counted as three causes
+- **Date:** 2026-11-30 (week 3, error analysis of the checkpoint eval)
+- **What broke:** on dev-016 (missing day) and dev-019 (partial day), 3 agent runs had three supported data-bug hypotheses, one per table (orders, order_items, order_payments). The adjudicator counted "3 causes survived; exactly one is needed" and abstained.
+- **How it was found:** reading the abstaining runs' hypotheses and adjudicator reasons.
+- **Root cause:** causes were counted by type and object, and a data bug's object is its table. A missing day fails the checks on every table that day touches.
+- **Fix:** data bugs count as one cause whatever their table (D-050, item 3). The classification still names one table, as before.
+- **Before / after:** 3 of 90 agent runs abstained this way at the checkpoint; 0 of 90 in the re-run (dev-016 and dev-019 are now 3/3).
+
+### F-011 The model's hypothesis list decided what got tested
+- **Date:** 2026-11-30 (week 3, error analysis of the checkpoint eval)
+- **What broke:** the agent trailed B1+ by 0.24 on cause type (0.42 vs 0.67), and the whole gap was abstentions on cases B1+ got right. In 22 of the 29 abstaining runs, the model had ruled out the true cause, or had never proposed it, so code never tested it:
+  - never proposed: dev-002 (all 3 runs) proposed one data-bug hypothesis, ruled it out, and left the flagged segments untested;
+  - ruled out against the evidence: a truncation case's data bug while a check had failed (dev-021), "no real change" on two quiet weeks (dev-027, dev-030), definition and dashboard bugs whose rules pass (dev-024, dev-023, dev-026).
+- **How it was found:** error analysis of the checkpoint, reading every abstaining run's hypotheses (labels, pairs) against B1+'s facts.
+- **Root cause:** D-041 let code decide "supported" but left two things with the model: which causes exist to be tested, and a rule-out that ended testing. Both are unchecked model choices sitting before the code rules.
+- **Fix:** D-050. Code adds a hypothesis for every cause its own stages point to (failed check, mismatch, new definition, each top flagged segment, no change), and a passing test outranks the model's rule-out. Six tests.
+- **Before / after:** agent cause type 0.42 [0.28, 0.57] -> 0.72 [0.58, 0.86]; abstained 29 of 90 runs -> 0 of 90. No run that was right before went wrong (paired by case and run; the model's earlier replies were cached, so only code changed). Against B1+: -0.24 [-0.36, -0.14] -> +0.06 [-0.02, +0.16], level within noise. Right answers supported by model hypotheses alone: 40 runs, by code's alone: 15, by both: 3.
+
+- **F-006, F-007, F-008 after (week 3 checkpoint re-run, D-041, D-047, D-050):**
+  - F-006: on the 15 business cases the agent's cause type is right on 25 of 45 runs (0 of 45 in week 2). Its segment is right on 12 of 45, the same rate as B1+ (4 of 15).
+  - F-007: 23 of 90 runs still answer "no real change" on a real cause (29 in week 2's first eval). Every one is a change inside the bands (two_dim_drop 8, mix_shift 6, segment_drop 5, timezone_shift 3, two_causes 1); the dashboard and definition group is gone. B1+ misses the same cases. This is detection, not reasoning: it is the next largest failure.
+  - F-008: 18 of 90 runs still hit the step limit, but it no longer costs a verdict: verify runs the required tests after the loop.
+
+### F-012 The classify step can contradict the adjudicated cause
+- **Date:** 2026-11-30 (week 3, the checkpoint re-run)
+- **What broke:** on two quiet weeks (dev-027 run 1, dev-030 run 1), the only supported hypothesis was "no real change" and the adjudicator said "one cause survived (h1)", but the classify step's model answered "internal business change", with high confidence. No override caught it: the overrides check data bugs, dashboard and definition claims, and "no change" against flags, but not a business answer against a quiet week.
+- **How it was found:** reading the re-run's remaining wrong runs.
+- **Root cause:** after D-041 and D-050, code decides every hypothesis, but the cause type is still the model's pick, checked only by B1+'s facts, not by which cause the adjudicator kept.
+- **Fix:** not yet (proposed: the cause type is the adjudicated winner's; the model's classify call keeps only the cause id). Waiting on the owner.
+- **Before / after:** 2 of 90 agent runs.

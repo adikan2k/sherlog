@@ -166,3 +166,77 @@ decided, what surprised me.
 - Task 5: precedence, the shared internal-or-external rule, and B1+'s calendar and contribution rules (D-048). B1+ now answers "external event" for a broad move in an event week, and "business change" on a contribution flag.
 - Task 6: the cascade row (D-049), in evals/ because it uses B0's table and reply. B1+'s hard rules answer first, B0 nominates segments, code checks them, and a failed check escalates to the agent. Its text is code-written, so B0's typed numbers never reach a report.
 - Task 7: the prompts match the code-decided loop: hypothesize asks for a start day and for every band- or contribution-flagged segment, and says code decides; the summary shows each segment's contribution and flag.
+- Task 8: the mid-week checkpoint eval (30 dev cases, 3 runs, $0.60; `evals/results/week3_checkpoint.md`). Agent cause type 0.42 [0.28, 0.57], up from week 2's 0.29, but behind B1+ 0.67: -0.24 [-0.36, -0.14]. The whole gap was abstentions on cases B1+ answered (F-010, F-011). The cascade row: 0.64, escalating 47% of runs. The report's title still says "Week-2 eval" (the runner's heading; minor, deferred).
+- Task 8b: the one fix day. D-050: code adds a hypothesis for every cause its own stages point to, a passing test outranks the model's rule-out, and one data bug in several tables is one cause. Re-run ($0.19, the model's replies cached, so only code changed; `evals/results/week3_checkpoint2.md`): agent cause type 0.72 [0.58, 0.86], B1+ 0.67, difference +0.06 [-0.02, +0.16]. Abstentions 29 of 90 -> 0. No run that was right before went wrong, in any row. **The checkpoint rule is met (agent >= B1+), so there is no role change, and phase 2 is next.**
+- Read honestly: the agent now matches B1+ on cause type, and the gain came from code, not the model. On where and owner it is level with B1+ (-0.02, -0.03), not ahead. Both miss the same 8 business cases, whose changes stay inside the bands (F-007), and on dev-002 code finds the right cause type but the scan's echo segment, not the planted one. Two quiet-week runs answer "business change" against their own adjudication (F-012, fix proposed).
+
+<details><summary>Week-3 checkpoint re-run report, unchanged</summary>
+
+#### Week-3 checkpoint re-run: olist, dev cases, model gpt-6-luna
+
+| row | cases | runs | cause | where top 1 | owner | why | false causes | abstained | validity | $ / investigation | latency median s | latency p95 s | steps | SQL | errors | escalated |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| b0 | 30 | 90 | 0.48 [0.31, 0.66] | 0.49 [0.33, 0.64] | 0.39 [0.22, 0.56] | 0.48 [0.31, 0.66] | 0.02 [0.00, 0.07] | 0.00 [0.00, 0.00] | 0.84 [0.75, 0.92] | 0.0005 | n/a (cached) | n/a (cached) | 0.0 | 0.0 | 0 | - |
+| b1plus | 30 | 30 | 0.67 [0.50, 0.83] | 0.60 [0.43, 0.77] | 0.63 [0.47, 0.80] | n/a | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | n/a | 0.0000 | 1.1 | 1.6 | 0.0 | 0.0 | 0 | - |
+| agent | 30 | 90 | 0.72 [0.58, 0.86] | 0.58 [0.40, 0.74] | 0.60 [0.43, 0.77] | 0.59 [0.44, 0.74] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 1.00 [1.00, 1.00] | 0.0053 | n/a (cached) | n/a (cached) | 9.5 | 0.5 | 0 | - |
+| ablation | 30 | 90 | 0.67 [0.52, 0.81] | 0.49 [0.32, 0.66] | 0.51 [0.36, 0.67] | n/a | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | 0.97 [0.93, 0.99] | 0.0056 | n/a (cached) | n/a (cached) | 9.6 | 0.5 | 0 | - |
+| cascade | 30 | 90 | 0.71 [0.56, 0.86] | 0.60 [0.42, 0.76] | 0.63 [0.47, 0.79] | 0.38 [0.22, 0.54] | 0.00 [0.00, 0.00] | 0.00 [0.00, 0.00] | n/a | 0.0025 | 1.2 | 1.8 | 4.2 | 0.0 | 0 | 47% |
+
+**Paired comparisons** (per-case difference, 95% interval):
+
+| comparison | score | difference | claim |
+|---|---|---|---|
+| agent vs b1plus | cause type | +0.06 [-0.02, +0.16] | no: the interval includes 0 |
+| agent vs b1plus | where top 1 | -0.02 [-0.06, +0.00] | no: the interval includes 0 |
+| agent vs b1plus | owner | -0.03 [-0.13, +0.06] | no: the interval includes 0 |
+| agent vs b0 | cause type | +0.24 [-0.03, +0.51] | no: the interval includes 0 |
+| agent vs b0 | where top 1 | +0.09 [-0.16, +0.33] | no: the interval includes 0 |
+| agent vs b0 | owner | +0.21 [-0.04, +0.47] | no: the interval includes 0 |
+| agent vs ablation | cause type | +0.06 [-0.01, +0.13] | no: the interval includes 0 |
+| agent vs ablation | where top 1 | +0.09 [+0.02, +0.18] | yes |
+| agent vs ablation | owner | +0.09 [+0.01, +0.19] | yes |
+
+- Why is scored only for rows that state a confidence (the model rows); B1+ cannot name a cause.
+- No row can tell an internal change from an external event yet (event calendar: week 3).
+- A planted business change moved its week at least 10% against its own 4-week baseline; quiet weeks were under 10%. Neither was chosen by any row's band.
+- Owners are teams from the simulated owners file.
+- Model rows ran 3 times per case; each case's runs are averaged before the bootstrap over cases (2,000 resamples, seed 20261130). B1+ ran once.
+- Confidence thresholds (4 spreads, half the change, the 30% rule) were set on these development cases; the held-out cases will show whether they hold.
+- Validity: for the agent, the share of cited evidence whose re-run matched; for B0 and the ablation, the share of typed numbers matching something the row was shown.
+- Total spent: $0.19. Cost per investigation counts cached replies at what they cost when first made; latency counts only runs with no cached reply.
+- Every planned run completed.
+
+| case | template | label | b0 | b1plus | agent | ablation | cascade |
+|---|---|---|---|---|---|---|---|
+| dev-001 | segment_drop | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 1/3 | no_real_change 1/3 | no_real_change 1/3 |
+| dev-002 | segment_drop | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-003 | segment_drop | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-004 | segment_drop | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-005 | segment_drop | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 0/3 | no_real_change 0/3 |
+| dev-006 | two_dim_drop | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 0/3 | no_real_change 0/3 |
+| dev-007 | two_dim_drop | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 1/3 | no_real_change 1/3 | no_real_change 1/3 |
+| dev-008 | two_dim_drop | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 1/3 | no_real_change 0/3 |
+| dev-009 | mix_shift | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 0/3 | no_real_change 0/3 |
+| dev-010 | mix_shift | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 0/3 | no_real_change 0/3 |
+| dev-011 | mix_shift | internal_business_change | internal_business_change 3/3 | no_real_change 0/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-012 | mix_shift | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-013 | two_causes | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-014 | two_causes | internal_business_change | pipeline_data_bug 1/3 | no_real_change 0/1 | internal_business_change 2/3 | no_real_change 1/3 | no_real_change 1/3 |
+| dev-015 | two_causes | internal_business_change | internal_business_change 3/3 | internal_business_change 1/1 | internal_business_change 3/3 | internal_business_change 3/3 | internal_business_change 3/3 |
+| dev-016 | missing_day | pipeline_data_bug | internal_business_change 0/3 | pipeline_data_bug 1/1 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 |
+| dev-017 | duplicate_load | pipeline_data_bug | internal_business_change 0/3 | pipeline_data_bug 1/1 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 |
+| dev-018 | unit_change | pipeline_data_bug | internal_business_change 0/3 | pipeline_data_bug 1/1 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 |
+| dev-019 | partial_day | pipeline_data_bug | internal_business_change 0/3 | pipeline_data_bug 1/1 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 | pipeline_data_bug 3/3 |
+| dev-020 | timezone_shift | pipeline_data_bug | internal_business_change 0/3 | no_real_change 0/1 | no_real_change 0/3 | no_real_change 0/3 | no_real_change 0/3 |
+| dev-021 | truncation | pipeline_data_bug | internal_business_change 0/3 | pipeline_data_bug 1/1 | pipeline_data_bug 3/3 | pipeline_data_bug 2/3 | pipeline_data_bug 3/3 |
+| dev-022 | double_count_join | dashboard_logic_bug | internal_business_change 0/3 | dashboard_logic_bug 1/1 | dashboard_logic_bug 3/3 | dashboard_logic_bug 3/3 | dashboard_logic_bug 3/3 |
+| dev-023 | wrong_date_column | dashboard_logic_bug | internal_business_change 0/3 | dashboard_logic_bug 1/1 | dashboard_logic_bug 3/3 | dashboard_logic_bug 3/3 | dashboard_logic_bug 3/3 |
+| dev-024 | freight_excluded | definition_change | internal_business_change 0/3 | definition_change 1/1 | definition_change 3/3 | definition_change 3/3 | definition_change 3/3 |
+| dev-025 | counting_rule_changed | definition_change | internal_business_change 0/3 | definition_change 1/1 | definition_change 3/3 | no_real_change 0/3 | definition_change 3/3 |
+| dev-026 | currency_changed | definition_change | pipeline_data_bug 0/3 | definition_change 1/1 | definition_change 3/3 | definition_change 2/3 | definition_change 3/3 |
+| dev-027 | nothing_happened | no_real_change | internal_business_change 0/3 | no_real_change 1/1 | no_real_change 2/3 | no_real_change 2/3 | no_real_change 2/3 |
+| dev-028 | nothing_happened | no_real_change | internal_business_change 0/3 | no_real_change 1/1 | no_real_change 3/3 | no_real_change 3/3 | no_real_change 3/3 |
+| dev-029 | nothing_happened | no_real_change | internal_business_change 0/3 | no_real_change 1/1 | no_real_change 3/3 | no_real_change 3/3 | no_real_change 3/3 |
+| dev-030 | nothing_happened | no_real_change | internal_business_change 0/3 | no_real_change 1/1 | no_real_change 2/3 | no_real_change 2/3 | no_real_change 2/3 |
+
+</details>
