@@ -278,3 +278,15 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** CLAUDE.md's budget rules (cache every call, respect `MAX_USD_PER_RUN`, never call the API from a unit test) become code instead of habits. Structured outputs keep the model's free text out of anything code relies on.
 - **Alternatives:** LangChain's model wrappers (another dependency, and more than this needs); Langfuse for tracing (a service to run; JSONL is enough this week).
 - **Revisit if:** a second model provider is added for the week-5 comparison.
+
+## D-034 The SQL guard and the agent's tools
+- **Decision:** the agent tests a hypothesis by asking for one of nine code tools: segment history, compare weeks, timing, mix against within, data checks, reconcile, the dashboard's series, definition versions, the change log. Each returns a small summary and stores its evidence on the record under an id, with every query and the raw rows it returned. Only when no tool fits may it ask `run_sql` for one SELECT. That passes a guard built on sqlglot's parse of the query, not text matching:
+  - one statement, and only a SELECT or a union of SELECTs;
+  - only configured tables and views, or CTEs the statement defines;
+  - no table functions, so no file access;
+  - a LIMIT of at most 1,000, and a 5-second timeout on the read-only connection.
+
+  A refused request (an unknown tool, bad arguments, a rejected query) comes back to the model as a reason, never a crash.
+- **Why:** most numbers then come from tested code; the model cannot misread raw results it never saw (DESIGN-WEEK2 4, approach C). Storing raw rows lets the adjudicator prove each cited number by running its queries again.
+- **Alternatives:** free SQL for every test (the riskiest path: models misread results in 71% of runs in the cloud-RCA study); tools only (the guard would have nothing to guard).
+- **Revisit if:** the error analysis shows the agent reaching for `run_sql` for something a tool should cover.

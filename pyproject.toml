@@ -8,6 +8,7 @@ dependencies = [
     "openai>=3.60.0",
     "pydantic",
     "pyyaml",
+    "sqlglot>=30.35.0",
     "tenacity>=9.2.1",
 ]
 

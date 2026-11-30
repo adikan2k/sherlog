@@ -731,3 +731,40 @@ tokens: 800 × $0.10 + 200 × $0.01 + 100 × $0.50, all per million, is **$0.000
 
 **Line to be able to say in an interview**
 - "Every model call is cached, budgeted and typed. A refusal or an outage becomes 'model unavailable', which the agent handles like any other missing evidence."
+
+---
+
+## Gate 16 — The SQL guard and the agent's tools (Task 10)
+
+**What it is for.** The model never computes a number. It asks a tool, and code
+answers. When no tool fits, it may write one SELECT, and the guard decides whether it
+runs.
+
+**`agent/tools.py`: nine tools and one fallback**
+
+| Tool | What the model gets back |
+|---|---|
+| `segment_history` | a segment's last weeks and its own band verdict |
+| `compare_weeks` | a segment in chosen weeks |
+| `timing` | each day of the alert week against its usual day, and the first day below 80% |
+| `mix_within` | each segment's mix and within parts (for a rate) or share of the change |
+| `data_checks` | the six data checks on one table |
+| `reconcile` / `dashboard_series` | the dashboard against the definition |
+| `definition_versions` | the metric's versions and dates |
+| `changelog` | entries near the date (simulated log) |
+| `run_sql` | fallback: one guarded SELECT |
+
+Every call stores its evidence on the record as `ev-1`, `ev-2` and so on, with each
+query and **the raw rows it returned**. That is what lets the adjudicator run the
+queries again and check every cited number. A bad request (an unknown tool, wrong
+arguments, a refused query) comes back to the model as a reason it can read.
+
+**`agent/guard.py`: what a SELECT must pass** (by parsing the SQL, never matching text)
+- Exactly one statement, so `SELECT 1; DROP TABLE x` is refused, comments or not.
+- A SELECT or a union of SELECTs, so `ATTACH`, `COPY`, `PRAGMA` and `INSERT` are refused.
+- Only configured tables and views, or CTEs it defines. A CTE that shadows a real table's name is allowed, but whatever it reads inside is still checked.
+- No table functions, so `read_csv('C:/secrets.csv')` is refused.
+- A LIMIT of at most 1,000, and a 5-second timeout on a connection that is read-only anyway.
+
+**Line to be able to say in an interview**
+- "The model chooses what to test; code runs the test and keeps the raw rows. The free-SQL door exists, but it's parsed, fenced, time-limited and read-only."

@@ -32,6 +32,7 @@ class Evidence(BaseModel):
     queries: list[str]  # complete SQL text, dates written in, runnable as is
     function: str | None = None  # dotted name, for example "agent.stats.robust_band"
     result: Any = None
+    rows: list | None = None  # raw rows of each query, kept so a re-run can be compared
 
 
 class Alert(BaseModel):
@@ -176,6 +177,16 @@ class Answer(BaseModel):
     text: str | None
 
 
+class ToolCall(BaseModel):
+    """One request the agent made to a tool, and what came of it."""
+
+    step: int
+    tool: str
+    args: dict
+    evidence_id: str | None
+    error: str | None
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -188,3 +199,5 @@ class Investigation(BaseModel):
     classification: Classification | None = None
     routing: Routing | None = None
     answer: Answer | None = None
+    evidence: dict[str, Evidence] = {}  # what the agent's tools found, by id
+    tool_calls: list[ToolCall] = []
