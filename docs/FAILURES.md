@@ -63,3 +63,29 @@ once a fix is approved.
 - **How it was found:** case generation.
 - **Fix:** left out of this week's plan (DESIGN-WEEK2 10.2's rule), so there are 30 cases, not 31. The template stays, tested on the toy. A dropped filter that would matter on Olist (for example a lost date window) would be a different, less realistic bug.
 - **Before / after:** 0 of 1 case generated.
+
+### F-006 The model will not support a cause nobody documented
+- **Date:** 2026-11-30 (week 2, error analysis of the first full eval)
+- **What broke:** in 33 of 90 agent runs no hypothesis survived, so the agent abstained. The code rules barely acted: 2 downgrades, both failed re-runs. The model itself labelled 38 hypotheses "unclear" and 16 "ruled out". In 17 of those 33 runs the scan had flagged a segment. Example: dev-002, where `price_band = 50-100` was 4.4 spreads outside its band. The model wrote "no supporting change-log explanation; whether an undocumented change…" and labelled it unclear.
+- **How it was found:** error analysis of the saved runs (evals-skills: look before fixing).
+- **Root cause:** the test-loop prompt never says what "supported" means. The model reads it as "the reason is known", not "the evidence shows the claimed move". The spec's right answer for an undocumented business change is supported with cause id "unknown" (DESIGN 5.1).
+- **Fix:** none this week (owner's call, 2026-11-30: week 3). Proposed: define each label in the test-loop and hypothesize prompts (supported = the cited evidence shows the claimed segment or check behaving as claimed, whether or not a document explains why).
+- **Before / after:** before (first eval, pre-review code), agent cause type 0.22 [0.10, 0.37], abstained 0.46. After: to be measured in week 3.
+
+### F-007 The agent says "no real change" with confidence on real causes
+- **Date:** 2026-11-30 (week 2, error analysis of the first full eval)
+- **What broke:** 29 of 90 agent runs answered "no real change" with medium or high confidence on a case with a real cause.
+  - 7 were dashboard or definition cases (wrong_date_column 2, freight_excluded 2, counting_rule_changed 3). B1+'s own facts (a mismatch, a new version) contradicted the answer.
+  - 22 were changes that stayed inside the noise band: two_dim_drop 9, mix_shift 6, segment_drop 3, timezone_shift 3, two_causes 1.
+- **How it was found:** error analysis of the first full eval; the final review had predicted the first group (I5).
+- **Root cause:** the classify overrides only blocked "no change" while a segment was flagged. For the band group, the agent inherits B1+'s calendar-blind band (F-001): its evidence says "inside the band", so "no change" looks supported.
+- **Fix:** the first group is fixed by D-040 ("no real change" refused against a mismatch, a new definition or a moved total; a supported "no change" needs quiet facts), measured in the second eval. The band group waits for week 3's calendar-aware band.
+- **Before / after:** before, 29 of 90 runs. After the D-040 fix: see the second eval.
+
+### F-008 The test loop runs out of steps before it labels
+- **Date:** 2026-11-30 (week 2, error analysis of the first full eval)
+- **What broke:** 20 of 90 agent runs hit the 12-step limit. Their hypotheses that were never labelled stayed "unclear".
+- **How it was found:** `stop_reason` in the saved runs.
+- **Root cause:** the model spends steps on more tools (average 9.8 steps) and labels last. The prompt shows the steps left but not how many hypotheses still need a label.
+- **Fix:** none this week (week 3). Proposed: show the unlabelled count beside the steps left, and allow labelling several hypotheses in one step.
+- **Before / after:** before, 20 of 90 runs. After: to be measured in week 3.
