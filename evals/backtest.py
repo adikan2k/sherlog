@@ -44,9 +44,12 @@ class BacktestResult(BaseModel):
 
     def summary(self) -> str:
         """A Markdown table of false-alarm rates, then the real-event weeks."""
-        lines = [
+        header = (
             "| metric | period | judgeable weeks | flagged (band, checks) | share | "
-            "flagged with scan (B1+) | share |",
+            "flagged with scan (B1+) | share |"
+        )
+        lines = [
+            header,
             "|---|---|---|---|---|---|---|",
         ]
         groups: dict[tuple[str, str], list[BacktestRow]] = {}
