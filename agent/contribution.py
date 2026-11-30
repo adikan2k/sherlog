@@ -2,8 +2,9 @@
 
 A segment's contribution in a week is how much it moved the total, as a share of the
 total's baseline. This week's contribution is compared with the segment's own past
-contributions (event weeks left out); a robust distance of at least K_CONTRIB[metric]
-flags it. K_CONTRIB comes from a backtest on clean data only, never from the cases.
+contributions (event weeks left out); a robust distance of at least the metric's
+`contrib_k` flags it. contrib_k is set in the dataset's metrics.yaml from a backtest on
+clean data only, never from the cases.
 """
 
 from datetime import date, timedelta
@@ -13,16 +14,6 @@ from agent.metrics import WeekValue
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX, HISTORY_MIN, MAD_SCALE, median
 
 WEEK = timedelta(weeks=1)
-
-# Set by `python -m evals.cli backtest --contribution` on the untouched data (D-045).
-# None, or a missing metric, means the test is off for that metric.
-K_CONTRIB: dict[str, float | None] = {
-    # set 2026-11-30 from evals/results/contribution_backtest_olist.md, before any case ran
-    "orders": 5.0,
-    "revenue": None,  # no k keeps 2017's clean weeks within 10% (12.5% at k=8)
-    "late_rate": 5.0,
-    "avg_delivery_days": 4.5,
-}
 
 
 def contribution(
@@ -121,5 +112,5 @@ def judge_contribution(
     past = [h[name] for h in history.values() if h.get(name) is not None]
     value = this_week.get(name)
     distance = contribution_distance(past, value)
-    k = K_CONTRIB.get(m.name)
+    k = m.contrib_k
     return value, distance, k is not None and distance is not None and distance >= k

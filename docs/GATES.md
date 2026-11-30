@@ -1020,7 +1020,7 @@ false-alarm rate, set without looking at the cases.
 **How it works**
 - A segment's **contribution** this week is how much it moved the total, as a share of the total's baseline. For example: SP fell by 120 orders against a total baseline of 1,800, so its contribution is −6.7%. For a rate, the contributions of all segments add up exactly to the total's change, so mix and within moves both count.
 - Code computes the same number for each of the segment's past 20 weeks (event weeks left out), and asks how unusual this week is, in robust spreads (median and MAD, as the band does).
-- At least `K_CONTRIB[metric]` spreads flags it.
+- At least the metric's `contrib_k` spreads flags it. The value lives in the dataset's `metrics.yaml`, so a second dataset needs only config.
 
 **How the threshold was set** (clean Olist data only, before any case ran): the
 smallest k from 2.0 to 8.0 at which at most 10% of clean weeks were flagged, in every
@@ -1033,7 +1033,7 @@ period.
 | delivery days | 4.5 | 9.7% / 0.0% |
 | revenue | off | no k fits: 12.5% of 2017 even at 8.0 |
 
-**Files:** `agent/contribution.py` (the measure, the distance, the thresholds),
+**Files:** `agent/contribution.py` (the measure and the distance), `semantic/olist/metrics.yaml` (`contrib_k` per metric),
 `agent/scan.py` (every finding now carries `contrib`, `contrib_distance` and
 `contrib_flagged`), `evals/backtest.py` (`choose_k_contrib`), and `python -m evals.cli
 backtest --dataset olist --contribution`.

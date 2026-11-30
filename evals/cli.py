@@ -138,7 +138,10 @@ def _backtest_command(args: argparse.Namespace) -> int:
     summary = result.summary()
     if getattr(args, "contribution", False):
         chosen, table = choose_k_contrib(result)
-        note = "Chosen K_CONTRIB (smallest k within 10% in every period; None = off)"
+        note = (
+            "Chosen contrib_k per metric (smallest k within 10% in every period; None = off);"
+            " write them into semantic/<dataset>/metrics.yaml"
+        )
         body = f"{table}{chr(10)}{note}: {chosen}{chr(10)}"
         print(body)
         title = "Contribution test on clean data"

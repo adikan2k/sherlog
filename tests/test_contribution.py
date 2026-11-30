@@ -4,7 +4,6 @@ from datetime import date, timedelta
 
 import pytest
 
-import agent.contribution as contribution_module
 from agent.baseline import baseline_stage
 from agent.contribution import contribution, contribution_distance, contributions
 from agent.metrics import WeekValue
@@ -57,11 +56,22 @@ def scan(ctx):
 
 
 def test_a_planted_toy_drop_is_flagged_by_contribution(broken, monkeypatch):
-    monkeypatch.setitem(contribution_module.K_CONTRIB, "sales", 3.0)
-    north = next(f for f in scan(broken(toy.DROP_NORTH_70)) if f.segment == "north")
+    ctx = broken(toy.DROP_NORTH_70)
+    monkeypatch.setattr(ctx.config.metrics["sales"], "contrib_k", 3.0)
+    north = next(f for f in scan(ctx) if f.segment == "north")
     assert north.contrib < -0.2 and north.contrib_distance > 3.0 and north.contrib_flagged
 
 
-def test_k_off_means_never_flagged(broken, monkeypatch):
-    monkeypatch.setitem(contribution_module.K_CONTRIB, "sales", None)
-    assert not any(f.contrib_flagged for f in scan(broken(toy.DROP_NORTH_70)))
+def test_k_off_means_never_flagged(broken):
+    ctx = broken(toy.DROP_NORTH_70)
+    assert ctx.config.metrics["sales"].contrib_k is None  # the toy metrics leave it off
+    assert not any(f.contrib_flagged for f in scan(ctx))
+
+
+def test_olist_thresholds_live_in_config():
+    from agent import paths
+    from agent.config import load_config
+
+    m = load_config(paths.dataset_dir("olist")).metrics
+    assert (m["orders"].contrib_k, m["revenue"].contrib_k) == (5.0, None)
+    assert (m["late_rate"].contrib_k, m["avg_delivery_days"].contrib_k) == (5.0, 4.5)

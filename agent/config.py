@@ -57,6 +57,9 @@ class MetricConfig(BaseModel):
     dimensions: list[str]  # columns of the view the metric may be cut by
     depends_on: list[str]  # tables the metric is built from
     versions: list[MetricVersion] = []  # later definitions, oldest first
+    contrib_k: float | None = (
+        None  # the contribution test's threshold, set on clean data (D-045); None = off
+    )
 
     @model_validator(mode="after")
     def _check_shape(self):

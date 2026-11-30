@@ -20,6 +20,8 @@ metrics:
     filter: order_status NOT IN ('canceled', 'unavailable')
     dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 5.0
 
   revenue:
     # Item price plus freight, in reais.
@@ -32,6 +34,8 @@ metrics:
     filter: order_status NOT IN ('canceled', 'unavailable')
     dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
     depends_on: [order_items, orders, order_payments, customers, sellers, products]
+    # contribution test off (D-045): no threshold keeps 2017's clean weeks within 10%
+    contrib_k: null
 
   late_rate:
     # Of delivered orders, the share delivered after the estimated date (comparing
@@ -47,6 +51,8 @@ metrics:
     change_as: points
     dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 5.0
 
   avg_delivery_days:
     # Mean days, with fractions, from purchase to delivery, for delivered orders.
@@ -60,3 +66,5 @@ metrics:
     filter: is_delivered = 1
     dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 4.5
