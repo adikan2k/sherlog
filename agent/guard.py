@@ -3,9 +3,12 @@
 Rules, checked by parsing the SQL with sqlglot, never by matching text:
   - exactly one statement;
   - a SELECT (or a UNION of SELECTs): no ATTACH, COPY, PRAGMA, INSERT or anything else;
-  - every table is a configured table or view, or a CTE the statement defines itself;
-  - no table function, so no read_csv('...') or any other way to reach a file;
-  - a LIMIT, added if missing and lowered to 1,000 at most.
+  - every table is a configured table or view, named without a schema, or a CTE from
+    the query's one top-level WITH, defined before it is used;
+  - at least one configured table is read (so a constant cannot pose as evidence);
+  - no table function and no file, SQL-string or settings function (read_csv, query,
+    getenv, LATERAL over a function...), so nothing reaches a file;
+  - a LIMIT of whole rows, added if missing and lowered to 1,000 at most.
 It then runs on the read-only connection, interrupted after 5 seconds.
 """
 
@@ -19,6 +22,20 @@ from agent.config import DatasetConfig
 
 MAX_LIMIT = 1000
 TIMEOUT_S = 5.0
+# functions that read files, run SQL from a string, or expose settings (final review C3)
+BLOCKED_FUNCTIONS = (
+    "read_",
+    "parquet_",
+    "glob",
+    "sniff_",
+    "duckdb_",
+    "pragma_",
+    "getenv",
+    "current_setting",
+    "query",
+    "iceberg_",
+    "delta_",
+)
 
 
 class SqlRejected(ValueError):
@@ -44,21 +61,55 @@ def guard_sql(sql: str, allowed: set[str], max_limit: int = MAX_LIMIT) -> str:
     if not isinstance(tree, exp.Query) or tree.find(exp.Command) is not None:
         raise SqlRejected(f"only SELECT queries are allowed; found {type(tree).__name__}")
 
-    ctes = {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
-    for table in tree.find_all(exp.Table):
+    for func in tree.find_all(exp.Func):
+        name = (func.name if isinstance(func, exp.Anonymous) else func.sql_name()).lower()
+        if name.startswith(BLOCKED_FUNCTIONS):
+            raise SqlRejected(f"function {name} is not allowed: it can reach files or settings")
+    for lateral in tree.find_all(exp.Lateral):
+        if not isinstance(lateral.this, exp.Subquery):
+            raise SqlRejected("LATERAL is allowed only over a subquery")
+
+    top = tree.args.get("with_")
+    if any(w is not top for w in tree.find_all(exp.With)):
+        raise SqlRejected("a WITH clause is allowed only at the start of the query")
+    defined: set[str] = set()
+    real = 0
+
+    def check(table: exp.Table, visible: set[str]) -> None:
+        nonlocal real
         if not isinstance(table.this, exp.Identifier):
             raise SqlRejected("table functions are not allowed: they can read files")
+        if table.args.get("db") or table.args.get("catalog"):
+            raise SqlRejected(f"name the table without a schema: {table.sql(dialect='duckdb')}")
         name = table.name.lower()
-        if name not in ctes and name not in allowed:
+        if name in visible:
+            return
+        if name not in allowed:
             raise SqlRejected(f"table {name} is not one the agent may read")
+        real += 1
+
+    # each CTE sees only the configured tables and the CTEs defined before it
+    for cte in top.expressions if top is not None else []:
+        for table in cte.this.find_all(exp.Table):
+            check(table, set(defined))
+        defined.add(cte.alias_or_name.lower())
+    for table in tree.find_all(exp.Table):
+        if table.find_ancestor(exp.CTE) is None:
+            check(table, defined)
+    if real == 0:
+        raise SqlRejected("the query must read at least one configured table or view")
 
     limit = tree.args.get("limit")
-    current = None
-    if limit is not None and isinstance(limit.expression, exp.Literal):
-        current = int(limit.expression.this)
-    if current is None or current > max_limit:
-        tree = tree.limit(max_limit)
-    return tree.sql(dialect="duckdb")
+    if limit is not None:
+        options = limit.args.get("limit_options")
+        value = limit.expression
+        if options is not None and options.args.get("percent"):
+            raise SqlRejected("a percentage LIMIT is not allowed; give a row count")
+        if not (isinstance(value, exp.Literal) and value.is_int):
+            raise SqlRejected("LIMIT must be a whole number of rows")
+        if int(value.this) <= max_limit:
+            return tree.sql(dialect="duckdb")
+    return tree.limit(max_limit).sql(dialect="duckdb")
 
 
 def run_guarded(

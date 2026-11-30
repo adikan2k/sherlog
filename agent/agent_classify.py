@@ -89,8 +89,14 @@ def check_proposal(p: ClassProposal, inv: Investigation, ctx: RunContext) -> Cla
         if not new:
             return override("definition_change_needs_a_new_version")
         return keep(m.name)
-    if p.cause_type == "no_real_change" and flagged:
-        return override("no_change_while_a_segment_is_flagged")
+    if p.cause_type == "no_real_change":
+        # closing an alert needs every fact to agree (final review I5)
+        if flagged:
+            return override("no_change_while_a_segment_is_flagged")
+        if b1.rule in ("dashboard_mismatch", "new_definition"):
+            return override(f"no_change_against_b1_rule_{b1.rule}")
+        if inv.baseline is not None and inv.baseline.status == "moved":
+            return override("no_change_while_the_total_moved")
     return keep(None)
 
 
@@ -125,7 +131,7 @@ def abstain_routing(inv: Investigation, ctx: RunContext) -> Routing:
             continue
         owner = _candidate_owner(h, inv, ctx, owners)
         if owner and owner not in [o for o, _ in named]:
-            named.append((owner, f"{h.id}: {h.claim}"))
+            named.append((owner, f"hypothesis {h.id} ({h.cause_type.replace('_', ' ')})"))
     fallback = [
         *(inv.routing.owners if inv.routing else []),
         _lookup(owners, "metrics", inv.alert.metric)[0],

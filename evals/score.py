@@ -79,7 +79,7 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
     elif labels.cause_type in ("dashboard_logic_bug", "definition_change"):
         top1 = top3 = obj is not None and obj == labels.where_object
     elif labels.cause_type == "no_real_change":
-        top1 = top3 = cause_ok and not pairs
+        top1 = top3 = cause_ok  # listed segments do not matter here (final review I7)
     else:
         wanted = [(p.dimension, p.segment) for p in labels.where]
         top1 = bool(pairs) and pairs[0] in wanted

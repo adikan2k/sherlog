@@ -17,9 +17,8 @@ class HypothesisSet(BaseModel):
     @field_validator("hypotheses")
     @classmethod
     def _at_most_five(cls, value):
-        if len(value) > MAX_HYPOTHESES:
-            raise ValueError(f"at most {MAX_HYPOTHESES} hypotheses, got {len(value)}")
-        return value
+        # keep the first five, most likely first; a sixth must not fail the call (review I4)
+        return value[:MAX_HYPOTHESES]
 
 
 def system_prompt() -> str:

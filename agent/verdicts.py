@@ -65,6 +65,18 @@ def _definition_ok(h: Hypothesis, inv: Investigation, ctx: RunContext) -> str | 
     return "no cited definition version takes effect in the window"
 
 
+def _no_change_ok(inv: Investigation) -> str | None:
+    if inv.baseline is not None and inv.baseline.status == "moved":
+        return "the total moved outside its band"
+    if any(f.flagged for f in (inv.scan.findings if inv.scan else [])):
+        return "a segment is outside its own band"
+    if any(not c.passed for c in inv.checks):
+        return "a data check failed"
+    if inv.reconcile is not None and inv.reconcile.mismatch:
+        return "the dashboard disagrees with the definition"
+    return None
+
+
 def apply_rules(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
     if h.label != "supported":
         return h
@@ -77,7 +89,7 @@ def apply_rules(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesi
     elif h.cause_type == "definition_change":
         problem = _definition_ok(h, inv, ctx)
     else:
-        problem = None  # "no real change" is checked by the classify overrides (Task 12)
+        problem = _no_change_ok(inv)
     if problem is None:
         return h
     return h.model_copy(update={"label": "unclear", "rule_note": problem})

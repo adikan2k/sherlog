@@ -54,15 +54,31 @@ def check_review(reply, ctx: RunContext) -> tuple[Review | None, str | None]:
     if review.action in ("edit", "reject") and not review.reason:
         return None, f"an {review.action} needs a reason"
     if review.action == "edit":
-        teams = set(load_owners(ctx.context_dir).get("teams", []))
+        owners_file = load_owners(ctx.context_dir)
+        teams = sorted(owners_file.get("teams", []))
+        objects = sorted(
+            {*ctx.config.tables, *owners_file.get("dashboards", {}), *ctx.config.metrics}
+        )
         problems = []
         if review.cause_type not in CAUSE_TYPES:
-            problems.append(f"unknown cause type {review.cause_type}")
+            problems.append(
+                f"unknown cause type {review.cause_type}; choose one of {', '.join(CAUSE_TYPES)}"
+            )
         unknown = [o for o in review.owners if o not in teams]
-        if unknown or not review.owners:
-            problems.append(f"unknown owner(s) {', '.join(unknown) or '(none given)'}")
+        nobody_ok = review.cause_type == "no_real_change"  # it routes to nobody
+        if unknown or (not review.owners and not nobody_ok):
+            problems.append(
+                f"unknown owner(s) {', '.join(unknown) or '(none given)'}; "
+                f"choose from {', '.join(teams)}"
+            )
         if review.cause_id not in cause_ids():
-            problems.append(f"unknown cause id {review.cause_id}")
+            problems.append(
+                f"unknown cause id {review.cause_id}; choose one of {', '.join(cause_ids())}"
+            )
+        if review.object is not None and review.object not in objects:
+            problems.append(
+                f"unknown object {review.object}; choose one of {', '.join(objects)} or none"
+            )
         if problems:
             return None, "; ".join(problems)
     return review, None

@@ -59,18 +59,42 @@ def _baseline_lines(b: BaselineResult | None) -> list[str]:
     return lines
 
 
+OBJECT_KIND = {"dashboard_logic_bug": "dashboard", "definition_change": "metric"}
+ABSTAIN = "I don't know: confidence is too low to name a cause; two candidate owners below"
+
+
+def verdict_line(inv: Investigation) -> str:
+    c = inv.classification
+    if c is not None and c.rule == "abstain":
+        return ABSTAIN
+    return VERDICTS[c.cause_type if c else None]
+
+
+def _who(inv: Investigation) -> str:
+    if inv.adjudication is not None:
+        return "agent: the model planned, code computed every number"
+    if inv.hypotheses or inv.loop_steps:
+        return "agent without its adjudicator (ablation)"
+    return "B1: statistics only, no model"
+
+
 def render_report(inv: Investigation) -> str:
     a = inv.alert
     week_end = a.week_start + timedelta(days=6)
-    cause = inv.classification.cause_type if inv.classification else None
     out = [
-        "SHERLOG investigation report  (B1: statistics only, no model)",
+        f"SHERLOG investigation report  ({_who(inv)})",
         f"Metric: {a.metric}   Week: {a.week_start} to {week_end}   Dataset: {inv.dataset}",
         "",
-        f"VERDICT: {VERDICTS[cause]}",
+        f"VERDICT: {verdict_line(inv)}",
     ]
-    if inv.classification and inv.classification.object:
-        out.append(f"   affected table: {inv.classification.object}")
+    c = inv.classification
+    if c and c.object:
+        out.append(f"   affected {OBJECT_KIND.get(c.cause_type, 'table')}: {c.object}")
+    if inv.stop_reason and inv.stop_reason != "finished":
+        out.append(f"   the investigation stopped early: {inv.stop_reason}")
+    if inv.adjudication is not None:
+        adj = inv.adjudication
+        out.append(f"   confidence: {adj.confidence} ({'; '.join(adj.reasons)})")
 
     out += ["", "1. Did it move?", *_baseline_lines(inv.baseline)]
 

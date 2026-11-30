@@ -83,7 +83,7 @@ def test_cache_hit_makes_no_call(tmp_path):
     first.complete(Reply, "s", "u", step="x")
     again = client(tmp_path, sdk)  # a fresh client, same cache folder
     assert again.complete(Reply, "s", "u", step="x").answer == "yes"
-    assert len(calls) == 1 and again.usage[0].usd == 0.0
+    assert len(calls) == 1 and again.usage[0].cached  # its cost is kept, not charged
 
 
 def test_run_index_separates_cache_entries(tmp_path):

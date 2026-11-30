@@ -9,13 +9,14 @@ A bad request (unknown tool, wrong arguments, a rejected query) comes back as an
 message for the model, never as a crash.
 """
 
-import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+import duckdb
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic_core import to_jsonable_python
 
 from agent.adtributor import RatioCell, explained_shares, ratio_parts
 from agent.baseline import judge_week
@@ -46,11 +47,11 @@ def segment_filter(dimension: str) -> str:
 
 
 def _jsonable(value):
-    if isinstance(value, (dt.date, dt.datetime)):
-        return value.isoformat()
+    """A database value as the saved record will hold it: the same conversion pydantic
+    applies when the record is written, so a re-run compares like with like (review I6)."""
     if isinstance(value, Decimal):
         return float(value)
-    return value
+    return to_jsonable_python(value)
 
 
 def capture(con, queries: list[str]) -> list[list[list]]:
@@ -380,7 +381,14 @@ def call_tool(
         return _logged(inv, call), call, None
     try:
         args = tool.args_model.model_validate(raw_args)
+        dimension = getattr(args, "dimension", None)
+        dimensions = _metric(inv, ctx).dimensions
+        if dimension is not None and dimension not in dimensions:
+            raise ToolError(
+                f"unknown dimension {dimension}; the dimensions are: {', '.join(dimensions)}"
+            )
         summary, evidence = tool.run(inv, ctx, args)
+        rows = capture(ctx.con, evidence.queries)
     except ValidationError as err:
         problems = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in err.errors())
         call = ToolCall(
@@ -391,14 +399,14 @@ def call_tool(
             error=f"bad arguments: {problems}",
         )
         return _logged(inv, call), call, None
-    except (ToolError, SqlRejected, ValueError) as err:
-        call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=None, error=str(err))
+    except (ToolError, SqlRejected, ValueError, duckdb.Error) as err:
+        # a database error (a wrong column, say) is a reason the model can read (review C1)
+        error = str(err).splitlines()[0] if str(err) else type(err).__name__
+        call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=None, error=error)
         return _logged(inv, call), call, None
 
     evidence_id = f"ev-{len(inv.evidence) + 1}"
-    evidence = evidence.model_copy(
-        update={"result": summary, "rows": capture(ctx.con, evidence.queries)}
-    )
+    evidence = evidence.model_copy(update={"result": summary, "rows": rows})
     call = ToolCall(step=step, tool=name, args=raw_args, evidence_id=evidence_id, error=None)
     inv = inv.model_copy(update={"evidence": {**inv.evidence, evidence_id: evidence}})
     return _logged(inv, call), call, summary

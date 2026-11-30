@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from agent.context import RunContext
 from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import Answer, Investigation, Pair
-from agent.report import VERDICTS
+from agent.report import verdict_line
 from agent.summary import DATA_RULE, data, summarize
 from agent.test_loop import _hypotheses_text
 
@@ -31,8 +31,14 @@ class Draft(BaseModel):
 
 
 def values(inv: Investigation) -> dict:
-    """What a placeholder may name: each evidence's result, the baseline, the alert."""
-    out = {ev_id: ev.result for ev_id, ev in inv.evidence.items()}
+    """What a placeholder may name: the baseline, the alert, and each evidence's result;
+    once adjudicated, only evidence whose re-run matched (final review I2)."""
+    verified = inv.adjudication.rerun if inv.adjudication is not None else None
+    out = {
+        ev_id: ev.result
+        for ev_id, ev in inv.evidence.items()
+        if verified is None or verified.get(ev_id) is True
+    }
     if inv.baseline is not None:
         out["baseline"] = inv.baseline.model_dump(mode="json", exclude={"evidence"})
     out["alert"] = inv.alert.model_dump(mode="json")
@@ -40,8 +46,10 @@ def values(inv: Investigation) -> dict:
 
 
 def _format(key: str, x, change_as: str) -> str:
+    if x is None:
+        return "n/a"
     if isinstance(x, bool) or not isinstance(x, int | float):
-        return "n/a" if x is None else str(x)
+        raise TypeError(f"{key} is not a number")  # text could carry a number of its own
     if key in SIGNED:
         return f"{x * 100:+.1f} points" if change_as == "points" else f"{x:+.1%}"
     if key in SHARES:
@@ -65,6 +73,8 @@ def fill(text: str, inv: Investigation, change_as: str) -> str:
     def one(match: re.Match) -> str:
         ev_id, path = match.group(1), match.group(2)
         try:
+            if ev_id == "alert":  # the alert's own fields: the metric and the week, set by code
+                return str(_lookup(vals, ev_id, path))
             return _format(path.split(".")[-1], _lookup(vals, ev_id, path), change_as)
         except (KeyError, IndexError, ValueError, TypeError) as err:
             raise KeyError(f"unknown placeholder {match.group(0)}") from err
@@ -103,13 +113,18 @@ def fallback(inv: Investigation, ctx: RunContext) -> str:
     m = ctx.config.metrics[inv.alert.metric]
     b = inv.baseline
     moved = fill("{ev:baseline.change}", inv, m.change_as) if b and b.change is not None else "n/a"
-    c, r = inv.classification, inv.routing
-    cause = c.cause_type if c else None
-    verdict = "I don't know the cause" if cause is None else VERDICTS[cause]
+    r = inv.routing
+    verdict = verdict_line(inv)
     who = ", ".join(r.owners) if r and r.owners else "nobody"
+    stopped = (
+        f" The investigation stopped early: {inv.stop_reason}."
+        if inv.stop_reason
+        in ("budget reached", "model unavailable", "step limit", "time limit", "tool-call limit")
+        else ""
+    )
     return (
         f"Sherlog: {m.name} for the week of {inv.alert.week_start} changed {moved} against "
-        f"its 4-week baseline. Verdict: {verdict}. Routed to: {who}."
+        f"its 4-week baseline. Verdict: {verdict}.{stopped} Routed to: {who}."
     )
 
 

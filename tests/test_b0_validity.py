@@ -45,19 +45,23 @@ def test_b0_single_call_and_routing(broken):
 
 
 def test_b0_reply_allows_at_most_three_pairs():
-    with pytest.raises(ValueError):
-        B0Reply(
-            cause_type=None,
-            object=None,
-            cause_id="none",
-            text="",
-            pairs=[Pair(dimension="d", segment=str(i)) for i in range(4)],
+    assert (
+        len(
+            B0Reply(
+                cause_type=None,
+                object=None,
+                cause_id="none",
+                text="",
+                pairs=[Pair(dimension="d", segment=str(i)) for i in range(4)],
+            ).pairs
         )
+        == 3
+    )
 
 
 def test_numbers_in_parses_formats():
     text = "Orders fell -12.5% to 1,234 (from 1,410.5), +3 points; week of 2018-05-21."
-    assert numbers_in(text) == [-0.125, 1234.0, 1410.5, 3.0]
+    assert numbers_in(text) == [-0.125, 1234.0, 1410.5, 0.03]  # points are percentage points
 
 
 def test_typed_validity_matches_at_shown_precision():

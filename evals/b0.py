@@ -7,6 +7,7 @@ evals/validity.py checks them against the table it was shown.
 """
 
 from datetime import timedelta
+from typing import Literal
 
 from pydantic import BaseModel, field_validator
 
@@ -28,14 +29,13 @@ class B0Reply(BaseModel):
     object: str | None
     pairs: list[Pair]
     cause_id: str
+    mechanism: Literal["within", "mix"] | None = None  # for a rate: mix or within
     text: str
 
     @field_validator("pairs")
     @classmethod
     def _at_most_three(cls, value):
-        if len(value) > MAX_PAIRS:
-            raise ValueError(f"at most {MAX_PAIRS} pairs, got {len(value)}")
-        return value
+        return value[:MAX_PAIRS]  # best first; a fourth must not fail the call (review I4)
 
 
 def _table(ctx: RunContext, alert: Alert) -> tuple[str, list[float], list[str]]:
@@ -91,8 +91,9 @@ def b0_summary(ctx: RunContext, alert: Alert) -> str:
 SYSTEM = (
     "You are an on-call business analyst. A metric moved. From the table, say what caused "
     "it: the cause type, its object (the table, dashboard or metric, where the type has one), "
-    "up to three dimension/segment pairs, a cause id from the list, and two to four sentences "
-    "for the owning team."
+    "up to three dimension/segment pairs, a cause id from the list, for a rate whether the "
+    "change is mix (the blend of segments moved) or within (rates moved inside segments), "
+    "and two to four sentences for the owning team."
 )
 
 
@@ -100,11 +101,17 @@ def _owners(reply: B0Reply, ctx: RunContext, alert: Alert) -> list[str]:
     owners = load_owners(ctx.context_dir)
     if reply.cause_type in (None, "no_real_change"):
         return []
-    if reply.pairs:
-        return [_lookup(owners, "dimensions", reply.pairs[0].dimension)[0]]
-    for section in ("tables", "dashboards", "metrics"):
+    section = {  # route by the cause type first (final review I7)
+        "pipeline_data_bug": "tables",
+        "dashboard_logic_bug": "dashboards",
+        "definition_change": "metrics",
+    }.get(reply.cause_type)
+    if section is not None:
         if reply.object and reply.object in owners.get(section, {}):
             return [owners[section][reply.object]]
+        return [_lookup(owners, "metrics", alert.metric)[0]]
+    if reply.pairs:
+        return [_lookup(owners, "dimensions", reply.pairs[0].dimension)[0]]
     return [_lookup(owners, "metrics", alert.metric)[0]]
 
 
@@ -117,7 +124,9 @@ def run_b0(alert: Alert, ctx: RunContext, llm: LLMClient) -> Investigation:
         object=reply.object,
         pairs=reply.pairs,
         cause_id=reply.cause_id if reply.cause_id in cause_ids() else "unknown",
-        mechanism=None,
+        mechanism=reply.mechanism
+        if reply.cause_type in ("internal_business_change", "external_event")
+        else None,
         owners=_owners(reply, ctx, alert),
         confidence="medium",
         text=reply.text,

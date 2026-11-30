@@ -4,7 +4,6 @@ Review Focus 1 (bad tool requests) and 3 (budget or outage mid-run) are pinned h
 import json
 
 import pytest
-from pydantic import ValidationError
 
 from agent.hypothesize import HypothesisSet, hypothesize
 from agent.llm import BudgetExceeded, FakeClient, ModelUnavailable
@@ -57,8 +56,8 @@ def dropped(broken):
 
 
 def test_hypothesize_caps_at_five():
-    with pytest.raises(ValidationError):
-        HypothesisSet(hypotheses=[hyp(f"h{i}") for i in range(6)])
+    # a sixth is dropped, not an error (final review I4)
+    assert len(HypothesisSet(hypotheses=[hyp(f"h{i}") for i in range(6)]).hypotheses) == 5
 
 
 def test_hypothesize_numbers_the_hypotheses(dropped):

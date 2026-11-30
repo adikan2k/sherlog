@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 from typing import Protocol, TypeVar
 
+import openai
 import yaml
 from pydantic import BaseModel
 from tenacity import (
@@ -45,7 +46,8 @@ class Usage(BaseModel):
     input_tokens: int
     cached_tokens: int
     output_tokens: int
-    usd: float
+    usd: float  # what the call cost (or would cost again, for a cache hit)
+    cached: bool = False  # True when the reply came from the on-disk cache, for free
 
 
 class Budget:
@@ -137,7 +139,7 @@ class OpenAIClient:
         path = self.cache_dir / f"{self._key(schema, system, user)}.json"
         if path.is_file():
             cached = json.loads(path.read_text(encoding="utf-8"))
-            self.usage.append(Usage(**{**cached["usage"], "usd": 0.0}))
+            self.usage.append(Usage(**{**cached["usage"], "cached": True}))
             return schema.model_validate(cached["output"])
 
         if self.budget.would_exceed(self._estimate(system, user)):
@@ -163,6 +165,10 @@ class OpenAIClient:
                     )
         except RetryError as error:
             raise ModelUnavailable(f"step {step}: {error.last_attempt.exception()}") from error
+        except (openai.OpenAIError, ValueError) as error:
+            # a server error, a refused request, a cut-off reply or one that fails its schema:
+            # the step ends as "model unavailable", never as a crash (final review I4)
+            raise ModelUnavailable(f"step {step}: {type(error).__name__}: {error}") from error
 
         parsed = response.output_parsed
         if parsed is None:

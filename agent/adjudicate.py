@@ -15,6 +15,8 @@
 import json
 import math
 
+from pydantic_core import to_jsonable_python
+
 from agent.context import RunContext
 from agent.record import Adjudication, Hypothesis, Investigation, Pair
 from agent.tools import TOOLS, capture
@@ -28,8 +30,8 @@ RULE_CAUSES = ("pipeline_data_bug", "dashboard_logic_bug", "definition_change")
 
 
 def _json(x):
-    """As it would be after a save and a load: tuples become lists, dates strings."""
-    return json.loads(json.dumps(x, default=str))
+    """As it would be after a save and a load: pydantic's conversion, then JSON."""
+    return json.loads(json.dumps(to_jsonable_python(x)))
 
 
 def same(a, b) -> bool:
@@ -108,12 +110,16 @@ def adjudicate(inv: Investigation, ctx: RunContext) -> Investigation:
     ]
 
     supported = [h for h in hypotheses if h.label == "supported"]
+    # one cause may need several segments (two planted drops, or echoes): count causes,
+    # by type and object, not hypotheses (final review I10)
+    causes = {(h.cause_type, h.object) for h in supported}
     level = 0
-    if len(supported) == 1 and validity == 1.0:
-        level = 2 if _strong(supported[0], inv) else 1
-        reasons.append(f"one hypothesis survived ({supported[0].id})")
+    ids = ", ".join(h.id for h in supported)
+    if len(causes) == 1 and validity == 1.0:
+        level = 2 if any(_strong(h, inv) for h in supported) else 1
+        reasons.append(f"one cause survived ({ids})")
     else:
-        reasons.append(f"{len(supported)} hypotheses survived; exactly one is needed")
+        reasons.append(f"{len(causes)} causes survived; exactly one is needed")
     if uncovered:
         level = max(0, level - 1)
         names = ", ".join(f"{p.dimension} = {p.segment}" for p in uncovered)

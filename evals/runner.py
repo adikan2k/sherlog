@@ -57,6 +57,8 @@ class RunScore(CaseScore):
     steps: int
     sql_count: int
     validity: float | None
+    cached_calls: int = 0  # model replies served from the cache: cost kept, latency not real
+    error: str | None = None  # an unforeseen failure; the run is scored as an abstention
 
 
 @dataclass
@@ -70,14 +72,17 @@ class EvalResult:
 
 def _validity(row: str, inv: Investigation) -> float | None:
     text = inv.answer.text if inv.answer and inv.answer.text else ""
-    if row == "agent":
-        return inv.adjudication.validity if inv.adjudication else None
+    if row == "agent":  # None when nothing was cited: an abstention proves nothing (I8)
+        a = inv.adjudication
+        return a.validity if a is not None and a.rerun else None
     if row == "b0" and "ev-b0" in inv.evidence:
         return typed_validity(text, [inv.evidence["ev-b0"].result["values"]])
     if row == "ablation":
+        # everything the model was shown: tool results and B1+'s findings (final review I8)
         sources = [ev.result for ev in inv.evidence.values()]
-        if inv.baseline is not None:
-            sources.append(inv.baseline.model_dump(mode="json", exclude={"evidence"}))
+        for part in (inv.baseline, inv.scan, inv.attribution, inv.reconcile):
+            if part is not None:
+                sources.append(part.model_dump(mode="json", exclude={"evidence"}))
         return typed_validity(text, sources)
     return None
 
@@ -115,6 +120,9 @@ def evaluate(
 ) -> EvalResult:
     scores: list[RunScore] = []
     stopped = None
+    log = runs_dir / "scores.jsonl"  # written as the eval goes, so a crash keeps what was done
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.unlink(missing_ok=True)
     plan = [(0, job, "b1plus") for job in jobs] if "b1plus" in rows else []
     plan += [
         (r, job, row) for r in range(runs) for job in jobs for row in rows if row in MODEL_ROWS
@@ -128,11 +136,15 @@ def evaluate(
             run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
             llm = make_llm(row, run_index, run_budget)
         started = time.perf_counter()
+        error = None
         try:
             inv = _run_one(row, job, llm, run_index, runs_dir)
         except BudgetExceeded:
             inv = None
         except ModelUnavailable:  # B0 has no fallback: an outage is an abstention
+            inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
+        except Exception as err:  # noqa: BLE001 -- one unforeseen failure costs one run, not the eval
+            error = f"{type(err).__name__}: {err}"
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
         if budget.exhausted:
             stopped = (
@@ -142,18 +154,21 @@ def evaluate(
             break
         if inv is None:  # this run's own cap refused its only call (B0)
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
-        scores.append(
-            RunScore(
-                **score_case(job.case, inv).model_dump(),
-                row=row,
-                run_index=run_index,
-                usd=sum(u.usd for u in llm.usage) if llm is not None else 0.0,
-                seconds=time.perf_counter() - started,
-                steps=inv.loop_steps,
-                sql_count=sum(c.tool == "run_sql" for c in inv.tool_calls),
-                validity=_validity(row, inv),
-            )
+        score = RunScore(
+            **score_case(job.case, inv).model_dump(),
+            row=row,
+            run_index=run_index,
+            usd=sum(u.usd for u in llm.usage) if llm is not None else 0.0,
+            seconds=time.perf_counter() - started,
+            steps=inv.loop_steps,
+            sql_count=sum(c.tool == "run_sql" for c in inv.tool_calls),
+            validity=_validity(row, inv),
+            cached_calls=sum(u.cached for u in llm.usage) if llm is not None else 0,
+            error=error,
         )
+        scores.append(score)
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(score.model_dump_json() + chr(10))
     return EvalResult(scores=scores, stopped=stopped, rows=rows, runs=runs, spent=budget.spent)
 
 
@@ -204,19 +219,21 @@ def eval_report(result: EvalResult) -> str:
     rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
     by_row = {r: [s for s in result.scores if s.row == r] for r in rows}
     header = ["row", "cases", "runs", *(name for name, _ in SCORED)]
-    header += ["$ / investigation", "latency median s", "latency p95 s", "steps", "SQL"]
+    header += ["$ / investigation", "latency median s", "latency p95 s", "steps", "SQL", "errors"]
     lines = ["| " + " | ".join(header) + " |", "|---" * len(header) + "|"]
     for r in rows:
         ss = by_row[r]
         cells = [r, str(len({s.case_id for s in ss})), str(len(ss))]
         cells += [_ci(list(per_case_means(ss, attr).values())) for _, attr in SCORED]
-        secs = [s.seconds for s in ss]
+        # latency only from runs that made every call live (final review I9)
+        secs = [s.seconds for s in ss if s.cached_calls == 0 or s.row == "b1plus"]
         cells += [
             f"{statistics.mean(s.usd for s in ss):.4f}",
-            f"{statistics.median(secs):.1f}",
-            f"{_p95(secs):.1f}",
+            f"{statistics.median(secs):.1f}" if secs else "n/a (cached)",
+            f"{_p95(secs):.1f}" if secs else "n/a (cached)",
             f"{statistics.mean(s.steps for s in ss):.1f}",
             f"{statistics.mean(s.sql_count for s in ss):.1f}",
+            str(sum(s.error is not None for s in ss)),
         ]
         lines.append("| " + " | ".join(cells) + " |")
 
@@ -251,7 +268,10 @@ def eval_report(result: EvalResult) -> str:
         runs_note,
         thresholds_note,
         validity_note,
-        f"Total spent: ${result.spent:.2f}.",
+        (
+            f"Total spent: ${result.spent:.2f}. Cost per investigation counts cached replies "
+            "at what they cost when first made; latency counts only runs with no cached reply."
+        ),
         result.stopped or "Every planned run completed.",
     ]
     lines += ["", *[f"- {n}" for n in notes], ""]
