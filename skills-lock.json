@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "skills": {
+    "build-review-interface": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/build-review-interface/SKILL.md",
+      "computedHash": "3577ee59d4ae6c30dda334c45fb551232678079ed524cad168f0f3afe806439b"
+    },
+    "error-discovery": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/error-discovery/SKILL.md",
+      "computedHash": "4fc622aea4e3f4a366dc8626d0bf84b24b1b43f6bc3a422cfa5110f1628fcf40"
+    },
+    "eval-audit": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/eval-audit/SKILL.md",
+      "computedHash": "0c434322783f198e95320f9997c17582bb7d31a12703b7fe260c20529ab7a95a"
+    },
+    "evals-start": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/evals-start/SKILL.md",
+      "computedHash": "40e3cb675d6fbd50c03a2d50c85e26ad8dfcccc8e896b7b53a503ddf4bbf46d1"
+    },
+    "evaluate-rag": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/evaluate-rag/SKILL.md",
+      "computedHash": "0023aa3d6895f91a616b9e8f6aa3079e459e1bab4187752af4180b269c852d4a"
+    },
+    "generate-synthetic-data": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/generate-synthetic-data/SKILL.md",
+      "computedHash": "132c110603c107983d6e7f0feca32230b746e878a3b4f4d663316816eaf46153"
+    },
+    "validate-evaluator": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/validate-evaluator/SKILL.md",
+      "computedHash": "b91c80127ea44c6859e904ee6018f8af9ae2e49a23af21b8839d0ca3a5200dc3"
+    },
+    "write-code-eval": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/write-code-eval/SKILL.md",
+      "computedHash": "38ccc106a974669da57fe4fbee5ff2be973307d3fa078dc83f421e2e2c2c56b6"
+    },
+    "write-judge-prompt": {
+      "source": "ai-evals-course/evals-skills",
+      "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+      "sourceType": "github",
+      "skillPath": "skills/write-judge-prompt/SKILL.md",
+      "computedHash": "83cf85000586f333fae2e68511a2571ada06ee53c337e235f23dadfb6d1405b7"
+    }
+  }
+}
