@@ -30,6 +30,16 @@ class PipelineConfig(BaseModel):
     numeric_columns: list[str] = []  # columns whose typical size is checked for unit changes
 
 
+class MetricVersion(BaseModel):
+    """A later definition of a metric (decision D-027). A field left as None is unchanged."""
+
+    version: int
+    valid_from: date  # the first day this version is in force
+    numerator: str | None = None
+    denominator: str | None = None
+    filter: str | None = None
+
+
 class MetricConfig(BaseModel):
     """One metric: an aggregate (or one aggregate divided by another) over a view."""
 
@@ -45,6 +55,7 @@ class MetricConfig(BaseModel):
     change_as: Literal["relative", "points"] = "relative"
     dimensions: list[str]  # columns of the view the metric may be cut by
     depends_on: list[str]  # tables the metric is built from
+    versions: list[MetricVersion] = []  # later definitions, oldest first
 
     @model_validator(mode="after")
     def _check_shape(self):
@@ -56,7 +67,33 @@ class MetricConfig(BaseModel):
             raise ValueError(f"metric {self.name}: change_as points is only for a ratio")
         if not self.dimensions:
             raise ValueError(f"metric {self.name}: needs at least one dimension")
+        previous = self.valid_from
+        for v in self.versions:
+            if v.valid_from <= self.valid_from:
+                raise ValueError(f"metric {self.name}: version {v.version} valid_from is too early")
+            if v.valid_from < previous:
+                raise ValueError(f"metric {self.name}: versions must be in date order")
+            previous = v.valid_from
         return self
+
+
+def resolve(m: MetricConfig, day: date) -> MetricConfig:
+    """The metric as defined on `day`: its fields with every version in force applied."""
+    fields = {}
+    for v in m.versions:
+        if v.valid_from > day:
+            break
+        fields["version"] = v.version
+        for name in ("numerator", "denominator", "filter"):
+            value = getattr(v, name)
+            if value is not None:
+                fields[name] = value
+    return m.model_copy(update=fields) if fields else m
+
+
+def versions_in(m: MetricConfig, first: date, last: date) -> list[MetricVersion]:
+    """Versions that take effect from `first` to `last`, both included."""
+    return [v for v in m.versions if first <= v.valid_from <= last]
 
 
 class DatasetConfig(BaseModel):

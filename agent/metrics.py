@@ -15,7 +15,7 @@ from datetime import date, timedelta
 import duckdb
 from pydantic import BaseModel
 
-from agent.config import MetricConfig
+from agent.config import MetricConfig, resolve
 from agent.record import Evidence
 
 MISSING = "(missing)"  # shown in place of a NULL dimension value
@@ -53,31 +53,52 @@ def _value(m: MetricConfig, num: float, den: float | None) -> float | None:
     return num / den if den else None
 
 
-def weekly_series(
-    con: duckdb.DuckDBPyConnection, m: MetricConfig, first_week: date, last_week: date
-) -> tuple[dict[date, WeekValue], Evidence]:
-    """The metric for every week from first_week to last_week, both Mondays, both included."""
-    sql = (
+def _week_query(m: MetricConfig, first_week: date, last_week: date) -> str:
+    return (
         f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
         f"FROM {m.source} "
         f"WHERE {_where(m, first_week, last_week + timedelta(days=7))} "
         f"GROUP BY 1 ORDER BY 1"
     )
-    found = {week: (num or 0.0, den) for week, num, den in con.execute(sql).fetchall()}
 
-    series = {}
+
+def weekly_series(
+    con: duckdb.DuckDBPyConnection, m: MetricConfig, first_week: date, last_week: date
+) -> tuple[dict[date, WeekValue], Evidence]:
+    """The metric for every week from first_week to last_week, both Mondays, both included.
+
+    Each week uses the definition in force on its Monday (D-027): one query per run of
+    consecutive weeks that share a version.
+    """
+    weeks = []
     week = first_week
     while week <= last_week:
-        # A week with no rows at all: zero for a count or sum, no value for a ratio.
-        num, den = found.get(week, (0.0, 0.0 if m.kind == "ratio" else None))
-        series[week] = WeekValue(num=num, den=den, value=_value(m, num, den))
+        weeks.append(week)
         week += timedelta(days=7)
 
-    evidence = Evidence(
-        label=f"weekly {m.name}",
-        queries=[sql],
-        result={week.isoformat(): v.value for week, v in series.items()},
-    )
+    runs: list[tuple[MetricConfig, list[date]]] = []
+    for week in weeks:
+        defined = resolve(m, week)
+        if runs and runs[-1][0].version == defined.version:
+            runs[-1][1].append(week)
+        else:
+            runs.append((defined, [week]))
+
+    series, queries, versions = {}, [], {}
+    for defined, run_weeks in runs:
+        sql = _week_query(defined, run_weeks[0], run_weeks[-1])
+        queries.append(sql)
+        found = {w: (num or 0.0, den) for w, num, den in con.execute(sql).fetchall()}
+        for week in run_weeks:
+            # A week with no rows at all: zero for a count or sum, no value for a ratio.
+            num, den = found.get(week, (0.0, 0.0 if m.kind == "ratio" else None))
+            series[week] = WeekValue(num=num, den=den, value=_value(m, num, den))
+            versions[week.isoformat()] = defined.version
+
+    result = {week.isoformat(): v.value for week, v in series.items()}
+    if m.versions:
+        result["versions"] = versions
+    evidence = Evidence(label=f"weekly {m.name}", queries=queries, result=result)
     return series, evidence
 
 
@@ -87,6 +108,7 @@ def segment_totals(
     """Numerator and denominator per segment of one dimension, for rows dated start <= d < end."""
     if dimension not in m.dimensions:
         raise ValueError(f"metric {m.name} cannot be cut by {dimension}; allowed: {m.dimensions}")
+    m = resolve(m, start)  # the definition in force when the period starts (D-027)
     sql = (
         f"SELECT COALESCE(CAST({dimension} AS VARCHAR), '{MISSING}') AS segment, {_aggregates(m)} "
         f"FROM {m.source} "

@@ -221,3 +221,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Revisit if:** week 2 adds the "why" score and the model baselines.
 
 - **Amended after the final review (2026-11-29, F-003):** a planted business change must also leave its week at least 10% off its own 4-week baseline, which is what any detector sees. Eligible weeks, and so the "nothing happened" controls, are weeks under 10% off their baseline; B1's band is not consulted anywhere in case selection.
+
+## D-027 Metric definitions can change over time
+- **Decision:** a metric may list versions, each with a `valid_from` date and the fields that change (numerator, denominator, filter). Each week is computed with the version in force on its Monday, and the evidence records which version produced which week. `versions_in` reports a version taking effect inside a window, as a fact for the classifier.
+- **Why:** "the number means something new" is one of the six cause types (gameplan section 4). It can only be tested if the code knows definitions change, and the agent must be told so as a fact, not left to guess it (DESIGN-WEEK2 5.3).
+- **Alternatives:** separate metric names per version (orders_v2), which loses the link between versions; dbt MetricFlow (D-005).
+- **Revisit if:** a definition change needs more than a new aggregate or filter, such as a new source view.
