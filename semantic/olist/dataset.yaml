@@ -4,16 +4,21 @@
 # downloads them from Kaggle and unzips them into data/raw/olist/.
 dataset: olist
 
-# First and last full Monday-to-Sunday weeks of usable data.
-# PROVISIONAL until the weekly counts have been looked at (plan Task 3, step 5).
+# First and last full Monday-to-Sunday weeks of usable data, from weekly order
+# counts by purchase date (looked at on 2026-11-29, see docs/BUILD_LOG.md):
+#   - before 2017-01-02: a handful of stray 2016 orders, then nothing for weeks.
+#   - 2017-01-02: the first full week (46 orders; the platform ramps up through January).
+#   - 2018-08-13: the last normal week (1,875 orders). From 2018-08-22 daily orders
+#     fall away because of where the dataset was cut (the "fading tail").
 data_start: 2017-01-02
-data_end: 2018-08-20
+data_end: 2018-08-13
 
 # Raw file -> table. The geolocation file (about 1M rows) is not loaded; nothing uses it.
-# expected_rows is filled in after the first load has been checked with the owner.
+# expected_rows are the counts from the first load, which match the dataset's published counts.
 tables:
   orders:
     file: olist_orders_dataset.csv
+    expected_rows: 99441
     primary_key: [order_id]
     types:
       order_purchase_timestamp: TIMESTAMP
@@ -23,6 +28,7 @@ tables:
       order_estimated_delivery_date: TIMESTAMP
   order_items:
     file: olist_order_items_dataset.csv
+    expected_rows: 112650
     primary_key: [order_id, order_item_id]
     types:
       shipping_limit_date: TIMESTAMP
@@ -30,32 +36,122 @@ tables:
       freight_value: DOUBLE
   order_payments:
     file: olist_order_payments_dataset.csv
+    expected_rows: 103886
     primary_key: [order_id, payment_sequential]
     types:
       payment_value: DOUBLE
   order_reviews:
-    # No primary key declared: review ids are believed to repeat in this file.
+    # No primary key: 789 review ids appear more than once in this file.
     file: olist_order_reviews_dataset.csv
+    expected_rows: 99224
   customers:
     file: olist_customers_dataset.csv
+    expected_rows: 99441
     primary_key: [customer_id]
     types:
       customer_zip_code_prefix: VARCHAR
   products:
     file: olist_products_dataset.csv
+    expected_rows: 32951
     primary_key: [product_id]
   sellers:
     file: olist_sellers_dataset.csv
+    expected_rows: 3095
     primary_key: [seller_id]
     types:
       seller_zip_code_prefix: VARCHAR
   category_names:
     file: product_category_name_translation.csv
+    expected_rows: 71
     primary_key: [product_category_name]
 
-# One row per fact, with every dimension as a column. Written in plan Task 3,
-# after the data has been looked at.
-views: {}
+# One row per fact, with every dimension as a column. Metrics read only from these.
+#
+# Five dimensions, the same five in both views:
+#   customer_state    where the customer lives (27 states)
+#   seller_state      where the seller is (23 states)
+#   product_category  English category name; 610 products have none -> "(missing)"
+#   payment_type      credit_card, boleto, voucher, debit_card, not_defined
+#   price_band        what the order's goods cost, excluding freight, in reais
+#
+# An order with several items takes its seller and category from its first item
+# (order_item_id 1) and its payment type from its first payment. About 1.3% of
+# orders have items from more than one seller and 0.7% from more than one category.
+#
+# Left out on purpose (see the Task 3 rulings in the build log):
+#   - seller: seller_state is a roll-up of it, and no dimension may roll up another.
+#     Also, the biggest seller has under 2% of items, so a single seller is too small
+#     to plant a visible change in.
+#   - customer region: a roll-up of customer_state.
+#   - order status: it is the status when the dataset was cut, not in the week itself.
+views:
+  order_facts: |
+    WITH first_item AS (
+      SELECT order_id, seller_id, product_id
+      FROM order_items
+      WHERE order_item_id = 1
+    ),
+    goods AS (
+      SELECT order_id, SUM(price) AS goods_value, SUM(price + freight_value) AS order_value
+      FROM order_items
+      GROUP BY order_id
+    ),
+    first_payment AS (
+      SELECT order_id, arg_min(payment_type, payment_sequential) AS payment_type
+      FROM order_payments
+      GROUP BY order_id
+    )
+    SELECT
+      o.order_id,
+      o.order_status,
+      CAST(o.order_purchase_timestamp AS DATE) AS purchased_on,
+      CAST(o.order_delivered_customer_date AS DATE) AS delivered_on,
+      CASE WHEN o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL
+           THEN 1 ELSE 0 END AS is_delivered,
+      CASE WHEN CAST(o.order_delivered_customer_date AS DATE)
+                > CAST(o.order_estimated_delivery_date AS DATE)
+           THEN 1 ELSE 0 END AS is_late,
+      (epoch(o.order_delivered_customer_date) - epoch(o.order_purchase_timestamp)) / 86400.0
+        AS delivery_days,
+      c.customer_state,
+      s.seller_state,
+      COALESCE(n.product_category_name_english, p.product_category_name) AS product_category,
+      fp.payment_type,
+      CASE WHEN g.goods_value IS NULL THEN NULL
+           WHEN g.goods_value < 50 THEN '0-50'
+           WHEN g.goods_value < 100 THEN '50-100'
+           WHEN g.goods_value < 200 THEN '100-200'
+           ELSE '200+' END AS price_band,
+      g.order_value
+    FROM orders o
+    JOIN customers c USING (customer_id)
+    LEFT JOIN first_item fi USING (order_id)
+    LEFT JOIN sellers s ON s.seller_id = fi.seller_id
+    LEFT JOIN products p ON p.product_id = fi.product_id
+    LEFT JOIN category_names n ON n.product_category_name = p.product_category_name
+    LEFT JOIN goods g USING (order_id)
+    LEFT JOIN first_payment fp USING (order_id)
+
+  # One row per item. The item's own seller and category; the order's customer,
+  # payment type, price band, status and purchase date.
+  item_facts: |
+    SELECT
+      i.order_id,
+      i.order_item_id,
+      f.order_status,
+      f.purchased_on,
+      i.price,
+      i.freight_value,
+      f.customer_state,
+      s.seller_state,
+      COALESCE(n.product_category_name_english, p.product_category_name) AS product_category,
+      f.payment_type,
+      f.price_band
+    FROM order_items i
+    JOIN order_facts f USING (order_id)
+    LEFT JOIN sellers s ON s.seller_id = i.seller_id
+    LEFT JOIN products p ON p.product_id = i.product_id
+    LEFT JOIN category_names n ON n.product_category_name = p.product_category_name
 
 # How each table is loaded (SIMULATED: Olist publishes no pipeline information).
 # rows_sql returns the table's rows plus the day they would have been loaded,

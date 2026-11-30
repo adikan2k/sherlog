@@ -1,0 +1,62 @@
+# Olist metric definitions, version 1. Format: decision D-016.
+# Definitions follow docs/DESIGN.md section 6.1.
+#
+# "Cancelled and unavailable" orders are left out of orders and revenue. The
+# dataset spells the status "canceled". The design gave no status filter for
+# revenue; it uses the same one as orders so the two metrics count the same orders.
+#
+# The two delivery metrics place an order in the week it was DELIVERED: an alert
+# about "late deliveries this week" is about orders that arrived this week. They
+# count only orders with status delivered and a delivery date.
+
+metrics:
+  orders:
+    version: 1
+    valid_from: 2017-01-02
+    kind: count
+    source: order_facts
+    date_column: purchased_on
+    numerator: COUNT(*)
+    filter: order_status NOT IN ('canceled', 'unavailable')
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
+
+  revenue:
+    # Item price plus freight, in reais.
+    version: 1
+    valid_from: 2017-01-02
+    kind: sum
+    source: item_facts
+    date_column: purchased_on
+    numerator: SUM(price + freight_value)
+    filter: order_status NOT IN ('canceled', 'unavailable')
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [order_items, orders, order_payments, customers, sellers, products]
+
+  late_rate:
+    # Of delivered orders, the share delivered after the estimated date (comparing
+    # calendar days). Its change is measured in percentage points.
+    version: 1
+    valid_from: 2017-01-02
+    kind: ratio
+    source: order_facts
+    date_column: delivered_on
+    numerator: SUM(is_late)
+    denominator: COUNT(*)
+    filter: is_delivered = 1
+    change_as: points
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
+
+  avg_delivery_days:
+    # Mean days, with fractions, from purchase to delivery, for delivered orders.
+    version: 1
+    valid_from: 2017-01-02
+    kind: ratio
+    source: order_facts
+    date_column: delivered_on
+    numerator: SUM(delivery_days)
+    denominator: COUNT(*)
+    filter: is_delivered = 1
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
