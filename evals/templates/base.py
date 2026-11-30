@@ -45,9 +45,13 @@ class DrawEnv:
 @dataclass(frozen=True)
 class Template:
     name: str
-    # What the baseline stage should say on the built case. None for a data bug: the data
-    # checks must catch it, whether or not the total clears the noise band.
-    expect: Literal["moved", "no_real_change"] | None
+    # The generator's extra self-check on a built case (decision D-025):
+    #   "material"        the week's total moved at least MATERIAL_CHANGE against the base data
+    #   "no_real_change"  the baseline stage still says the week is quiet
+    #   None              verify() alone (data bugs, whose job is to trip a data check,
+    #                     and mix shifts, whose verify() already demands a material rate move)
+    # It never asks whether B1's band notices the change: that is B1's result to be scored.
+    expect: Literal["material", "no_real_change"] | None
     draw: Callable[[DrawEnv], tuple[Alert, dict]]
     apply: Callable[..., Applied]
     verify: Callable[..., bool]

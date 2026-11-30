@@ -1,0 +1,19 @@
+id: dev-015
+dataset: olist
+split: dev
+template: nothing_happened
+seed: 20261130:dev:15:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-01-29'
+params: {}
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  mechanism: null
+  why: none

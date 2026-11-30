@@ -1,16 +1,17 @@
-id: dev-000
+id: dev-008
 dataset: olist
 split: dev
-template: segment_drop
-seed: manual:0
-redraws: 0
+template: mix_shift
+seed: 20261130:dev:8:3
+redraws: 3
 alert:
-  metric: orders
-  week_start: '2018-04-30'
+  metric: late_rate
+  week_start: '2017-11-06'
 params:
   dimension: seller_state
-  segment: SP
-  fraction: 0.6
+  segments:
+  - SP
+  fraction: 0.61
 labels:
   cause_type: internal_business_change
   owner:
@@ -23,5 +24,5 @@ labels:
     segment: credit_card
   where_table: null
   where_check: null
-  mechanism: null
+  mechanism: mix
   why: unknown

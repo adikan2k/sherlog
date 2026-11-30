@@ -199,3 +199,10 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** a mix shift is the classic trap. The overall rate moves although no segment's own rate did, and blaming a segment would be wrong. The split says which kind of move it is, in code, before anyone tells a story.
 - **Alternatives:** Adtributor's own formula for derived measures (it ranks segments but does not say mix or within); a full shift-share or Oaxaca decomposition (more terms to explain, same answer here).
 - **Revisit if:** mix-shift cases come back as "within" because the four baseline weeks are too noisy.
+
+## D-025 A planted case must be material, not detectable by B1
+- **Decision:** the generator's self-check no longer asks B1's noise band whether a planted business change is visible. It asks whether the change is *material*: the week's total moves at least 10% against the untouched data. For a mix shift, the overall rate must move more than the tolerance while each planted segment's own rate stays within it. Data bugs must make their table's data measurably wrong. "Nothing happened" cases must still be quiet.
+- **Why:** under the old rule (DESIGN 5.2, my own call), the detector being evaluated decided which cases existed. The first generation run showed the result: 8 of 9 segment drops landed on credit card (77% of orders), the only segment big enough to clear the band. Two-dimension and mix-shift cases could not be made at all. B1 would have scored near-perfect on a set built for it, which is the anti-goal "a comparison that flatters one side". Materiality is a business threshold that every detector, B1 or agent, is judged against.
+- **Alternatives:** keep the band rule and accept a credit-card-only case set (a meaningless scoreboard); lower the band's threshold (tuning the detector to make cases, which D-013 forbids).
+- **Consequence:** some planted cases now fall inside B1's band, and B1 will call them "no real change". That is a B1 miss, counted on the scoreboard. It is what F-001 predicts.
+- **Revisit if:** the owner prefers the original rule; regenerating with it takes one command.

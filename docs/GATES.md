@@ -462,3 +462,57 @@ waits for a better band.
 **Calls made (check these)**
 - I wrote these six templates before their tests, against the test-first rule. To compensate, every test also checks that `verify` fails on an untouched copy.
 - The mix-shift slots go to more segment drops and "nothing happened" cases this week.
+
+---
+
+## Gate 8 (part 2) — The generator and the 15 development cases (Task 14)
+
+**What it is for.** Turning one seed into fifteen reproducible cases, without
+anyone choosing them by hand, and without the detector under test choosing them
+either.
+
+**File: `evals/generate.py`.** For each slot in the plan:
+1. **Draw.** Pick parameters from the case's own seed: `20261130:dev:<n>:<redraw>`.
+2. **Build.** Make it into a database and a simulated context.
+3. **Self-check.**
+   - The template's `verify` must pass.
+   - A business change must be **material**: the week's total moves at least 10% against the untouched data.
+   - A quiet case must still be quiet.
+4. **Keep or redraw.** Pass, and the build is cached and the case file written. Fail, and the build is deleted and the generator draws again with the next seed, up to 20 times. The case file records how many tries it took.
+
+Cases are only planted in **eligible weeks**: room for history, outside every
+real-event window, and quiet on the untouched data (inside the band, all
+checks passing). So the planted change is the only thing wrong with the week.
+
+**The change made during the build (D-025).** The first run used my original
+rule, "the case must clear B1's band". **8 of 9 segment drops came out as
+"credit card"**, the only segment big enough to clear it. The detector being
+evaluated was picking its own exam. Now a case only has to be material, and
+whether B1 notices is B1's score.
+
+**The 15 cases**
+
+| # | Template | Metric | Week | What was planted |
+|---|---|---|---|---|
+| 1 | segment drop | orders | 2017-08-14 | 52% of the 100–200 price band |
+| 2 | segment drop | revenue | 2017-10-30 | 58% of credit card |
+| 3 | segment drop | orders | 2017-12-11 | 52% of credit card |
+| 4 | segment drop | revenue | 2017-10-02 | 70% of the 100–200 price band |
+| 5 | segment drop | orders | 2017-06-12 | 72% of boleto |
+| 6 | two-dim drop | revenue | 2017-05-01 | 39% of credit card × 200+ |
+| 7 | two-dim drop | orders | 2017-10-16 | 52% of SP sellers × 50–100 |
+| 8 | mix shift | late rate | 2017-11-06 | 61% of SP sellers' deliveries, late and on-time alike |
+| 9 | mix shift | late rate | 2017-08-28 | 85% of credit-card deliveries |
+| 10 | mix shift | late rate | 2018-04-23 | 53% of SP sellers' deliveries |
+| 11 | missing day | orders | 2017-06-05 | Saturday 2017-06-10 never loaded |
+| 12 | duplicate load | orders | 2017-06-12 | Monday 2017-06-12 loaded twice |
+| 13 | unit change | revenue | 2017-05-29 | prices ×100 from 2017-05-31 |
+| 14 | nothing happened | orders | 2018-02-19 | — |
+| 15 | nothing happened | revenue | 2018-01-29 | — |
+
+**Line to be able to say in an interview**
+- "I caught my own case generator letting the baseline pick its exam: eight of nine cases were the one segment big enough for it to see. The rule now is that a planted change must be material to the business, and whether a detector notices is what gets scored."
+
+**Limits (check these)**
+- No customer-state or category case. No state but São Paulo and no category is big enough for a 10% move.
+- Most cases fall in 2017, because 2018 has more event windows and noisier weeks.

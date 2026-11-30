@@ -1,0 +1,28 @@
+id: dev-009
+dataset: olist
+split: dev
+template: mix_shift
+seed: 20261130:dev:9:11
+redraws: 11
+alert:
+  metric: late_rate
+  week_start: '2017-08-28'
+params:
+  dimension: payment_type
+  segments:
+  - credit_card
+  fraction: 0.85
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  mechanism: mix
+  why: unknown

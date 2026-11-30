@@ -1,0 +1,27 @@
+id: dev-002
+dataset: olist
+split: dev
+template: segment_drop
+seed: 20261130:dev:2:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-10-30'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.58
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  mechanism: null
+  why: unknown

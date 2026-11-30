@@ -19,7 +19,7 @@ from agent.config import DatasetConfig
 from evals.recipes import Case, EvalConfig
 from evals.simulate import build_context
 from evals.templates import TEMPLATES
-from evals.templates.base import DrawEnv, simple_weeks
+from evals.templates.base import Applied, DrawEnv, simple_weeks
 
 
 class BuildError(RuntimeError):
@@ -46,25 +46,29 @@ def base_fingerprint(base_db: Path) -> str:
         return con.execute("SELECT value FROM _meta WHERE key = 'fingerprint'").fetchone()[0]
 
 
-def build_case(
+def materialise(
     case: Case,
     config: DatasetConfig,
     eval_config: EvalConfig,
     base_db: Path,
     context_src: Path,
-    out_root: Path,
-) -> BuiltCase:
-    folder = out_root / recipe_hash(case, base_fingerprint(base_db))
+    folder: Path,
+    templates=TEMPLATES,
+) -> tuple[BuiltCase, Applied]:
+    """Build a case into folder from scratch and return what the template applied.
+
+    It does not check labels and does not write DONE; the caller decides whether
+    the build is kept (build_case after the label check, the generator after the
+    self-check).
+    """
     built = BuiltCase(db_path=folder / "case.duckdb", context_dir=folder / "context")
-    if (folder / "DONE").is_file():
-        return built
     if folder.exists():
-        shutil.rmtree(folder)  # an unfinished build: start again
+        shutil.rmtree(folder)
     folder.mkdir(parents=True)
     shutil.copy(base_db, built.db_path)
 
     owners = yaml.safe_load((context_src / "owners.yaml").read_text(encoding="utf-8"))
-    template = TEMPLATES[case.template]
+    template = templates[case.template]
     with (
         duckdb.connect(str(base_db), read_only=True) as base_con,
         duckdb.connect(str(built.db_path)) as con,
@@ -78,12 +82,6 @@ def build_case(
             weeks=lambda metric: simple_weeks(config, eval_config),
         )
         applied = template.apply(con, case.alert, case.params, env)
-        if applied.labels != case.labels:
-            raise BuildError(
-                f"case {case.id}: the labels the template produced differ from the case file's\n"
-                f"  template: {applied.labels.model_dump_json()}\n"
-                f"  case:     {case.labels.model_dump_json()}"
-            )
         build_context(
             con,
             config,
@@ -92,6 +90,29 @@ def build_case(
             seed=eval_config.context_seed,
             extra_changes=applied.extra_changes,
             pipeline_edits=applied.pipeline_edits,
+        )
+    return built, applied
+
+
+def build_case(
+    case: Case,
+    config: DatasetConfig,
+    eval_config: EvalConfig,
+    base_db: Path,
+    context_src: Path,
+    out_root: Path,
+) -> BuiltCase:
+    """Build a case from its file, or reuse the cached build. The labels must match."""
+    folder = out_root / recipe_hash(case, base_fingerprint(base_db))
+    built = BuiltCase(db_path=folder / "case.duckdb", context_dir=folder / "context")
+    if (folder / "DONE").is_file():
+        return built
+    built, applied = materialise(case, config, eval_config, base_db, context_src, folder)
+    if applied.labels != case.labels:
+        raise BuildError(
+            f"case {case.id}: the labels the template produced differ from the case file's\n"
+            f"  template: {applied.labels.model_dump_json()}\n"
+            f"  case:     {case.labels.model_dump_json()}"
         )
     (folder / "DONE").write_text("", encoding="utf-8")
     return built

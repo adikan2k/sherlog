@@ -30,6 +30,6 @@ Every real failure goes here. This file is the answer to "what went wrong?"
 - **What broke:** the mix-shift trap cannot be planted at a believable size and still be "meant to be found". To be findable, a case must move the rate outside its normal band. Removing **90%** of every below-average state's deliveries in a week, which is most of the business, moves the late rate by +1.0, +1.9, +3.7, +3.1 and +6.7 points in five calm weeks. The bands there are ±2.6–4.3, ±3.8, ±3.2, ±7.2–8.2 and ±17–20 points; only one week clears.
 - **How it was found:** a feasibility check before writing the Olist mix-shift draw (Task 13).
 - **Root cause:** the weekly late rate swings a few points on its own (F-001), and the states differ by only a few points from each other, so reweighting them cannot beat the swing.
-- **Fix:** none in Week 1. The template is built and tested on the toy data, but this week's 15 Olist cases include no mix shift. Options for week 2, the owner's call: a calendar-aware band (F-001), a rate with less weekly noise, or mix shifts planted over several weeks.
-- **Before / after:** none yet.
+- **Fix:** D-025 changed what makes a case valid. A mix shift now only needs to move the overall rate more than 0.5 points while each planted segment's own rate holds within 0.5 points. B1's band need not notice. Three mix-shift cases are in the development set, and B1 is expected to miss most of them, which is the honest result.
+- **Before / after:** before, 0 of 3 mix-shift cases could be generated; after, 3 of 3 (11 redraws at most).
 - **What it taught me:** check that a trap can actually be planted before building the case set around it.

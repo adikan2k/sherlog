@@ -1,0 +1,27 @@
+id: dev-005
+dataset: olist
+split: dev
+template: segment_drop
+seed: 20261130:dev:5:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-06-12'
+params:
+  dimension: payment_type
+  segment: boleto
+  fraction: 0.72
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: boleto
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  mechanism: null
+  why: unknown

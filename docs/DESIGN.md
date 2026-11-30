@@ -156,7 +156,10 @@ A case is a small YAML file, not a database.
   outside OneDrive (6.7).
 - **Self-check.** Each built case proves in code that the planted change is
   really there: outside the noise band for a case meant to be found, inside it
-  for a "nothing happened" case. A draw that fails is redrawn and the redraw is
+  for a "nothing happened" case.
+  **Changed during the build (2026-11-29, D-025):** "meant to be found" now means
+  *material* (the week's total moves at least 10% against the untouched data), not
+  "outside B1's band". The band rule let the detector under test choose its own cases. A draw that fails is redrawn and the redraw is
   recorded. **(call)**
 - **Where a case may be planted (call).** Only in weeks with enough history
   (5.3), and never in a real-event week or the fading tail of the data. The

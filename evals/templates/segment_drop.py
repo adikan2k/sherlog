@@ -77,4 +77,4 @@ def verify(case_con, base_con, alert: Alert, params: dict, env: DrawEnv) -> bool
     return all(base_series[w].num == case_series[w].num for w in base_series if w != week)
 
 
-TEMPLATE = Template(name="segment_drop", expect="moved", draw=draw, apply=apply, verify=verify)
+TEMPLATE = Template(name="segment_drop", expect="material", draw=draw, apply=apply, verify=verify)

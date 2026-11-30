@@ -223,8 +223,8 @@ def verify_nothing(case_con, base_con, alert, params, env) -> bool:
     return same_week[0] == base_week[0] and same_outside_week(case_con, base_con, metric, week)
 
 
-TWO_DIM_DROP = Template("two_dim_drop", "moved", draw_two_dim, apply_two_dim, verify_two_dim)
-MIX_SHIFT = Template("mix_shift", "moved", draw_mix, apply_mix, verify_mix)
+TWO_DIM_DROP = Template("two_dim_drop", "material", draw_two_dim, apply_two_dim, verify_two_dim)
+MIX_SHIFT = Template("mix_shift", None, draw_mix, apply_mix, verify_mix)
 NOTHING_HAPPENED = Template(
     "nothing_happened", "no_real_change", draw_nothing, apply_nothing, verify_nothing
 )

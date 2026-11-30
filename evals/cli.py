@@ -6,6 +6,7 @@
     python -m evals.cli run       --case FILE               build it, then investigate it with B1
     python -m evals.cli backtest  --dataset NAME            false alarms on clean data
     python -m evals.cli events    --dataset NAME            real events and their quoted figures
+    python -m evals.cli generate  --dataset NAME --split dev   seeds -> the development cases
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
 """
@@ -25,7 +26,8 @@ from agent.runner import run_b1
 from evals.backtest import backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
-from evals.recipes import load_case, load_eval_config
+from evals.generate import GenerationError, Workspace, generate_cases
+from evals.recipes import load_case, load_eval_config, save_case
 from evals.simulate import background_changelog, build_context, write_jsonl
 
 
@@ -140,6 +142,40 @@ def _events_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _generate_command(args: argparse.Namespace) -> int:
+    if args.split == "heldout":
+        print(
+            "held-out cases are generated at the week-4 freeze, never before (DESIGN 5.2)",
+            file=sys.stderr,
+        )
+        return 2
+    config = load_config(paths.dataset_dir(args.dataset))
+    eval_config = load_eval_config(eval_config_path(args.dataset))
+    src = paths.context_src_dir(args.dataset)
+    ws = Workspace(
+        config=config,
+        eval_config=eval_config,
+        owners=yaml.safe_load((src / "owners.yaml").read_text(encoding="utf-8")),
+        base_db=paths.base_db(args.dataset),
+        context_src=src,
+        out_root=cases_dir(args.dataset),
+    )
+    plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
+    try:
+        cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
+    except GenerationError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    folder = paths.repo_root() / "evals" / "cases" / "dev"
+    for case in cases:
+        save_case(case, folder / f"{case.id}.yaml")
+        print(
+            f"{case.id}  {case.template:<16} {case.alert.metric:<18} {case.alert.week_start}  "
+            f"redraws {case.redraws:>2}  {case.params}"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -169,6 +205,11 @@ def main(argv: list[str] | None = None) -> int:
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--dataset", required=True)
         command.set_defaults(handler=handler)
+
+    generate = commands.add_parser("generate", help="generate the development cases from seeds")
+    generate.add_argument("--dataset", required=True)
+    generate.add_argument("--split", choices=["dev", "heldout"], required=True)
+    generate.set_defaults(handler=_generate_command)
 
     args = parser.parse_args(argv)
     return args.handler(args)
