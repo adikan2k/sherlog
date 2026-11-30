@@ -865,3 +865,36 @@ hypotheses ──► adjudicate ──► classify_agent ──► draft ──�
 
 **Line to be able to say in an interview**
 - "Confidence isn't the model's opinion. It's computed from whether the evidence re-runs, how many hypotheses survived, and how far outside its band the segment is. The model never types a number; it writes placeholders that code fills in."
+
+---
+
+## Gate 19 — The graph, approval and delivery (Task 13)
+
+**What it is for.** All the pieces become one run that stops for a person before
+anything is sent.
+
+**The graph** (one line of nodes; the state is the record as JSON)
+
+```
+baseline → changes → validate → reconcile → scan → attribute → classify → route → answer
+   (B1+'s nine stages, the same functions run_b1 runs: tested equal)
+→ hypothesize → test_loop → adjudicate → classify_agent → draft → approve ⏸ → deliver
+                            (skipped in ablation)                    (pause)
+```
+
+**File by file**
+- `agent/graph.py`
+  - `build_graph(ctx, llm, mode, tracer, …)` wraps each step as a node: load the record from JSON, run the step, time it, add up the model's tokens and cost, write one trace line, save the record back.
+  - `approve` calls LangGraph's `interrupt` with the draft. The graph stops and saves its place. When it is resumed with the person's reply, the reply is checked: an edit must use a known cause type, real teams from `owners.yaml` and a cause id from `semantic/causes.yaml`. A bad one pauses again with the reason.
+  - `deliver` writes the message into the mock outbox (simulated Slack, one file per owner) and saves the run. An edit or reject also writes a correction case marked `needs_label_confirmation`: it joins the test set only after a person confirms it.
+  - `investigate(...)` runs the graph until it pauses, asks (or auto-approves), resumes on the same thread, and returns the finished record.
+- `agent/cli.py`: `python -m agent.cli investigate --dataset olist --metric orders --week 2018-05-21` prints the draft and asks `approve, edit or reject? [a/e/r]`. `--auto-approve` skips the question.
+- `agent/env.py`: reads `OPENAI_API_KEY` and `MAX_USD_PER_RUN` from `.env` without a new dependency.
+
+**What happens when the money runs out** (tested): hypothesize stops with "budget reached", the loop is skipped, the adjudicator finds nothing supported and abstains, classify makes no call, and draft writes its own sentence ("Sherlog: sales for the week of … changed …"). The person still gets a report with two candidate owners.
+
+**Worked example (toy north drop, auto-approved)**
+The trace has 16 lines, one per node. The outbox gets `toy/outbox/regional-sales/r1.md`, starting "SIMULATED Slack message", with the filled draft and the full report under it.
+
+**Line to be able to say in an interview**
+- "The graph is a straight line of the same stage functions B1+ uses, plus the model steps, and it physically stops before delivery. A reviewer's edit is validated, delivered, and saved as a candidate test case. It isn't trusted until someone confirms the label."

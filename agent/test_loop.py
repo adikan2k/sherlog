@@ -20,6 +20,8 @@ from agent.summary import DATA_RULE, schema_text, summarize, tool_result
 from agent.tools import TOOLS, call_tool
 from agent.verdicts import apply_rules
 
+OUT_OF_MODEL = ("budget reached", "model unavailable")
+
 
 @dataclass(frozen=True)
 class Limits:
@@ -139,6 +141,8 @@ def _label(inv: Investigation, nxt: NextStep, step: int) -> tuple[Investigation,
 def test_loop(
     inv: Investigation, ctx: RunContext, llm: LLMClient, limits: Limits = Limits()
 ) -> Investigation:
+    if inv.stop_reason in OUT_OF_MODEL:  # hypothesize already ran out: go straight on
+        return inv
     started = time.monotonic()
     system, summary = system_prompt(ctx, limits), summarize(inv, ctx)
     results: list[str] = []

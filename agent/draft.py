@@ -13,7 +13,7 @@ import re
 from pydantic import BaseModel
 
 from agent.context import RunContext
-from agent.llm import LLMClient
+from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import Answer, Investigation, Pair
 from agent.report import VERDICTS
 from agent.summary import DATA_RULE, data, summarize
@@ -150,7 +150,11 @@ def draft(
     system, user = system_prompt(), _prompt(inv, ctx)
     text = None
     for _attempt in range(2):
-        reply = llm.complete(Draft, system, user, step="draft")
+        try:
+            reply = llm.complete(Draft, system, user, step="draft")
+        except (BudgetExceeded, ModelUnavailable):
+            break  # code writes the sentence instead
+
         typed = typed_digits(reply.text)
         problem = None
         if typed and not typed_numbers_ok:

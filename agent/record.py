@@ -223,6 +223,17 @@ class Adjudication(BaseModel):
     reasons: list[str]
 
 
+class Review(BaseModel):
+    """What the person approving the report decided (DESIGN-WEEK2 6.7, decision D-037)."""
+
+    action: Literal["approve", "edit", "reject"]
+    cause_type: CauseType | None = None  # an edit's corrections
+    object: str | None = None
+    owners: list[str] = []
+    cause_id: str | None = None
+    reason: str | None = None
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -241,3 +252,4 @@ class Investigation(BaseModel):
     loop_steps: int = 0  # model turns the test loop used
     stop_reason: str | None = None  # why the test loop ended
     adjudication: Adjudication | None = None
+    review: Review | None = None

@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from agent.config import versions_in
 from agent.context import RunContext
 from agent.hypothesize import CAUSE_TYPES
-from agent.llm import LLMClient
+from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import CauseType, Classification, Hypothesis, Investigation, Routing
 from agent.route import _lookup, load_owners, route_stage
 from agent.stats import BASELINE_WEEKS
@@ -168,7 +168,13 @@ def classify_agent(
     if inv.adjudication and inv.adjudication.abstain:
         c = Classification(cause_type=None, object=None, rule="abstain", cause_id=None)
         return route_agent(inv.model_copy(update={"classification": c}), ctx)
-    p = llm.complete(ClassProposal, system_prompt(), _prompt(inv, ctx), step="classify")
+    try:
+        p = llm.complete(ClassProposal, system_prompt(), _prompt(inv, ctx), step="classify")
+    except (BudgetExceeded, ModelUnavailable) as err:
+        # no model: B1+'s own classification stands, and the record says why
+        b1 = inv.classification or Classification(cause_type=None, object=None, rule="none")
+        c = b1.model_copy(update={"rule": f"b1+:{type(err).__name__}"})
+        return route_agent(inv.model_copy(update={"classification": c}), ctx)
     if overrides:
         c = check_proposal(p, inv, ctx)
     else:

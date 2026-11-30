@@ -1,0 +1,192 @@
+"""The agent's graph on the toy north drop with a scripted model: the same B1+ stages,
+the approval pause, delivery to the (simulated) outbox and the correction files.
+Review Focus 3 (budget out mid-run) and 5 (bad edits) are pinned here."""
+
+import json
+
+import pytest
+import yaml
+
+from agent.agent_classify import ClassProposal
+from agent.draft import Draft
+from agent.graph import NODES, investigate
+from agent.hypothesize import HypothesisSet
+from agent.llm import BudgetExceeded, FakeClient
+from agent.record import Alert, Pair, ProposedHypothesis
+from agent.runner import run_b1
+from agent.test_loop import NextStep
+from agent.trace import Tracer
+from tests import toy
+
+ALERT = Alert(metric="sales", week_start=toy.WEEK25)
+NORTH = Pair(dimension="region", segment="north")
+ECHOES = [Pair(dimension="channel", segment="web"), Pair(dimension="channel", segment="app")]
+
+
+def proposed(pairs, claim):
+    return ProposedHypothesis(
+        id="",
+        cause_type="internal_business_change",
+        object=None,
+        pairs=pairs,
+        cause_id="unknown",
+        claim=claim,
+        test_plan=["segment_history"],
+    )
+
+
+def step(action, tool=None, args=None, hypothesis_id=None, label=None, cites=()):
+    return NextStep(
+        action=action,
+        tool=tool,
+        args_json=json.dumps(args or {}),
+        hypothesis_id=hypothesis_id,
+        label=label,
+        cites=list(cites),
+    )
+
+
+def script():
+    return FakeClient(
+        {
+            "hypothesize": [
+                HypothesisSet(
+                    hypotheses=[
+                        proposed([NORTH], "north lost sales"),
+                        proposed(ECHOES, "echo of north"),
+                    ]
+                )
+            ],
+            "test_loop": [
+                step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
+                step("label", hypothesis_id="h1", label="supported", cites=["ev-1"]),
+                step("label", hypothesis_id="h2", label="ruled_out"),
+                step("finish"),
+            ],
+            "classify": [
+                ClassProposal(
+                    cause_type="internal_business_change", object=None, cause_id="unknown"
+                )
+            ],
+            "draft": [
+                Draft(text="Sales moved {ev:baseline.change}; north moved {ev:ev-1.change}.")
+            ],
+        }
+    )
+
+
+@pytest.fixture
+def run(broken, tmp_path):
+    ctx = broken(toy.DROP_NORTH_70)
+    dirs = {"runs_dir": tmp_path / "runs", "corrections_dir": tmp_path / "from_review"}
+
+    def go(approve=None, mode="agent", llm=None, tracer=None):
+        inv = investigate(
+            ALERT,
+            ctx,
+            llm or script(),
+            mode=mode,
+            approve=approve,
+            tracer=tracer,
+            run_id="r1",
+            **dirs,
+        )
+        return inv, dirs
+
+    return ctx, go
+
+
+def test_graph_matches_b1plus_through_stage_six(run):
+    ctx, go = run
+    inv, _ = go()
+    b1 = run_b1(ALERT, ctx)
+    for part in ("baseline", "changes", "checks", "reconcile", "scan", "attribution"):
+        assert json.dumps(
+            getattr(inv, part), default=lambda m: m.model_dump(mode="json")
+        ) == json.dumps(getattr(b1, part), default=lambda m: m.model_dump(mode="json")), part
+
+
+def test_auto_approve_delivers_to_outbox(run):
+    _, go = run
+    inv, dirs = go()
+    assert inv.answer.cause_type == "internal_business_change" and inv.answer.confidence == "high"
+    message = (dirs["runs_dir"] / "toy" / "outbox" / "regional-sales" / "r1.md").read_text("utf-8")
+    assert inv.answer.text in message and "simulated" in message.lower()
+    assert (dirs["runs_dir"] / "toy" / "r1.json").is_file()
+    assert inv.review.action == "approve"
+
+
+EDIT = {
+    "action": "edit",
+    "cause_type": "pipeline_data_bug",
+    "object": "sales",
+    "owners": ["shop-data"],
+    "cause_id": "missing_load",
+    "reason": "the load failed",
+}
+
+
+def test_edit_writes_a_correction_case(run):
+    _, go = run
+    inv, dirs = go(approve=lambda payload: EDIT)
+    case = yaml.safe_load((dirs["corrections_dir"] / "r1.yaml").read_text("utf-8"))
+    assert case["status"] == "needs_label_confirmation"
+    assert case["original"]["cause_type"] == "internal_business_change"
+    assert (
+        case["correction"]["cause_type"] == "pipeline_data_bug"
+        and case["reason"] == "the load failed"
+    )
+    assert inv.answer.owners == ["shop-data"]  # the corrected answer is the one delivered
+    assert (dirs["runs_dir"] / "toy" / "outbox" / "shop-data" / "r1.md").is_file()
+
+
+def test_reject_writes_a_correction_case(run):
+    _, go = run
+    _, dirs = go(approve=lambda payload: {"action": "reject", "reason": "wrong week"})
+    case = yaml.safe_load((dirs["corrections_dir"] / "r1.yaml").read_text("utf-8"))
+    assert case["status"] == "needs_label_confirmation" and case["reason"] == "wrong week"
+    assert not (dirs["runs_dir"] / "toy" / "outbox").exists()
+
+
+def test_bad_edit_is_refused_and_asked_again(run):  # Review Focus 5
+    _, go = run
+    seen = []
+    replies = iter(
+        [{**EDIT, "owners": ["mars-team"]}, {**EDIT, "cause_id": "aliens"}, {"action": "approve"}]
+    )
+
+    def approve(payload):
+        seen.append(payload)
+        return next(replies)
+
+    inv, _ = go(approve=approve)
+    assert len(seen) == 3
+    assert (
+        seen[0]["error"] is None
+        and "mars-team" in seen[1]["error"]
+        and "aliens" in seen[2]["error"]
+    )
+    assert inv.review.action == "approve"
+
+
+def test_ablation_skips_adjudicator(run):
+    _, go = run
+    inv, _ = go(mode="ablation")
+    assert inv.adjudication is None and inv.answer.confidence is None
+    assert inv.answer.cause_type == "internal_business_change"
+
+
+def test_trace_has_one_line_per_node(run, tmp_path):
+    _, go = run
+    path = tmp_path / "trace.jsonl"
+    go(tracer=Tracer(path))
+    nodes = [json.loads(line)["node"] for line in path.read_text("utf-8").splitlines()]
+    assert nodes == NODES
+
+
+def test_budget_out_at_the_start_still_delivers(run):  # Review Focus 3
+    _, go = run
+    inv, _ = go(llm=FakeClient({"hypothesize": [BudgetExceeded("spent")]}))
+    assert inv.stop_reason == "budget reached" and inv.adjudication.abstain
+    assert inv.answer.cause_type is None and inv.answer.text.startswith("Sherlog:")
+    assert len(inv.answer.owners) == 2

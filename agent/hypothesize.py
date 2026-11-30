@@ -3,7 +3,7 @@
 from pydantic import BaseModel, field_validator
 
 from agent.context import RunContext
-from agent.llm import LLMClient
+from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import CauseType, Hypothesis, Investigation, ProposedHypothesis
 from agent.summary import DATA_RULE, cause_ids, summarize
 
@@ -42,7 +42,14 @@ def system_prompt() -> str:
 
 
 def hypothesize(inv: Investigation, ctx: RunContext, llm: LLMClient) -> Investigation:
-    reply = llm.complete(HypothesisSet, system_prompt(), summarize(inv, ctx), step="hypothesize")
+    try:
+        reply = llm.complete(
+            HypothesisSet, system_prompt(), summarize(inv, ctx), step="hypothesize"
+        )
+    except BudgetExceeded:
+        return inv.model_copy(update={"stop_reason": "budget reached"})
+    except ModelUnavailable:
+        return inv.model_copy(update={"stop_reason": "model unavailable"})
     hypotheses = [
         Hypothesis(**{**p.model_dump(include=set(ProposedHypothesis.model_fields)), "id": f"h{i}"})
         for i, p in enumerate(reply.hypotheses, start=1)

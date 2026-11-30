@@ -1,13 +1,16 @@
 """Command line for the pipeline itself.
 
     python -m agent.cli load --dataset NAME                        build the database
-    python -m agent.cli run  --dataset NAME --metric M --week D    investigate one alert
+    python -m agent.cli run  --dataset NAME --metric M --week D    investigate one alert (B1+)
+    python -m agent.cli investigate --dataset NAME --metric M --week D [--auto-approve]
+                                                                   the agent, with approval
 
 Exit code 0 means it worked. Exit code 2 means the request could not be carried
 out, and one line on stderr says why.
 """
 
 import argparse
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -17,10 +20,14 @@ from pydantic import ValidationError
 from agent import paths
 from agent.config import load_config
 from agent.context import open_context
+from agent.env import load_env
+from agent.graph import investigate
+from agent.llm import Budget, ModelUnavailable, OpenAIClient, load_prices
 from agent.load import LoadError, load_dataset
 from agent.record import Alert
 from agent.report import render_report, save_run
 from agent.runner import run_b1
+from agent.trace import Tracer
 
 
 def _fail(message: str) -> int:
@@ -43,31 +50,39 @@ def _load(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run(args: argparse.Namespace) -> int:
+def _request(args: argparse.Namespace):
+    """(config, alert, database, context folder), or the message saying what is wrong."""
     config = load_config(args.config or paths.dataset_dir(args.dataset))
     if args.metric not in config.metrics:
-        return _fail(f"unknown metric {args.metric}; choose one of: {', '.join(config.metrics)}")
+        return f"unknown metric {args.metric}; choose one of: {', '.join(config.metrics)}"
     try:
         week = date.fromisoformat(args.week)
     except ValueError:
-        return _fail(f"--week {args.week} is not a date; use YYYY-MM-DD, a Monday")
+        return f"--week {args.week} is not a date; use YYYY-MM-DD, a Monday"
     try:
         alert = Alert(metric=args.metric, week_start=week)
     except ValidationError as error:
-        return _fail(error.errors()[0]["msg"].removeprefix("Value error, "))
+        return error.errors()[0]["msg"].removeprefix("Value error, ")
     if not config.data_start <= week <= config.data_end:
-        return _fail(
+        return (
             f"week {week} is outside the data: weeks from {config.data_start} "
             f"to {config.data_end} can be investigated"
         )
     db_path = args.db or paths.base_db(args.dataset)
     if not db_path.is_file():
-        return _fail(f"no database at {db_path}; build it with: python -m agent.cli load")
+        return f"no database at {db_path}; build it with: python -m agent.cli load"
     context_dir = args.context or paths.data_dir() / args.dataset / "base" / "context"
     if not context_dir.is_dir():
-        return _fail(
-            f"no company context at {context_dir}; build it with: python -m evals.cli context"
-        )
+        return f"no company context at {context_dir}; build it with: python -m evals.cli context"
+    return config, alert, db_path, context_dir
+
+
+def _run(args: argparse.Namespace) -> int:
+    request = _request(args)
+    if isinstance(request, str):
+        return _fail(request)
+    config, alert, db_path, context_dir = request
+    week = alert.week_start
 
     with open_context(db_path, config, context_dir) as ctx:
         inv = run_b1(alert, ctx)
@@ -75,6 +90,62 @@ def _run(args: argparse.Namespace) -> int:
     save_run(inv, out)
     print(render_report(inv))
     print(f"saved {out}")
+    return 0
+
+
+DEFAULT_MODEL = "gpt-6-luna"
+
+
+def ask(payload: dict, read=input, write=print) -> dict:
+    """Show the draft and read approve, edit or reject from the terminal."""
+    if payload.get("error"):
+        write(f"refused: {payload['error']}")
+    write(payload["report"])
+    choice = read("approve, edit or reject? [a/e/r] ").strip().lower()
+    if choice.startswith("a"):
+        return {"action": "approve"}
+    if choice.startswith("r"):
+        return {"action": "reject", "reason": read("reason: ").strip()}
+    if choice.startswith("e"):
+        return {
+            "action": "edit",
+            "cause_type": read("cause type: ").strip(),
+            "object": read("object (blank for none): ").strip() or None,
+            "owners": [
+                o.strip() for o in read("owners, comma-separated: ").split(",") if o.strip()
+            ],
+            "cause_id": read("cause id: ").strip(),
+            "reason": read("reason: ").strip(),
+        }
+    return {"action": choice}  # refused by the graph, which asks again
+
+
+def _investigate(args: argparse.Namespace) -> int:
+    if not args.no_env:
+        load_env()
+    request = _request(args)
+    if isinstance(request, str):
+        return _fail(request)
+    config, alert, db_path, context_dir = request
+    run_id = f"{alert.metric}_{alert.week_start}_{args.mode}_r{args.run_index}"
+    runs = paths.data_dir() / "runs"
+    max_usd = args.max_usd or float(os.environ.get("MAX_USD_PER_RUN", "0.15"))
+    try:
+        llm = OpenAIClient(
+            args.model,
+            load_prices()[args.model],
+            paths.data_dir() / "llm_cache",
+            args.run_index,
+            Budget(max_usd),
+        )
+    except ModelUnavailable as error:
+        return _fail(str(error))
+    tracer = Tracer(runs / config.dataset / "traces" / f"{run_id}.jsonl")
+    approve = None if args.auto_approve else ask
+    with open_context(db_path, config, context_dir, paths.dashboards_dir(config.dataset)) as ctx:
+        inv = investigate(alert, ctx, llm, args.mode, approve, tracer, runs, None, run_id)
+    print(inv.answer.text)
+    print(f"review: {inv.review.action}; saved {runs / config.dataset / f'{run_id}.json'}")
     return 0
 
 
@@ -98,6 +169,21 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--context", type=Path, help="company context folder (default: the base one)")
     run.add_argument("--out", type=Path, help="where to save the run (default: the data folder)")
     run.set_defaults(handler=_run)
+
+    inv = commands.add_parser("investigate", help="investigate one alert with the agent")
+    inv.add_argument("--dataset", required=True)
+    inv.add_argument("--metric", required=True)
+    inv.add_argument("--week", required=True, help="the Monday of the alert week, YYYY-MM-DD")
+    inv.add_argument("--mode", choices=["agent", "ablation"], default="agent")
+    inv.add_argument("--auto-approve", action="store_true", help="approve without asking")
+    inv.add_argument("--run-index", type=int, default=0, help="which repeat (cache key)")
+    inv.add_argument("--model", default=DEFAULT_MODEL)
+    inv.add_argument("--max-usd", type=float, help="budget (default: MAX_USD_PER_RUN)")
+    inv.add_argument("--config", type=Path, help="dataset folder (default: semantic/<dataset>)")
+    inv.add_argument("--db", type=Path, help="database file (default: the base database)")
+    inv.add_argument("--context", type=Path, help="company context folder (default: the base one)")
+    inv.add_argument("--no-env", action="store_true", help="do not read .env")
+    inv.set_defaults(handler=_investigate)
 
     args = parser.parse_args(argv)
     return args.handler(args)

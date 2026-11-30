@@ -19,6 +19,7 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Revisit if:** never, for anything that reaches a report.
 
 ## D-003 LangGraph for orchestration
+- **Amended 2026-11-29 (week 2, D-037):** built as planned, with LangGraph's in-memory checkpointer only. The approval pause lives inside one process, and the SQLite checkpointer (a fifth dependency) is not used.
 - **Decision:** the investigation is a LangGraph state graph.
 - **Why:** explicit state, bounded loops, a pause for human approval, checkpoints for replay and resume.
 - **Alternatives:** a plain Python loop (about 300 lines; would work, but pause/resume and replay would be hand-built).
@@ -310,3 +311,13 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** numbers come from code, and a report goes out only when its evidence re-runs (CLAUDE.md). Confidence from facts, not from the model's say-so, makes "I don't know" a scored, honest answer. The overrides stop text in the change log from flipping the verdict (Review Focus 4).
 - **Alternatives:** ask the model for its confidence (it is poorly calibrated); let the model type numbers and check them afterwards (that is evals/validity.py's job for B0 and the ablation, as the contrast).
 - **Revisit if:** error analysis shows many correct answers abstaining (confidence too strict) or the coverage rule being met by throwaway hypotheses.
+
+## D-037 The graph, the approval pause and the correction file
+- **Decision:** `agent/graph.py` builds a LangGraph `StateGraph` over the record as JSON, with these nodes in a line: B1+'s nine stages (the same functions `run_b1` runs), then hypothesize, test_loop, adjudicate, classify_agent, draft, approve and deliver. Every node writes one trace line.
+  - `approve` pauses with `interrupt`. `investigate` shows the draft, takes approve, edit (cause type, object, owners, cause id, reason) or reject (reason), and resumes the same thread with `Command(resume=…)`. An edit naming an unknown cause type, owner or cause id is refused and asked again.
+  - `deliver` writes the message to `runs/<dataset>/outbox/<owner>/<run>.md` (a mock Slack channel, simulated) and saves the run. An edit or reject also writes `evals/cases/from_review/<run>.yaml` with `status: needs_label_confirmation`.
+  - The ablation mode skips the adjudicator, turns the classify overrides off and allows typed numbers.
+  - A model outage at any step ends cleanly: no hypotheses, B1+'s classification, a sentence code writes.
+- **Why:** the pause for a human is the gameplan's rule ("a human approves every report"). In-memory checkpoints are enough while the reviewer answers in the same process (the CLI and the eval runner).
+- **Alternatives:** the SQLite checkpointer (resume across processes, but a fifth dependency); a plain loop with a saved file (D-003's fallback; not needed, the wiring took well under a day).
+- **Revisit if:** approval has to happen later or elsewhere (a web page, Slack): then a persistent checkpointer.
