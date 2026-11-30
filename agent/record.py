@@ -205,10 +205,16 @@ class ProposedHypothesis(BaseModel):
     cause_type: CauseType
     object: str | None  # a table, dashboard or metric, where the cause type has one
     pairs: list[Pair]  # the segments the claim is about
+
     cause_id: str  # an id from semantic/causes.yaml, or "unknown"
     claim: str
     test_plan: list[str]  # the tools it means to use
     starts_on: date | None  # the day it claims the change began (the timing rule, D-047)
+
+    @field_validator("pairs")
+    @classmethod
+    def _at_most_three(cls, value):
+        return value[:3]  # the put-it-back test and the answer take 3 at most
 
 
 class Hypothesis(ProposedHypothesis):

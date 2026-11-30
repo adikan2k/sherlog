@@ -143,3 +143,10 @@ def test_decide_falls_back_when_put_it_back_cannot_run(toy_ctx):
     inv = b1(toy_ctx, week=toy.TOY_START + timedelta(weeks=5))  # too little history
     h = hyp("h1")
     assert decide(h, inv, toy_ctx).label == "unclear"
+
+
+def test_a_hypothesis_keeps_at_most_three_pairs():
+    from tests.agent_steps import proposed
+
+    pairs = [Pair(dimension="region", segment=s) for s in ("north", "south", "east", "west")]
+    assert len(proposed(pairs, "four").pairs) == 3

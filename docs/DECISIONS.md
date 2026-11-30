@@ -396,6 +396,7 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** pure code, one query, and the adjudicator can re-run it.
 - **Alternatives:** restoring each pair separately and adding them up (double-counts overlapping pairs).
 - **Revisit if:** a definition change inside the 4 baseline weeks makes the restore disagree with the total's own baseline.
+- **Amended 2026-11-30 (checkpoint smoke run, F-009):** "explains" now also needs **the rest of the total to be normal**: everything the claim does not cover, measured against its own 4-week median, must sit inside the total's band. A big segment of a broad move (credit card is about three-quarters of Olist's orders) restores the total by its size alone, but then the rest moved too, so it explains only part. A claim covering the whole total has no rest and never fully explains. Hypotheses name at most 3 segments, as the test and the answer do.
 
 ## D-047 The verify step and `decide` (week 3; amends D-035, builds D-041)
 - **Decision:** the test loop's actions are call a tool, **rule out** (one or several hypotheses, with a reason and at least one cited evidence id), or finish. The model can no longer label anything supported. A new graph node, `verify`, runs after the loop in both modes:

@@ -104,3 +104,29 @@ def test_restore_records_how_much_of_the_total_the_pairs_cover(dropped):
     whole, _ = restore(ctx, inv, [WEB, Pair(dimension="channel", segment="app")])
     assert north.share == pytest.approx(0.5, abs=0.02)  # north is half the toy shop
     assert whole.share == pytest.approx(1.0)  # both channels are the whole shop
+
+
+BROAD_30 = (
+    "DELETE FROM sales WHERE sale_id % 10 < 3 "
+    "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+)
+
+
+def test_a_big_part_of_a_broad_drop_explains_only_part(broken):
+    # north + south + web hold 95% of the shop: putting them back restores the total
+    # into its band, but the rest (east's app sales) fell by the same 30%: nothing specific
+    ctx = broken(BROAD_30)
+    r, _ = restore(ctx, b1(ctx), [NORTH, SOUTH, WEB])
+    assert r.verdict == "explains_part" and r.rest_change < -0.2
+
+
+def test_a_real_cause_leaves_the_rest_normal(dropped):
+    ctx, inv = dropped
+    r, _ = restore(ctx, inv, [NORTH])
+    assert r.verdict == "explains" and abs(r.rest_change) < 0.05
+
+
+def test_a_claim_covering_the_whole_total_never_fully_explains(dropped):
+    ctx, inv = dropped
+    r, _ = restore(ctx, inv, [WEB, Pair(dimension="channel", segment="app")])
+    assert r.rest_change is None and r.verdict != "explains"

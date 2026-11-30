@@ -91,3 +91,11 @@ once a fix is approved.
 - **Before / after:** before, 20 of 90 runs. After: to be measured in week 3.
 
 - **F-001 after (week 3, D-044):** the total's band now leaves calendar-event weeks and the week after out of its history. Clean-week false alarms, total band alone: revenue 2017 0% -> 3.1%, delivery days 2018 0% -> 6.2%; the other metrics are unchanged. Delivery days now registers the strike weeks (2018-05-28, 2018-06-04: "moved"). Segment bands keep their whole history (the owner's call; on them the calendar pushed B1+'s false alarms to 25%). Finding: a median band barely narrows when a minority of weeks is dropped, so this is a modest fix. The case-level effect is measured at the checkpoint.
+
+### F-009 A big segment "explained" a broad drop just by being big
+- **Date:** 2026-11-30 (week 3, the checkpoint's smoke run, before the eval)
+- **What broke:** in the strike week (orders −47%), the agent named credit card (about three-quarters of orders) among six segments. Putting credit card back restored the total into its band, so the calendar rule saw a segment that "explains" and answered "internal business change", routed to payments. The right answer is an external event. Also, the model named six segments, so the put-it-back test (3 at most) never matched its hypothesis.
+- **How it was found:** the one real smoke investigation before the checkpoint eval.
+- **Root cause:** "the total comes back" is necessary but not sufficient. A segment big enough restores any broad move.
+- **Fix:** "explains" also needs the rest of the total to be normal without the claimed segments (D-046 amended). No threshold is involved; it uses the total's own band. Hypotheses are capped at 3 segments. Three tests on the toy shop, including a broad 30% drop where 95% of the shop is put back.
+- **Before / after:** the smoke run answered "internal business change, payments"; after the fix, see BUILD_LOG.

@@ -30,6 +30,7 @@ class RestoreResult(BaseModel):
     verdict: Literal["explains", "explains_part", "does_not_explain", "cannot_run"]
     reason: str | None
     share: float | None = None  # the claimed rows' share of the total in the baseline weeks
+    rest_change: float | None = None  # how everything else moved; None when nothing else
 
 
 def _literal(text: str) -> str:
@@ -56,16 +57,26 @@ def restored_total(
     return num / den if den else None
 
 
-def _total_baseline(ctx, m, base_weeks, b) -> float | None:
-    """The total's numerator at its 4-week median (for a count or sum, the baseline itself)."""
-    if m.kind != "ratio":
-        return b.baseline
-    first, last = base_weeks[-1], base_weeks[0] + WEEK
-    rows = ctx.con.execute(
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE), {_aggregates(m)} "
-        f"FROM {m.source} WHERE {_where(m, first, last)} GROUP BY 1"
-    ).fetchall()
-    return median([num or 0.0 for _, num, _ in rows]) if rows else None
+def _rest_change(m, week, base_weeks, totals, rows) -> float | None:
+    """How the rest of the total (everything the claim does not cover) moved against its
+    own 4-week median; None when nothing is left or its baseline is 0."""
+
+    def rest(w):
+        t_num, t_den = totals.get(w, (0.0, 0.0))
+        s_num, s_den = rows.get(w, (0.0, 0.0))
+        num, den = t_num - s_num, (t_den or 0.0) - (s_den or 0.0)
+        if m.kind == "ratio":
+            return num / den if den > 0 else None
+        return num
+
+    now = rest(week)
+    before = [rest(w) for w in base_weeks]
+    if now is None or any(v is None for v in before):
+        return None
+    base = median(before)
+    if base == 0 or (m.kind != "ratio" and base <= 0):
+        return None
+    return change(now, base, m.change_as)
 
 
 def _cannot(inv: Investigation, reason: str) -> RestoreResult:
@@ -92,7 +103,10 @@ def restore(
         f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} AND ({pairs_filter(pairs)}) "
         f"GROUP BY 1 ORDER BY 1"
     )
-    total_sql = f"SELECT {_aggregates(m)} FROM {m.source} WHERE {_where(m, week, week + WEEK)}"
+    total_sql = (
+        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
+        f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} GROUP BY 1 ORDER BY 1"
+    )
     names = ", ".join(f"{p.dimension} = {p.segment}" for p in pairs)
     evidence = Evidence(
         label=f"put back {names} at their 4-week level",
@@ -116,21 +130,27 @@ def restore(
         median([rows.get(w, (0.0, 0.0))[0] for w in base_weeks]),
         median([rows.get(w, (0.0, 0.0))[1] or 0.0 for w in base_weeks]),
     )
-    total_num, total_den = ctx.con.execute(total_sql).fetchone()
-    restored = restored_total(m, wv(total_num or 0.0, total_den), matched, matched_base)
+    totals = {w: (num or 0.0, den) for w, num, den in ctx.con.execute(total_sql).fetchall()}
+    total_now = wv(*totals.get(week, (0.0, 0.0)))
+    restored = restored_total(m, total_now, matched, matched_base)
     if restored is None:
         return _cannot(inv, "the restored denominator is 0"), evidence
     if m.change_as == "relative" and b.baseline == 0:
         return _cannot(inv, "the total's baseline is 0"), evidence
 
     restored_change = change(restored, b.baseline, m.change_as)
-    if b.low <= restored_change <= b.high:
+    rest_change = _rest_change(m, week, base_weeks, totals, rows)
+    rest_normal = rest_change is not None and b.low <= rest_change <= b.high
+    if b.low <= restored_change <= b.high and rest_normal:
+        # the total comes back, and the rest of it was normal all along: these segments
+        # are the move. A big segment of a broad move restores the total too, but then
+        # the rest moved as well (D-046, amended after the strike smoke run).
         verdict = "explains"
     elif b.change is not None and abs(restored_change) <= PART * abs(b.change):
         verdict = "explains_part"
     else:
         verdict = "does_not_explain"
-    total_base = _total_baseline(ctx, m, base_weeks, b)
+    total_base = median([totals.get(w, (0.0, 0.0))[0] for w in base_weeks])
     share = matched_base.num / total_base if total_base else None
     return (
         RestoreResult(
@@ -142,6 +162,7 @@ def restore(
             verdict=verdict,
             reason=None,
             share=share,
+            rest_change=rest_change,
         ),
         evidence,
     )
