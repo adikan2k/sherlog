@@ -1040,3 +1040,33 @@ backtest --dataset olist --contribution`.
 
 **Line to be able to say in an interview**
 - "The quiet-change detector has a measured false-alarm rate of at most 10%, set on clean data before it saw a single test case, and where no setting met that, it's switched off and the report says so."
+
+---
+
+## Gate 25 — The put-it-back test (week 3, Task 3)
+
+**What it is for.** When a segment fell, was it *the* cause, or did it fall because
+something else did? Put it back and see whether the total comes back.
+
+**How it works** (`agent/restore.py`; tool `put_it_back`)
+1. One query sums the rows matching any claimed segment, for the alert week and the 4
+   weeks before. Overlapping segments, such as north and the web channel, count once.
+2. Restored total = the observed total − those rows now + those rows' usual level (the
+   median of the 4 weeks). For a rate, the top and bottom of the fraction are each
+   restored, so a change in the mix and a change in the rate are both put back.
+3. The verdict:
+
+| restored change | verdict |
+|---|---|
+| inside the total's normal band | explains |
+| at most half the observed change | explains part |
+| anything else | does not explain |
+| no band yet, no such rows before, or a 0 denominator | cannot run (with the reason) |
+
+**Worked example (toy shop, 70% of north's sales gone)**
+- Put north back: the total comes back inside its band, so it **explains**.
+- Put the web channel back: web held 60% of the lost rows, so the total gets only part
+  of the way back. It **explains part**. That is the echo: web fell because north did.
+
+**Line to be able to say in an interview**
+- "To tell a cause from a symptom, code puts the segment back and checks whether the metric recovers. It's one SQL query, the adjudicator re-runs it, and it gives a degree rather than a yes/no."

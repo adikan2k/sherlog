@@ -386,3 +386,13 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** a materiality threshold (rejected by the owner: it would grade against the generator's own 10%); widening the scan (more false alarms, F-004).
 - **Revisit if:** the test is off for most metrics (then it cannot help), or it flags echoes more than causes (the put-it-back test then has to sort them).
 - **Set 2026-11-30, before any case ran** (`evals/results/contribution_backtest_olist.md`): orders 5.0 (clean flags 0.0% in 2017, 6.2% in 2018); late rate 5.0 (9.7%, 6.2%); delivery days 4.5 (9.7%, 0.0%); **revenue off**, since even k = 8 flags 12.5% of 2017's clean weeks (the growth period). The toy shop's metrics are absent, so the test is off there unless a test sets it.
+
+## D-046 The put-it-back arithmetic (week 3, builds D-042)
+- **Decision:** one query sums the rows matching *any* claimed pair (an `OR` of their filters, so overlapping pairs count once) per week, for the alert week and the 4 baseline weeks. A second query gives the total's own numerator and denominator in the alert week. Then:
+  - count or sum: restored = observed − matched now + the matched rows' 4-week median;
+  - ratio: numerator and denominator are restored the same way and divided, so a moved weight (mix) and a moved rate (within) are both put back.
+
+  The restored change against the total's 4-week baseline decides. It **explains** when it falls inside the total's band, **explains part** when it is at most half the observed change, and **does not explain** otherwise. It **cannot run**, with the reason, when the total has no band (too little history), when no claimed row exists in the baseline weeks, or when the restored denominator is 0. The definition in force in the alert week is used for every week of the query.
+- **Why:** pure code, one query, and the adjudicator can re-run it.
+- **Alternatives:** restoring each pair separately and adding them up (double-counts overlapping pairs).
+- **Revisit if:** a definition change inside the 4 baseline weeks makes the restore disagree with the total's own baseline.

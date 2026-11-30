@@ -34,6 +34,7 @@ def test_the_tool_list():
         "dashboard_series",
         "definition_versions",
         "changelog",
+        "put_it_back",
         "run_sql",
     }
 

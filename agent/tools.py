@@ -33,7 +33,8 @@ from agent.metrics import (
     weekly_segments,
 )
 from agent.reconcile import dashboard_series, reconcile_stage
-from agent.record import Evidence, Investigation, ToolCall
+from agent.record import Evidence, Investigation, Pair, ToolCall
+from agent.restore import restore
 from agent.scan import SCAN_BAND_K
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX, median
 from agent.validate import CHECKS
@@ -96,6 +97,15 @@ class ChangelogArgs(_Args):
 
 class SqlArgs(_Args):
     select: str
+
+
+class PairArg(_Args):
+    dimension: str
+    segment: str
+
+
+class PairsArgs(_Args):
+    pairs: list[PairArg] = Field(min_length=1, max_length=3)
 
 
 class ToolError(ValueError):
@@ -302,6 +312,19 @@ def _changelog(inv, ctx, a: ChangelogArgs):
     return summary, Evidence(label="change log entries (simulated)", queries=[])
 
 
+def _put_it_back(inv, ctx, a: PairsArgs):
+    dimensions = _metric(inv, ctx).dimensions
+    for p in a.pairs:  # written into the SQL, so checked like every tool's dimension
+        if p.dimension not in dimensions:
+            raise ToolError(
+                f"unknown dimension {p.dimension}; the dimensions are: {', '.join(dimensions)}"
+            )
+    result, evidence = restore(
+        ctx, inv, [Pair(dimension=p.dimension, segment=p.segment) for p in a.pairs]
+    )
+    return result.model_dump(), evidence
+
+
 def _run_sql(inv, ctx, a: SqlArgs):
     from agent.guard import guard_sql
 
@@ -358,6 +381,13 @@ TOOLS: dict[str, Tool] = {
             "change-log entries near the alert week (simulated log)",
             ChangelogArgs,
             _changelog,
+        ),
+        Tool(
+            "put_it_back",
+            "put the named segments (1 to 3) back at their usual level and say whether the "
+            "total comes back: explains, explains_part, does_not_explain or cannot_run",
+            PairsArgs,
+            _put_it_back,
         ),
         Tool(
             "run_sql",
