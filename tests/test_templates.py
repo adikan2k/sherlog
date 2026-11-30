@@ -65,7 +65,8 @@ def count(db, where):
 
 
 def test_all_templates_are_registered():
-    assert set(TEMPLATES) == {
+    # Week 2 added ten more (tests/test_templates_week2.py); the Week-1 seven must remain
+    assert set(TEMPLATES) >= {
         "segment_drop",
         "two_dim_drop",
         "mix_shift",

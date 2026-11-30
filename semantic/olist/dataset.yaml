@@ -92,7 +92,8 @@ views:
       WHERE order_item_id = 1
     ),
     goods AS (
-      SELECT order_id, SUM(price) AS goods_value, SUM(price + freight_value) AS order_value
+      SELECT order_id, SUM(price) AS goods_value, SUM(price + freight_value) AS order_value,
+             COUNT(*) AS item_count
       FROM order_items
       GROUP BY order_id
     ),
@@ -122,7 +123,8 @@ views:
            WHEN g.goods_value < 100 THEN '50-100'
            WHEN g.goods_value < 200 THEN '100-200'
            ELSE '200+' END AS price_band,
-      g.order_value
+      g.order_value,
+      COALESCE(g.item_count, 0) AS item_count
     FROM orders o
     JOIN customers c USING (customer_id)
     LEFT JOIN first_item fi USING (order_id)

@@ -16,3 +16,33 @@ targets:
   # The toy has only 1-2 late sales per region a week, so its mix-shift test uses half of
   # south (2 late of 42 become 1 of 21) and a tight tolerance.
   mix_shift: [{metric: late_share, stratify_by: is_late, rate_tolerance_points: 1.0}]
+  partial_day: [{metric: sales, pipeline: load_sales}]
+  timezone_shift: [{metric: sales, pipeline: load_sales, column: sold_at, hours: 13}]
+  truncation: [{metric: takings, pipeline: load_sales, columns: [amount]}]
+  dropped_filter:
+    - metric: late_share
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ AVG(CASE WHEN late OR CAST(sold_at AS DATE) >= {switch} THEN 1.0 ELSE 0.0 END) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"
+  double_count_join:
+    - metric: sales
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ CAST(SUM(CASE WHEN CAST(sold_at AS DATE) >= {switch} THEN 2 ELSE 1 END) AS DOUBLE) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"
+  wrong_date_column:
+    - metric: sales
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ CAST(SUM(CASE WHEN CAST(sold_at AS DATE) >= {switch} THEN 3 ELSE 1 END) AS DOUBLE) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"
+  freight_excluded:
+    - metric: takings
+      version: {numerator: SUM(amount) * 0.5}
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ SUM(CASE WHEN CAST(sold_at AS DATE) >= {switch} THEN amount * 0.5 ELSE amount END) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"
+  counting_rule_changed:
+    - metric: sales
+      version: {numerator: COUNT(*) * 2}
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ CAST(SUM(CASE WHEN CAST(sold_at AS DATE) >= {switch} THEN 2 ELSE 1 END) AS DOUBLE) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"
+  currency_changed:
+    - metric: takings
+      version: {numerator: SUM(amount) * 0.19}
+      sql: "SELECT CAST(date_trunc('week', CAST(sold_at AS DATE)) AS DATE) AS week_start,
+ SUM(CASE WHEN CAST(sold_at AS DATE) >= {switch} THEN amount * 0.19 ELSE amount END) AS value FROM sales WHERE CAST(sold_at AS DATE) >= {start} AND CAST(sold_at AS DATE) < {end} GROUP BY 1 ORDER BY 1"

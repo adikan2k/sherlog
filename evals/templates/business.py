@@ -227,3 +227,72 @@ TWO_DIM_DROP = Template("two_dim_drop", "material", draw_two_dim, apply_two_dim,
 MIX_SHIFT = Template("mix_shift", "material", draw_mix, apply_mix, verify_mix)
 # No band check: its week is already under 10% off its baseline (see eligible_weeks).
 NOTHING_HAPPENED = Template("nothing_happened", None, draw_nothing, apply_nothing, verify_nothing)
+
+
+# --- two causes at once ---------------------------------------------------------------
+
+
+def draw_two_causes(env: DrawEnv) -> tuple[Alert, dict]:
+    names = [name for name, m in env.config.metrics.items() if m.kind != "ratio"]
+    metric = env.config.metrics[env.rng.choice(names)]
+    week = _week(env, metric.name)
+    drops = []
+    for dimension in env.rng.sample(metric.dimensions, 2):
+        segments, _ = segment_totals(
+            env.base_con, metric, dimension, week, week + timedelta(days=7)
+        )
+        total = sum(num for num, _ in segments.values())
+        big = sorted(
+            name
+            for name, (num, _) in segments.items()
+            if name != MISSING and total and num / total >= MIN_SEGMENT_SHARE
+        )
+        if not big:
+            raise DrawError(f"no segment of {dimension} holds 5% of {metric.name} in {week}")
+        drops.append(
+            {
+                "dimension": dimension,
+                "segment": env.rng.choice(big),
+                "fraction": round(env.rng.uniform(*FRACTION_RANGE), 2),
+            }
+        )
+    return Alert(metric=metric.name, week_start=week), {"drops": drops}
+
+
+def apply_two_causes(con, alert: Alert, params: dict, env: DrawEnv) -> Applied:
+    metric = env.config.metrics[alert.metric]
+    facts = env.eval_config.facts[metric.source]
+    planted = {d["dimension"] for d in params["drops"]}
+    correlated = []
+    for drop in params["drops"]:
+        keys = fact_keys(con, metric, facts, alert.week_start, {drop["dimension"]: drop["segment"]})
+        chosen = sorted(env.rng.sample(keys, round(drop["fraction"] * len(keys))))
+        for pair in remove_facts(con, metric, facts, chosen, planted=planted):
+            if pair not in correlated:
+                correlated.append(pair)
+    labels = Labels(
+        cause_type="internal_business_change",
+        owner=_owners(env, [d["dimension"] for d in params["drops"]]),
+        where=[WherePair(dimension=d["dimension"], segment=d["segment"]) for d in params["drops"]],
+        correlated=correlated,
+        why="unknown",
+    )
+    return Applied(labels=labels)
+
+
+def verify_two_causes(case_con, base_con, alert, params, env) -> bool:
+    metric = env.config.metrics[alert.metric]
+    week, end = alert.week_start, alert.week_start + timedelta(days=7)
+    for drop in params["drops"]:
+        before, _ = segment_totals(base_con, metric, drop["dimension"], week, end)
+        after, _ = segment_totals(case_con, metric, drop["dimension"], week, end)
+        was = before.get(drop["segment"], (0.0, None))[0]
+        now = after.get(drop["segment"], (0.0, None))[0]
+        if not was or (was - now) / was < drop["fraction"] / 2:
+            return False
+    return same_outside_week(case_con, base_con, metric, week)
+
+
+TWO_CAUSES = Template(
+    "two_causes", "material", draw_two_causes, apply_two_causes, verify_two_causes
+)

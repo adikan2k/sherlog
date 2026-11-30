@@ -126,6 +126,69 @@ targets:
     - {metric: revenue, pipeline: load_order_items, columns: [price, freight_value], factor: 100}
   mix_shift: [{metric: late_rate, stratify_by: is_late, rate_tolerance_points: 0.5}]
 
+  # Week 2 (DESIGN-WEEK2 8). Every change below goes live on {switch}, the alert week's
+  # Monday. {start} and {end} are the dashboard's own date window.
+  partial_day: [{metric: orders, pipeline: load_orders}]
+  timezone_shift: [{metric: orders, pipeline: load_orders, column: order_purchase_timestamp, hours: 3}]
+  truncation: [{metric: revenue, pipeline: load_order_items, columns: [price, freight_value]}]
+  dropped_filter:
+    # the dashboard stops excluding cancelled and unavailable orders
+    - metric: orders
+      sql: >-
+        SELECT CAST(date_trunc('week', CAST(o.order_purchase_timestamp AS DATE)) AS DATE) AS week_start, CAST(COUNT(*) AS DOUBLE) AS value
+        FROM orders o
+        WHERE (o.order_status NOT IN ('canceled', 'unavailable') OR CAST(o.order_purchase_timestamp AS DATE) >= {switch}) AND CAST(o.order_purchase_timestamp AS DATE) >= {start} AND CAST(o.order_purchase_timestamp AS DATE) < {end}
+        GROUP BY 1 ORDER BY 1
+  double_count_join:
+    # the dashboard joins item rows without grouping, so an order counts once per item
+    - metric: orders
+      sql: >-
+        SELECT CAST(date_trunc('week', CAST(o.order_purchase_timestamp AS DATE)) AS DATE) AS week_start, CAST(COUNT(*) AS DOUBLE) AS value
+        FROM orders o
+        LEFT JOIN order_items i ON i.order_id = o.order_id AND CAST(o.order_purchase_timestamp AS DATE) >= {switch}
+        WHERE o.order_status NOT IN ('canceled', 'unavailable') AND CAST(o.order_purchase_timestamp AS DATE) >= {start} AND CAST(o.order_purchase_timestamp AS DATE) < {end}
+        GROUP BY 1 ORDER BY 1
+  wrong_date_column:
+    # the dashboard starts dating orders by their delivery date
+    - metric: orders
+      sql: >-
+        SELECT CAST(date_trunc('week', dt) AS DATE) AS week_start, CAST(COUNT(*) AS DOUBLE) AS value
+        FROM (SELECT CASE WHEN CAST(o.order_purchase_timestamp AS DATE) >= {switch}
+                          THEN CAST(o.order_delivered_customer_date AS DATE) ELSE CAST(o.order_purchase_timestamp AS DATE) END AS dt
+              FROM orders o WHERE o.order_status NOT IN ('canceled', 'unavailable'))
+        WHERE dt >= {start} AND dt < {end}
+        GROUP BY 1 ORDER BY 1
+  freight_excluded:
+    - metric: revenue
+      version: {numerator: SUM(price)}
+      sql: >-
+        SELECT CAST(date_trunc('week', CAST(o.order_purchase_timestamp AS DATE)) AS DATE) AS week_start,
+               CAST(SUM(i.price + CASE WHEN CAST(o.order_purchase_timestamp AS DATE) >= {switch} THEN 0 ELSE i.freight_value END) AS DOUBLE) AS value
+        FROM order_items i JOIN orders o USING (order_id)
+        WHERE o.order_status NOT IN ('canceled', 'unavailable') AND CAST(o.order_purchase_timestamp AS DATE) >= {start} AND CAST(o.order_purchase_timestamp AS DATE) < {end}
+        GROUP BY 1 ORDER BY 1
+  counting_rule_changed:
+    # orders v2 counts item rows, not orders (order_facts.item_count)
+    - metric: orders
+      version: {numerator: SUM(item_count)}
+      sql: >-
+        SELECT week_start, CAST(SUM(CASE WHEN d >= {switch} THEN n ELSE 1 END) AS DOUBLE) AS value
+        FROM (SELECT CAST(date_trunc('week', CAST(o.order_purchase_timestamp AS DATE)) AS DATE) AS week_start, CAST(o.order_purchase_timestamp AS DATE) AS d, COUNT(i.order_id) AS n
+              FROM orders o LEFT JOIN order_items i USING (order_id)
+              WHERE o.order_status NOT IN ('canceled', 'unavailable') AND CAST(o.order_purchase_timestamp AS DATE) >= {start} AND CAST(o.order_purchase_timestamp AS DATE) < {end}
+              GROUP BY o.order_id, 1, 2)
+        GROUP BY 1 ORDER BY 1
+  currency_changed:
+    # revenue v2 is reported in US dollars at a fixed 0.19 per real
+    - metric: revenue
+      version: {numerator: SUM(price + freight_value) * 0.19}
+      sql: >-
+        SELECT CAST(date_trunc('week', CAST(o.order_purchase_timestamp AS DATE)) AS DATE) AS week_start,
+               CAST(SUM((i.price + i.freight_value) * CASE WHEN CAST(o.order_purchase_timestamp AS DATE) >= {switch} THEN 0.19 ELSE 1 END) AS DOUBLE) AS value
+        FROM order_items i JOIN orders o USING (order_id)
+        WHERE o.order_status NOT IN ('canceled', 'unavailable') AND CAST(o.order_purchase_timestamp AS DATE) >= {start} AND CAST(o.order_purchase_timestamp AS DATE) < {end}
+        GROUP BY 1 ORDER BY 1
+
 # The first 15 development cases (DESIGN 5.2, plan Task 14, decision D-025). A planted
 # business change must be material (the week's total moves at least 10%); whether the
 # noise band notices is B1's result to be scored, not a condition for the case.

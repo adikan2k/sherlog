@@ -676,3 +676,32 @@ which is right.
 
 **Line to be able to say in an interview**
 - "Every row, from a single prompt to the full agent, has to give the same structured answer, so the scoreboard compares like with like."
+
+---
+
+## Gate 14 — Ten more case templates (Task 7)
+
+**What it is for.** The new cause types (dashboard bugs, definition changes) and three
+data bugs the Week-1 checks couldn't see. Each case is now a full world: its data, its
+context and its config.
+
+| Template | What changes | Right answer |
+|---|---|---|
+| two causes | two segments in different dimensions lose business the same week | business change; both segments; both teams |
+| partial day | one day's rows from noon on never loaded | data bug; time-of-day check |
+| timezone shift | timestamps 3 hours late from one day on | data bug; time-of-day check |
+| truncation | prices and freight cut to whole reais from one day on | data bug; precision check |
+| dropped filter | the dashboard stops excluding cancelled orders | dashboard bug |
+| double-counting join | the dashboard counts an order once per item | dashboard bug |
+| wrong date column | the dashboard dates orders by delivery | dashboard bug |
+| freight excluded | revenue v2 = goods only | definition change |
+| counting rule | orders v2 counts items | definition change |
+| currency | revenue v2 in US dollars (×0.19) | definition change |
+
+**Two ideas to be able to explain**
+- **A dashboard bug changes no data.** Only the saved query changes, in the case's own copy. Reconcile is what catches it: the official number didn't move, the dashboard did.
+- **A definition change updates the dashboard too,** as a BI team would. So the dashboard agrees with the (new) definition, and what gives it away is the new version taking effect that week, which is a fact in the config.
+
+**Calls made (check these)**
+- The config changes go live on the alert week's Monday, like a weekly deploy. From Wednesday, two of them would only just reach the 10% bar.
+- "Dropped filter" can only move Olist's orders about 1%, because cancelled and unavailable orders are 1.2%. It will likely be dropped from this week's cases.
