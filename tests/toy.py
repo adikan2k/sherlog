@@ -67,3 +67,11 @@ DROP_NORTH_70 = (
     "DELETE FROM sales WHERE region = 'north' AND sale_id % 10 < 7 "
     "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
 )
+
+# A mix shift: 70% of south's and east's sales gone in week 25, late and on-time alike.
+# Each region's own late share barely moves, but north (20% late) now makes up more of
+# the total, so the overall late share rises.
+MIX_SHIFT_70 = (
+    "DELETE FROM sales WHERE region IN ('south', 'east') AND sale_id % 10 < 7 "
+    "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+)

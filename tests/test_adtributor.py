@@ -1,6 +1,13 @@
 import pytest
 
-from agent.adtributor import explained_shares, js_surprise, rank_additive
+from agent.adtributor import (
+    RatioCell,
+    explained_shares,
+    js_surprise,
+    rank_additive,
+    rank_ratio,
+    ratio_parts,
+)
 
 
 def test_js_surprise_zero_when_shares_equal():
@@ -63,3 +70,58 @@ def test_segment_gone_in_alert_week():  # Review Focus 3
 def test_a_rise_is_attributed_too():
     r = rank_additive({"region": {"north": (100, 200), "south": (100, 105)}})
     assert r[0].segment == "north" and r[0].explained_share == pytest.approx(100 / 105)
+
+
+# --- ratio metrics: mix against within -------------------------------------------------
+
+
+def test_parts_sum_to_the_change():
+    cells = {"north": RatioCell(20, 100, 30, 100), "south": RatioCell(5, 100, 5, 50)}
+    r0, r1 = 25 / 200, 35 / 150
+    parts = ratio_parts(cells)
+    assert sum(w + m for w, m in parts.values()) == pytest.approx(r1 - r0)
+
+
+def test_pure_within_shift():  # north's rate doubles, shares unchanged
+    items, mech = rank_ratio(
+        {"region": {"north": RatioCell(20, 100, 40, 100), "south": RatioCell(5, 100, 5, 100)}}
+    )
+    assert mech == "within" and items[0].segment == "north" and items[0].mechanism == "within"
+    assert items[0].explained_share == pytest.approx(1.0)
+
+
+def test_pure_mix_shift():  # every rate unchanged, the low-rate segment shrinks
+    items, mech = rank_ratio(
+        {"region": {"north": RatioCell(20, 100, 20, 100), "south": RatioCell(5, 100, 1, 20)}}
+    )
+    assert mech == "mix" and {i.mechanism for i in items} == {"mix"}
+    parts = ratio_parts({"north": RatioCell(20, 100, 20, 100), "south": RatioCell(5, 100, 1, 20)})
+    assert parts["north"] == (0.0, pytest.approx(0.025))
+    assert parts["south"] == (0.0, pytest.approx(0.025))
+
+
+def test_segment_absent_from_baseline():  # Review Focus 3: den0 == 0
+    cells = {"north": RatioCell(20, 100, 20, 100), "new": RatioCell(0, 0, 5, 20)}
+    parts = ratio_parts(cells)
+    assert sum(w + m for w, m in parts.values()) == pytest.approx(25 / 120 - 0.2)
+    items, _ = rank_ratio({"region": cells})
+    assert items[0].segment == "new"
+
+
+def test_segment_absent_from_alert_week():  # Review Focus 3: den1 == 0
+    cells = {"north": RatioCell(20, 100, 30, 100), "old": RatioCell(5, 50, 0, 0)}
+    parts = ratio_parts(cells)
+    assert sum(w + m for w, m in parts.values()) == pytest.approx(0.3 - 25 / 150)
+
+
+def test_no_ratio_change_returns_none():  # Review Focus 5
+    assert rank_ratio({"region": {"north": RatioCell(10, 100, 20, 200)}}) == ([], None)
+
+
+def test_mechanism_comes_from_the_top_dimension():
+    dims = {
+        "region": {"north": RatioCell(20, 100, 20, 100), "south": RatioCell(5, 100, 1, 20)},
+        "channel": {"web": RatioCell(15, 100, 12, 70), "app": RatioCell(10, 100, 9, 50)},
+    }
+    items, mech = rank_ratio(dims)
+    assert items[0].dimension == "region" and mech == "mix"

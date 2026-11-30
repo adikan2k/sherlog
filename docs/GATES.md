@@ -386,3 +386,46 @@ as F-001, "the band is calendar-blind".
 **Lines to be able to say in an interview**
 - "I measured false alarms on clean data before scoring a single case, and I didn't tune to make the numbers look good: the excess flags were real aftermath of events, so I logged them as a known failure."
 - "I recomputed every figure I'd quoted from outside analyses, once, with my own definitions. Two reproduced, the rest I corrected, and the March figure turned out to depend on which date column you use."
+
+---
+
+## Gate 5 (part 2) — Attribution for ratios: mix against within (Task 12)
+
+**What it is for.** A rate such as the late-delivery rate can rise for two
+different reasons, and they go to different teams:
+- **within:** a segment's own rate went up (north really got slower);
+- **mix:** more of the deliveries now come from a segment that was always slow, though no segment's own rate changed. This is the classic trap, and blaming a segment would be wrong.
+
+**File by file**
+- `agent/adtributor.py` gains three things:
+  - `RatioCell`: a segment's numerator and denominator, before and in the alert week;
+  - `ratio_parts`: the two parts per segment;
+  - `rank_ratio`: the same 10% / 67% walk as before, over these parts.
+- `agent/attribute.py` builds the cells, pooling the four baseline weeks, and records the mechanism.
+
+**The formula.** For a segment with share w of the denominator and its own rate r, before (0) and now (1), and the old overall rate R0:
+- within = w1 × (r1 − r0)
+- mix = (w1 − w0) × (r0 − R0)
+
+Over all segments the parts add up *exactly* to the change in the overall rate.
+A test checks that.
+
+**Worked example (the "pure mix" test).** North is 20% late, south 5%; neither changes.
+
+| | Before | Now |
+|---|---|---|
+| North | 20 late of 100 (share 50%) | 20 of 100 (share 83%) |
+| South | 5 late of 100 (share 50%) | 1 of 20 (share 17%) |
+| Overall | 12.5% | 17.5% |
+
+- Within is 0 for both, because neither rate moved.
+- North's mix part: (0.83 − 0.50) × (0.20 − 0.125) = **+0.025**.
+- South's mix part: (0.17 − 0.50) × (0.05 − 0.125) = **+0.025**.
+- Together that is +0.05, exactly the 5-point rise, and all of it is **mix**. Shrinking the fast region made the overall rate worse.
+
+**On real data.** The March 2018 delivery crisis comes out as **within**, which
+is right: lateness rose inside every segment, rather than deliveries shifting
+to slow regions.
+
+**Line to be able to say in an interview**
+- "Before blaming a segment for a rate change, the code checks whether the segment's own rate moved or only its weight. That's the mix-shift trap, and the split is exact, not a heuristic."

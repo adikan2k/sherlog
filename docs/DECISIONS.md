@@ -189,3 +189,13 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** this is a free, honest measure of the detector before any case is scored, and the only place its constants may be tuned (D-013). The backtest measures false alarms, not misses, so the real-event check is the measure of misses.
 - **Alternatives:** tuning the band on planted cases (that is tuning to the test); matching the quoted figures by adjusting filters (that proves nothing).
 - **Revisit if:** a real event is invisible in the raw figures themselves; then D-001 (the choice of dataset) is in question.
+
+## D-024 Ratio metrics: split the change into mix and within
+- **Decision:** for a rate such as the late-delivery rate, split each dimension's change into two parts per segment.
+  - *Within:* the segment's own rate moved, weighted by its share now: w1 × (r1 − r0).
+  - *Mix:* the segment's share of the denominator moved: (w1 − w0) × (r0 − R0).
+
+  The parts of all segments add up exactly to the overall change. A segment's explained share is its two parts over the total change. Its surprise adds the numerator's and the denominator's share shifts, as the Adtributor paper does for derived measures. The same walk and thresholds as D-019 pick the segments. The case's mechanism is "mix" when the mix parts outweigh the within parts in the top-ranked dimension.
+- **Why:** a mix shift is the classic trap. The overall rate moves although no segment's own rate did, and blaming a segment would be wrong. The split says which kind of move it is, in code, before anyone tells a story.
+- **Alternatives:** Adtributor's own formula for derived measures (it ranks segments but does not say mix or within); a full shift-share or Oaxaca decomposition (more terms to explain, same answer here).
+- **Revisit if:** mix-shift cases come back as "within" because the four baseline weeks are too noisy.

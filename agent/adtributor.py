@@ -12,6 +12,7 @@ that drove the change has a large surprise and a large explained share.
 """
 
 import math
+from typing import Literal, NamedTuple
 
 from agent.record import RankedItem
 
@@ -36,8 +37,25 @@ def explained_shares(segments: dict[str, tuple[float, float]]) -> dict[str, floa
     return {name: (a - f) / gap for name, (f, a) in segments.items()}
 
 
+def _walk(scored: list[tuple[str, float, float]]):
+    """The Adtributor walk over one dimension's (segment, surprise, explained share).
+
+    Most surprising first; keep a segment if it explains more than T_EEP of the
+    change; stop once the kept segments explain T_EP. Ties are broken by name so
+    the result never depends on dict order. Returns (qualifies, surprise, kept).
+    """
+    kept, explained = [], 0.0
+    for name, surprise, share in sorted(scored, key=lambda s: (-s[1], s[0])):
+        if share > T_EEP:
+            kept.append((name, surprise, share))
+            explained += share
+        if explained >= T_EP:
+            break
+    return explained >= T_EP, sum(s for _, s, _ in kept), kept
+
+
 def _rank_dimension(segments: dict[str, tuple[float, float]]):
-    """(qualifies, total surprise, kept items) for one dimension."""
+    """(qualifies, total surprise, kept items) for one dimension of a count or sum."""
     forecast_total = sum(f for f, _ in segments.values())
     actual_total = sum(a for _, a in segments.values())
     shares = explained_shares(segments)
@@ -46,16 +64,25 @@ def _rank_dimension(segments: dict[str, tuple[float, float]]):
         p = f / forecast_total if forecast_total else 0.0
         q = a / actual_total if actual_total else 0.0
         scored.append((name, js_surprise(p, q), shares[name]))
+    return _walk(scored)
 
-    kept, explained = [], 0.0
-    # Most surprising first; ties broken by name so the result never depends on dict order.
-    for name, surprise, share in sorted(scored, key=lambda s: (-s[1], s[0])):
-        if share > T_EEP:
-            kept.append((name, surprise, share))
-            explained += share
-        if explained >= T_EP:
-            break
-    return explained >= T_EP, sum(s for _, s, _ in kept), kept
+
+def _flatten(ranked_dims, mechanisms=None) -> list[RankedItem]:
+    """Order dimensions (qualified first, then by surprise) and list their kept segments."""
+    ranked_dims.sort(key=lambda d: d[:3])
+    items = []
+    for _, _, dimension, kept in ranked_dims:
+        for name, surprise, share in sorted(kept, key=lambda k: (-k[2], k[0])):
+            items.append(
+                RankedItem(
+                    dimension=dimension,
+                    segment=name,
+                    explained_share=share,
+                    surprise=surprise,
+                    mechanism=(mechanisms or {}).get((dimension, name)),
+                )
+            )
+    return items
 
 
 def rank_additive(dims: dict[str, dict[str, tuple[float, float]]]) -> list[RankedItem]:
@@ -71,14 +98,83 @@ def rank_additive(dims: dict[str, dict[str, tuple[float, float]]]) -> list[Ranke
             return []  # nothing changed, so there is nothing to explain
         qualifies, surprise, kept = _rank_dimension(segments)
         ranked_dims.append((not qualifies, -surprise, dimension, kept))
-    ranked_dims.sort(key=lambda d: d[:3])
+    return _flatten(ranked_dims)
 
-    items = []
-    for _, _, dimension, kept in ranked_dims:
-        for name, surprise, share in sorted(kept, key=lambda k: (-k[2], k[0])):
-            items.append(
-                RankedItem(
-                    dimension=dimension, segment=name, explained_share=share, surprise=surprise
-                )
-            )
-    return items
+
+# --- ratio metrics: mix against within (plan Task 12) ----------------------------------
+#
+# A rate R = sum(num) / sum(den) can move for two reasons:
+#   within  a segment's own rate changed            (north's late rate went up)
+#   mix     the segments' weights changed           (more deliveries now come from north)
+# For segment i, with weight w = den_i / sum(den) and rate r = num_i / den_i,
+# before (0) and in the alert week (1):
+#   within_i = w1_i * (r1_i - r0_i)
+#   mix_i    = (w1_i - w0_i) * (r0_i - R0)
+# and the two parts of all segments add up exactly to R1 - R0.
+
+
+class RatioCell(NamedTuple):
+    num0: float  # baseline weeks, pooled
+    den0: float
+    num1: float  # alert week
+    den1: float
+
+
+def ratio_parts(cells: dict[str, RatioCell]) -> dict[str, tuple[float, float]]:
+    """(within, mix) for each segment of one dimension. They sum to R1 - R0."""
+    n0 = sum(c.num0 for c in cells.values())
+    d0 = sum(c.den0 for c in cells.values())
+    d1 = sum(c.den1 for c in cells.values())
+    r_before = n0 / d0 if d0 else 0.0
+    parts = {}
+    for name, c in cells.items():
+        w0 = c.den0 / d0 if d0 else 0.0
+        w1 = c.den1 / d1 if d1 else 0.0
+        r0 = c.num0 / c.den0 if c.den0 else r_before  # a new segment starts at the old rate
+        r1 = c.num1 / c.den1 if c.den1 else r0  # a vanished segment keeps its old rate
+        parts[name] = (w1 * (r1 - r0), (w1 - w0) * (r0 - r_before))
+    return parts
+
+
+def _totals(cells: dict[str, RatioCell]) -> tuple[float, float]:
+    n0 = sum(c.num0 for c in cells.values())
+    d0 = sum(c.den0 for c in cells.values())
+    n1 = sum(c.num1 for c in cells.values())
+    d1 = sum(c.den1 for c in cells.values())
+    return (n0 / d0 if d0 else 0.0), (n1 / d1 if d1 else 0.0)
+
+
+def rank_ratio(
+    dims: dict[str, dict[str, RatioCell]],
+) -> tuple[list[RankedItem], Literal["within", "mix"] | None]:
+    """Ranked segments for a ratio metric, and whether its move is mostly mix or within.
+
+    Surprise adds the numerator's and the denominator's share shifts, as the
+    Adtributor paper does for derived measures. The mechanism is read from the
+    top-ranked dimension: mix if its mix parts outweigh its within parts.
+    """
+    ranked_dims, mechanisms, dim_mechanism = [], {}, {}
+    for dimension, cells in dims.items():
+        r0, r1 = _totals(cells)
+        if r1 == r0:
+            return [], None
+        parts = ratio_parts(cells)
+        n0 = sum(c.num0 for c in cells.values())
+        n1 = sum(c.num1 for c in cells.values())
+        d0 = sum(c.den0 for c in cells.values())
+        d1 = sum(c.den1 for c in cells.values())
+        scored = []
+        for name, c in cells.items():
+            within, mix = parts[name]
+            surprise = js_surprise(c.num0 / n0 if n0 else 0.0, c.num1 / n1 if n1 else 0.0)
+            surprise += js_surprise(c.den0 / d0 if d0 else 0.0, c.den1 / d1 if d1 else 0.0)
+            scored.append((name, surprise, (within + mix) / (r1 - r0)))
+            mechanisms[(dimension, name)] = "mix" if abs(mix) > abs(within) else "within"
+        total_within = sum(w for w, _ in parts.values())
+        total_mix = sum(m for _, m in parts.values())
+        dim_mechanism[dimension] = "mix" if abs(total_mix) > abs(total_within) else "within"
+        qualifies, surprise, kept = _walk(scored)
+        ranked_dims.append((not qualifies, -surprise, dimension, kept))
+    items = _flatten(ranked_dims, mechanisms)
+    top = min(ranked_dims, key=lambda d: d[:3])[2]
+    return items, dim_mechanism[top]

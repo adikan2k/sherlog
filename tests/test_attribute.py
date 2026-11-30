@@ -39,3 +39,26 @@ def test_stage_evidence_names_the_function_and_reruns(broken):
         assert len(e.queries) == 2  # baseline weeks, alert week
         for q in e.queries:
             ctx.con.execute(q).fetchall()
+
+
+def test_stage_calls_mix_on_the_toy(broken):
+    inv = run_through_attribute(broken(toy.MIX_SHIFT_70), metric="late_share")
+    assert inv.baseline.status == "moved"
+    assert inv.attribution.mechanism == "mix"
+    assert inv.attribution.ranked[0].dimension == "region"
+    assert inv.attribution.note is None
+    assert inv.attribution.evidence[0].function == "agent.adtributor.rank_ratio"
+
+
+def test_ratio_stage_finds_a_within_shift(broken):
+    # every on-time north sale in week 25 becomes late: north's own rate jumps
+    sql = (
+        "UPDATE sales SET late = true WHERE region = 'north' "
+        "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+    )
+    inv = run_through_attribute(broken(sql), metric="late_share")
+    assert inv.attribution.mechanism == "within"
+    assert (inv.attribution.ranked[0].dimension, inv.attribution.ranked[0].segment) == (
+        "region",
+        "north",
+    )
