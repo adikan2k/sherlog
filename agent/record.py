@@ -260,3 +260,4 @@ class Investigation(BaseModel):
     stop_reason: str | None = None  # why the test loop ended
     adjudication: Adjudication | None = None
     review: Review | None = None
+    escalated: bool = False  # the cascade row handed this case to the full agent (D-049)

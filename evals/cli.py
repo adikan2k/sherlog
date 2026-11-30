@@ -228,7 +228,7 @@ def _score_command(args: argparse.Namespace) -> int:
     return 0
 
 
-ROWS = ["b0", "b1plus", "agent", "ablation"]
+ROWS = ["b0", "b1plus", "agent", "ablation", "cascade"]
 
 
 def _eval_command(args: argparse.Namespace) -> int:

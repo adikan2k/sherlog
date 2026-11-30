@@ -427,3 +427,14 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** DESIGN-WEEK3 8.1 and 8.2. Without precedence, a data bug whose segment echo also explains would abstain. Without the internal/external rule, nothing could answer the six real-event cases.
 - **Alternatives:** let the model choose internal or external (it cannot check a calendar it doesn't have, and a planted change in an event week would fool it); calendar alone decides (the 2 planted calendar-week cases test exactly that mistake).
 - **Revisit if:** an event week holds both a broad move and a planted segment change.
+
+## D-049 The cascade row, as built (week 3; amends D-043)
+- **Decision:** `evals/cascade.py`, an eval row:
+  1. B1+'s stages run first. If one of its rules 1–3 fires (a failed check, a dashboard mismatch, a new definition), that is the answer, with no model call.
+  2. Otherwise one B0 call (the same summary table and reply schema) **nominates up to 3 segments**. Its cause type is ignored: it said "business change" on 84 of 90 week-2 runs.
+  3. Code checks the nominees. If something happened (D-047) and putting them back explains the move, fully or half way (D-046), the answer is a business change on those segments, or an external event by D-048's rule. The text is code-written (the draft's fallback sentence), so no typed number reaches the report. Otherwise the case **escalates** to the full agent.
+
+  `Investigation.escalated` records which path was taken, and the report gives the escalation rate.
+- **Lives in evals/, not agent/:** it needs B0's summary and reply, and agent code may not import from evals (Task 10 ruling, week 2).
+- **Approval:** a cascade answer that does not escalate skips the graph's approval pause. That is fine for an eval row (every eval run is auto-approved), but it must not ship to people as is; a production cascade would end in the same approve/deliver nodes.
+- **Revisit if:** the escalation rate makes it cost more than the agent alone (D-043).

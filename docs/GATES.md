@@ -1122,3 +1122,24 @@ external-event answer names no segments: the move was broad.
 single region explains the drop, so B1+ answers "external event" under the rule
 `calendar_event`. With 70% of north's sales gone instead, putting north back explains
 it, so the answer stays "internal".
+
+---
+
+## Gate 28 — The cascade: check first, then escalate (week 3, Task 6)
+
+**What it is for.** In week 2, the one-call B0 found the right segment more often than
+anything else on business changes, but it called *everything* a business change. The
+cascade keeps what B0 is good at and lets code judge the rest.
+
+**The steps** (`evals/cascade.py`)
+1. B1+'s stages run first. A failed data check, a dashboard mismatch or a new definition answers on its own, with no model call.
+2. One B0 call nominates up to 3 segments. Its cause type is thrown away.
+3. Code puts those segments back. If something happened and they explain it, that is the answer, with text written by code. Otherwise the case goes to the full agent, and the run is marked `escalated`.
+
+**What the report shows:** the cascade's scores like any row, plus its escalation rate.
+A cascade that escalates most cases is just a more expensive agent, and the report would
+show it.
+
+**One limit, written down:** a cascade answer that doesn't escalate skips the approval
+pause. That is fine for an eval row, where every run is auto-approved. A real deployment
+would end in the same approve-and-deliver steps as the agent.

@@ -24,12 +24,13 @@ from agent.record import Investigation
 from agent.runner import run_b1
 from agent.trace import Tracer
 from evals.b0 import run_b0
+from evals.cascade import run_cascade
 from evals.recipes import Case
 from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
-MODEL_ROWS = ("b0", "agent", "ablation")
+MODEL_ROWS = ("b0", "agent", "ablation", "cascade")
 COMPARE = [("agent", "b1plus"), ("agent", "b0"), ("agent", "ablation")]
 COMPARED = [("cause type", "cause_type_ok"), ("where top 1", "where_top1"), ("owner", "owner_ok")]
 SCORED = [
@@ -59,6 +60,7 @@ class RunScore(CaseScore):
     validity: float | None
     cached_calls: int = 0  # model replies served from the cache: cost kept, latency not real
     error: str | None = None  # an unforeseen failure; the run is scored as an abstention
+    escalated: bool = False  # cascade only: handed to the full agent
 
 
 @dataclass
@@ -97,6 +99,16 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path) -> Investigatio
         run_id = f"{case.id}_{row}_r{run_index}"
         trace = runs_dir / case.dataset / "traces" / f"{run_id}.jsonl"
         trace.unlink(missing_ok=True)
+        if row == "cascade":
+            return run_cascade(
+                case.alert,
+                ctx,
+                llm,
+                tracer=Tracer(trace),
+                runs_dir=runs_dir,
+                corrections_dir=runs_dir / "from_review",
+                run_id=run_id,
+            )
         return investigate(
             case.alert,
             ctx,
@@ -165,6 +177,7 @@ def evaluate(
             validity=_validity(row, inv),
             cached_calls=sum(u.cached for u in llm.usage) if llm is not None else 0,
             error=error,
+            escalated=inv.escalated,
         )
         scores.append(score)
         with open(log, "a", encoding="utf-8") as f:
@@ -219,7 +232,15 @@ def eval_report(result: EvalResult) -> str:
     rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
     by_row = {r: [s for s in result.scores if s.row == r] for r in rows}
     header = ["row", "cases", "runs", *(name for name, _ in SCORED)]
-    header += ["$ / investigation", "latency median s", "latency p95 s", "steps", "SQL", "errors"]
+    header += [
+        "$ / investigation",
+        "latency median s",
+        "latency p95 s",
+        "steps",
+        "SQL",
+        "errors",
+        "escalated",
+    ]
     lines = ["| " + " | ".join(header) + " |", "|---" * len(header) + "|"]
     for r in rows:
         ss = by_row[r]
@@ -234,6 +255,7 @@ def eval_report(result: EvalResult) -> str:
             f"{statistics.mean(s.steps for s in ss):.1f}",
             f"{statistics.mean(s.sql_count for s in ss):.1f}",
             str(sum(s.error is not None for s in ss)),
+            f"{sum(s.escalated for s in ss) / len(ss):.0%}" if r == "cascade" else "-",
         ]
         lines.append("| " + " | ".join(cells) + " |")
 
