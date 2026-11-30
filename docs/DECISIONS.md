@@ -299,3 +299,14 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** the model plans and labels; code decides what the evidence can bear (CLAUDE.md: numbers come from code). Refusals as messages, not crashes, keep a confused model inside the fence (Review Focus 1, 3).
 - **Alternatives:** trust the model's labels (the cloud-RCA study's agents misread results 71% of the time); a free-form chat loop (no limits to enforce, nothing to replay).
 - **Revisit if:** error analysis shows good labels downgraded by the rules, or the timing rule is needed (hypotheses carry no claimed date yet, so it is not applied).
+
+## D-036 The adjudicator, confidence, abstention, the classify overrides and placeholders
+- **Decision:**
+  - **Re-run.** Every evidence a supported hypothesis cites is produced again: the same tool with the same arguments (its summary and its raw rows are both compared), or, for evidence with no tool, its queries. Ints must match exactly, floats to a relative 1e-9. One mismatch and no hypothesis stays supported.
+  - **Coverage.** Each of the top three flagged segments must be named by some hypothesis, whatever its label. Naming a segment to rule it out counts. Each unnamed one lowers confidence one level.
+  - **Confidence**, computed: low, unless exactly one hypothesis survives with validity 1.0 (medium). It is high when that one is also strong: its segment is at least 4 spreads outside its band, it explains half the change, or it is a data-bug, dashboard or definition claim (those have hard checks behind them). Low means abstain: no cause type, and two candidate owners, each with what to check.
+  - **Classify.** The model proposes a cause type, object and cause id. Code falls back to B1+'s classification when the facts forbid the proposal: a data bug needs a failed check; any failed check keeps B1+'s data bug; a dashboard bug needs a mismatch; a definition change needs a new version; "no real change" is barred while a segment is flagged.
+  - **Draft.** The model writes placeholders (`{ev:ev-1.change}`, `{ev:baseline.change}`). Code fills them in. A digit outside a placeholder is refused once with the reason; a second refusal gets a sentence code writes.
+- **Why:** numbers come from code, and a report goes out only when its evidence re-runs (CLAUDE.md). Confidence from facts, not from the model's say-so, makes "I don't know" a scored, honest answer. The overrides stop text in the change log from flipping the verdict (Review Focus 4).
+- **Alternatives:** ask the model for its confidence (it is poorly calibrated); let the model type numbers and check them afterwards (that is evals/validity.py's job for B0 and the ablation, as the contrast).
+- **Revisit if:** error analysis shows many correct answers abstaining (confidence too strict) or the coverage rule being met by throwaway hypotheses.

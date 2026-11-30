@@ -34,6 +34,8 @@ def system_prompt() -> str:
         'dimension/segment pairs; a cause id from the list below ("unknown" when no '
         "document explains a business change); a one-line claim; and the tools you "
         "would use to test it.\n"
+        "Name every FLAGGED segment in some hypothesis, even one you expect to rule out "
+        "(a segment can move only because another one did).\n"
         f"Cause ids:\n{ids}\n"
         "Never write a number you did not read in the summary. " + DATA_RULE
     )

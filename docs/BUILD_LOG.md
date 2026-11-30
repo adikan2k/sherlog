@@ -76,3 +76,5 @@ decided, what surprised me.
 - Planning finished: gameplan, prior-art review, first ten decisions, site design (direction D), name (Sherlog).
 
 - Task 11: hypotheses, the test loop and the verdict rules (D-035). The model proposes up to five causes, then asks for tools step by step; every refusal is a message it reads, and code re-checks each "supported" label. 15 tests with a scripted model, no API calls. One test was wrong, not the code: on the toy north drop, `channel = app` really carries 40% of the change.
+
+- Task 12: the adjudicator, classify overrides and the draft (D-036). The adjudicator re-runs every cited tool and compares numbers; confidence is computed; low confidence abstains with two candidate owners. Found while testing: the scan flags echo segments (channel web and app move because north did), so the coverage rule needs the model to name every flagged segment, even to rule it out. 12 tests, all on a scripted model.

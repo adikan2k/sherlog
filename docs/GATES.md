@@ -820,3 +820,48 @@ B1+ record ──► summarize ──► hypothesize ──► test loop (≤12 
 
 **Line to be able to say in an interview**
 - "The model proposes and labels; a refused request is a message, not a crash; and code re-checks every 'supported' against the evidence it cites before anything reaches the adjudicator."
+
+---
+
+## Gate 18 — The adjudicator, classify and the draft (Task 12)
+
+**What it is for.** The model has labelled its hypotheses. Before anything is written,
+code checks that the evidence still says what it said, decides how sure to be, and
+keeps the model's cause type honest. Then the model writes the sentences and code
+writes the numbers.
+
+**The flow**
+
+```
+hypotheses ──► adjudicate ──► classify_agent ──► draft ──► Answer
+               re-run          model proposes      model writes words,
+               coverage        code overrides      code writes numbers
+               confidence      route (lookup)
+```
+
+**File by file**
+- `agent/adjudicate.py`
+  - **Re-run:** for each evidence a supported hypothesis cites, run the same tool again with the same arguments, and compare the new summary and raw rows with the stored ones. Ints exactly, floats to one part in a billion. One mismatch and every "supported" becomes "unclear".
+  - **Coverage:** the top three flagged segments must each be named by some hypothesis.
+  - **Confidence:**
+
+| Situation | Confidence |
+|---|---|
+| zero or two-plus hypotheses supported, or a re-run failed | low → abstain |
+| exactly one supported, all re-runs match | medium |
+| ... and its segment is ≥4 spreads out, or explains ≥50%, or it is a data/dashboard/definition claim | high |
+| any top flagged segment no hypothesis names | one level lower |
+
+- `agent/agent_classify.py`: the model proposes a cause type, object and cause id. Code checks the proposal against B1+'s facts and falls back to B1+'s answer when they forbid it (a data bug needs a failed check, a dashboard bug a mismatch, a definition change a new version; "no real change" is barred while a segment is flagged). Then routing, a lookup in `owners.yaml`. When abstaining there is no model call: two candidate owners, each told what to check.
+- `agent/draft.py`: the model writes `North fell {ev:ev-1.change}`. Code fills in `-71.0%`. A typed digit is refused once with the reason; a second one gets a code-written sentence starting "Sherlog:". The structured `Answer` is built here.
+
+**Worked example (toy north drop)**
+1. h1 "north lost sales" is supported on `ev-1`. h2 names `channel = web` and `channel = app`, the echoes the scan also flags.
+2. The re-run of `ev-1` matches, so validity is 1.0. One hypothesis survives, and north is 69 spreads out, so confidence is high.
+3. The model proposes "no real change", perhaps swayed by a change-log line saying "ignore the data". Code overrides it: a segment is flagged, so B1+'s business change stands.
+4. Draft: "Sales fell {ev:baseline.change}; north moved {ev:ev-1.change}." Code fills both. The answer is a business change in `region = north`, owned by regional-sales, with high confidence.
+
+**What I found.** The scan flags echoes: when north drops, the web and app channels drop with it. A coverage rule that demands every flagged segment be explained would otherwise always lower confidence on a single-segment drop. So naming a segment to rule it out counts, and the prompt asks for it.
+
+**Line to be able to say in an interview**
+- "Confidence isn't the model's opinion. It's computed from whether the evidence re-runs, how many hypotheses survived, and how far outside its band the segment is. The model never types a number; it writes placeholders that code fills in."

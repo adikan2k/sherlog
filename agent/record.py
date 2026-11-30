@@ -150,6 +150,7 @@ class Classification(BaseModel):
     cause_type: CauseType | None
     object: str | None  # the table, for a data bug
     rule: str  # which rule decided it
+    cause_id: str | None = None  # the agent's cause id from semantic/causes.yaml
 
 
 class Routing(BaseModel):
@@ -211,6 +212,17 @@ class Hypothesis(ProposedHypothesis):
     rule_note: str | None = None  # why code overrode the model's label, if it did
 
 
+class Adjudication(BaseModel):
+    """Code's verdict on the agent's evidence (DESIGN-WEEK2 6.5, decision D-036)."""
+
+    rerun: dict[str, bool]  # evidence id -> did the re-run match what was stored
+    validity: float  # share of cited evidence that re-ran to the same numbers
+    uncovered: list[Pair]  # top flagged segments no hypothesis names
+    confidence: Literal["high", "medium", "low"]
+    abstain: bool
+    reasons: list[str]
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -228,3 +240,4 @@ class Investigation(BaseModel):
     hypotheses: list[Hypothesis] = []
     loop_steps: int = 0  # model turns the test loop used
     stop_reason: str | None = None  # why the test loop ended
+    adjudication: Adjudication | None = None
