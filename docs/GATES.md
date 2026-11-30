@@ -121,3 +121,41 @@ backtest and real-event check decide.
 - "The baseline is a median of four weeks, so one odd week can't distort it."
 - "Normal swing is learned from the metric's own history; the band is centre plus or minus three robust spreads."
 - "Below 12 weeks of history it says so instead of guessing."
+
+---
+
+## Gate 3 — The simulated context and the changes stage (Task 5)
+
+**What it is for.** A real on-call analyst first asks "what changed recently?"
+and "who owns this?". Olist has no change log, pipeline log or owner list, so
+this module makes them up, reproducibly, and labels every line `simulated`.
+
+**File by file**
+- `context/olist/owners.yaml` (hand-written) lists ten invented teams, and who owns each metric, table, pipeline and dimension. The three data-engineering teams each own one pipeline, so routing a data bug to the right team is a real test, not a coin with one side.
+- `context/olist/changelog.jsonl` holds 80 harmless entries: a library bump, an index, a reworded definition, a chart colour. They are generated from seed 20261130 by `evals/simulate.py` and committed.
+- `evals/simulate.py` has three functions:
+  - `background_changelog` makes those 80 entries;
+  - `pipeline_log` makes one row per pipeline per day, counting the rows each day really has in the database being investigated;
+  - `build_context` writes the three files a run reads into one folder, adding a planted case's own change-log entries and log edits.
+- `agent/changes.py` is the stage. It keeps entries dated from 14 days before the alert week to its Sunday, and only those that touch the metric, a table it depends on, or a pipeline that loads such a table. Newest first.
+- `evals/cli.py` has two commands: `changelog` (regenerate the committed file) and `context` (build the context for the untouched data).
+
+**Worked example (from the tests).** Alert: toy `sales`, week of Mon 2024-06-24.
+
+| Entry | Date | Object | Kept? | Why |
+|---|---|---|---|---|
+| first-day | 06-10 | table:sales | yes | exactly 14 days before the Monday |
+| last-day | 06-30 | table:sales | yes | the Sunday that ends the week |
+| too-early | 06-09 | table:sales | no | 15 days before |
+| too-late | 07-01 | table:sales | no | the next week |
+| p | 06-25 | pipeline:load_sales | yes | that pipeline loads `sales` |
+| y | 06-26 | metric:takings | no | a different metric |
+
+**Two ideas to be able to explain**
+- **Why 80 unrelated entries.** If the change log only held planted changes, "an entry near the date" would give the answer away. With background noise, a hit is only a lead. The data checks (next module) decide whether the number is wrong.
+- **Why the pipeline log is rebuilt per case.** If a case removes 60% of São Paulo's orders, a real pipeline log would show fewer rows loaded those days. Building the log from the case's own database keeps the two consistent, so nothing gives the case away.
+
+**Calls made (check these)**
+- Ten teams rather than "six or so": one per business area, plus metric owners and three data-engineering teams.
+- Background dashboard entries name dashboards (`orders_weekly`) that won't exist until week 2.
+- Olist has no orders on Jan 2–4, 2017, so those days' pipeline runs show 0 rows. That is the real data.
