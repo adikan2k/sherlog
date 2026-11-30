@@ -112,6 +112,7 @@ def test_escalating_row_counts_both_models(broken, tmp_path):
     )
     s = result.scores[0]
     assert s.row == "escalating" and s.escalated and s.cause_type_ok
+    assert s.validity == 1.0  # scored like the agent: its cited evidence re-ran and matched
     assert small.usage and big.usage
     assert s.usd == len(small.usage) + len(big.usage)  # both runs are paid for, $1 a reply
     report = eval_report(result)

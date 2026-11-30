@@ -1239,3 +1239,51 @@ matched.
 - The earlier claim "only code changed" (the checkpoint re-run) is corrected in F-013:
   most replies were reused, some were not. Its result stands; 27 gained against 0 lost
   is not noise.
+
+## Gate 31 — Hand it to the bigger model when the small one runs out of steps (week 3, D-053)
+
+**What it is for.** Three runs each of gpt-6-luna and gpt-6.2-sol on the 30 dev cases
+showed neither model was better: luna got more cause types right, sol found the segment
+more often, and sol cost 15 times as much. Sol's edge came from doing more work: three
+times the SQL, and it almost never ran out of steps (1 run in 90, against luna's 19). So
+the agent now starts on luna and, only when luna runs out of steps, does the case again on
+sol. A person still sees and approves one draft only: the one that is delivered.
+
+**File by file.**
+- `agent/graph.py`: `investigate` takes `escalate_llm`. It runs the graph to the approval
+  pause. If the run stopped at the step limit and there is a second client, it drops that
+  run there (nothing was shown, nothing delivered, nothing saved: delivery and saving come
+  after the pause) and runs the graph again from the start on the second client, with
+  `escalated: true` set on the starting record so the saved run says so. The second run is
+  the last one: it never escalates again, even if it also runs out of steps.
+- `evals/runner.py`: a new row, `escalating`. Its run gets the small client from
+  `make_llm` and the big one from `make_escalation`, both under the same per-run budget;
+  the run's cost and cached-call count add up both clients. The report shows its
+  escalation rate and compares it with the agent and with B1+. Asking for the row without
+  a second model is an error.
+- `evals/cli.py`: `--escalate-model`, which must go with the `escalating` row (one without
+  the other is refused before anything runs).
+- `agent/cli.py`: `--escalate-model` for a single investigation, off by default. An
+  unknown model name is refused cleanly; one budget covers both models.
+
+**Worked example** (dev-027, run 0: a quiet week, nothing planted). Luna spends all 12
+steps without finishing and without a single SQL query, and its run reaches the approval
+pause with stop reason "step limit" and the answer "internal business change", routed to
+regional-ops: a false alarm. That draft is thrown away unseen. Sol starts the case again
+from the start (its replies come from the cache of its own eval run), writes one SQL query,
+finishes, and answers "no real change", routed to nobody: right. Its draft is the one put
+to the person, and the record is saved once, with `escalated: true`.
+
+**Result** (`evals/results/week3_escalation.md`, two passes, the same scores both times):
+cause type 65, where 53, owner 57, why 54 of 90, against the plain agent's 65, 51, 54, 53;
+$0.023 an investigation against $0.005; 18 of 90 runs escalated (20%). The scores match
+the replay's prediction exactly. None of the differences is significant on 30 cases.
+
+**Calls made**
+- Check at the approval pause, not right after the test loop: simpler (no new graph edge),
+  and it costs only luna's classify and draft calls, about a tenth of a cent.
+- Redo from the start rather than continue where luna stopped: that is the investigation
+  the replay measured, and it reuses sol's cached replies. Continuing would be cheaper but
+  untested.
+- The trigger (step limit) was fixed before looking at which runs it picked, but it was
+  judged on dev runs; the held-out cases decide whether it holds.

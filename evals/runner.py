@@ -81,7 +81,7 @@ class EvalResult:
 
 def _validity(row: str, inv: Investigation) -> float | None:
     text = inv.answer.text if inv.answer and inv.answer.text else ""
-    if row == "agent":  # None when nothing was cited: an abstention proves nothing (I8)
+    if row in ("agent", "escalating"):  # None when nothing was cited: an abstention proves nothing
         a = inv.adjudication
         return a.validity if a is not None and a.rerun else None
     if row == "b0" and "ev-b0" in inv.evidence:
