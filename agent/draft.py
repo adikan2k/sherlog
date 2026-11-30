@@ -131,7 +131,7 @@ def fallback(inv: Investigation, ctx: RunContext) -> str:
 
 def _pairs(inv: Investigation) -> list[Pair]:
     cause = inv.classification.cause_type if inv.classification else None
-    if cause not in BUSINESS:
+    if cause != "internal_business_change":  # an external event is broad: no segment (D-048)
         return []
     ranked = [h for h in inv.hypotheses if h.label == "supported" and h.cause_type in BUSINESS]
     full = [h for h in ranked if restore_verdict(h, inv) == "explains"]

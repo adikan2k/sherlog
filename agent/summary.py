@@ -46,11 +46,18 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     m = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
     built = ", ".join(m.depends_on)
+    events = [e for e in ctx.events if e.start <= week + timedelta(days=6) and e.end >= week]
     head = (
         f"Alert: {m.name} ({m.kind} over {m.source}, built from {built}) for the week of "
         f"{week}. Dimensions: {', '.join(m.dimensions)}."
     )
     lines = [head]
+    if events:  # real calendar config, not untrusted text (D-048)
+        lines.append(
+            "Calendar events in this week: "
+            + "; ".join(f"{e.name} ({e.start} to {e.end})" for e in events)
+            + "."
+        )
 
     b = inv.baseline
     if b is not None:

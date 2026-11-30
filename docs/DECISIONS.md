@@ -417,3 +417,13 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** F-006: the model would not commit, and the cloud-RCA study says prompts alone don't fix that; code now decides. F-008: the tests no longer depend on the model having steps left.
 - **Alternatives:** a prompt that defines "supported" (rejected, D-041); let the model label and code only veto (the week-2 design that abstained 47% of the time).
 - **Revisit if:** the checkpoint shows code supporting echoes the model would have dismissed, or the verify limits cutting off needed tests.
+
+## D-048 Precedence, internal or external, and B1+'s calendar and contribution rules (week 3)
+- **Decision:**
+  - **Precedence:** when code supports hypotheses of different cause types, the highest-ranked type wins: data bug, then dashboard bug, then definition change, then business change or external event, then no real change (B1+'s own rule order). The adjudicator counts causes, by type and object, among the winners only. Two supported winners of the same rank but different objects (two tables) still lower confidence.
+  - **Internal or external** (one rule, shared by B1+, the agent and the cascade): a business change becomes an external event only when the alert week contains a calendar-event day *and* no single claimed segment, put back alone, explains the move. A segment that explains it keeps the answer internal, even inside an event week. An external-event answer names no segments: the move was broad.
+  - **B1+:** its business rule (`outside_band`) also fires on a contribution flag (D-045), and its business answer passes through the internal-or-external rule, using its top flagged segments (rule `calendar_event` when it turns external). This is the calendar rule D-021 deferred to week 3.
+  - **The summary** lists any calendar event overlapping the alert week. The calendar is real config, so it sits outside `<data>`.
+- **Why:** DESIGN-WEEK3 8.1 and 8.2. Without precedence, a data bug whose segment echo also explains would abstain. Without the internal/external rule, nothing could answer the six real-event cases.
+- **Alternatives:** let the model choose internal or external (it cannot check a calendar it doesn't have, and a planted change in an event week would fool it); calendar alone decides (the 2 planted calendar-week cases test exactly that mistake).
+- **Revisit if:** an event week holds both a broad move and a planted segment change.

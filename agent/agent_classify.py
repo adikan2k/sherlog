@@ -13,6 +13,7 @@ from datetime import timedelta
 
 from pydantic import BaseModel
 
+from agent.causes_rules import external_or_internal, winning_causes
 from agent.config import versions_in
 from agent.context import RunContext
 from agent.hypothesize import CAUSE_TYPES
@@ -183,6 +184,16 @@ def classify_agent(
         return route_agent(inv.model_copy(update={"classification": c}), ctx)
     if overrides:
         c = check_proposal(p, inv, ctx)
+        if c.cause_type in BUSINESS:  # internal or external is decided by code (D-048)
+            pairs = [
+                p
+                for h in winning_causes([h for h in inv.hypotheses if h.label == "supported"])
+                if h.cause_type in BUSINESS
+                for p in h.pairs
+            ]
+            kind = external_or_internal(inv, ctx, pairs)
+            if kind != c.cause_type:
+                c = c.model_copy(update={"cause_type": kind, "rule": f"{c.rule}+override:calendar"})
     else:
         valid_id = p.cause_id if p.cause_id in cause_ids() else "unknown"
         c = Classification(

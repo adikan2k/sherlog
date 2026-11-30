@@ -17,6 +17,7 @@ import math
 
 from pydantic_core import to_jsonable_python
 
+from agent.causes_rules import winning_causes
 from agent.context import RunContext
 from agent.record import Adjudication, Hypothesis, Investigation, Pair
 from agent.tools import TOOLS, capture
@@ -112,11 +113,12 @@ def adjudicate(inv: Investigation, ctx: RunContext) -> Investigation:
     supported = [h for h in hypotheses if h.label == "supported"]
     # one cause may need several segments (two planted drops, or echoes): count causes,
     # by type and object, not hypotheses (final review I10)
-    causes = {(h.cause_type, h.object) for h in supported}
+    # precedence first (D-048): a data bug beats the segment that only echoes it
+    causes = {(h.cause_type, h.object) for h in winning_causes(supported)}
     level = 0
     ids = ", ".join(h.id for h in supported)
     if len(causes) == 1 and validity == 1.0:
-        level = 2 if any(_strong(h, inv) for h in supported) else 1
+        level = 2 if any(_strong(h, inv) for h in winning_causes(supported)) else 1
         reasons.append(f"one cause survived ({ids})")
     else:
         reasons.append(f"{len(causes)} causes survived; exactly one is needed")

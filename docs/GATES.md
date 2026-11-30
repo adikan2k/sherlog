@@ -1101,3 +1101,24 @@ shop. North covers half the total, both channels all of it, so the answer names 
 
 **Line to be able to say in an interview**
 - "The model never declares a hypothesis true. It proposes and can rule things out with evidence; code runs the tests and decides, and when two explanations both work, it picks the simplest."
+
+---
+
+## Gate 27 — Precedence and internal versus external (week 3, Task 5)
+
+**What it is for.** Code can now support several hypotheses at once. Something has to
+decide between them. And for the real-event cases, something has to say "this was the
+strike", not "something internal changed".
+
+**`agent/causes_rules.py`**
+- **Precedence** (B1+'s own order): data bug, then dashboard bug, then definition change, then business change. When a data check failed and a segment also "explains" the drop, the data bug wins: the segment only fell because the data did. The adjudicator counts causes among the winners only, so this no longer forces "I don't know".
+- **Internal or external:** a move is an **external event** only when its week holds a calendar event *and* no single segment, put back alone, explains it. A segment drop planted inside a holiday week stays an internal change. That is the trap the two new calendar cases test.
+
+**Who uses it:** B1+ (its business rule now also fires on a contribution flag, and it can
+answer "external event"), the agent (as a code override), and soon the cascade. An
+external-event answer names no segments: the move was broad.
+
+**Example (toy shop, a 30% drop in every region, in a week with a town fair):** no
+single region explains the drop, so B1+ answers "external event" under the rule
+`calendar_event`. With 70% of north's sales gone instead, putting north back explains
+it, so the answer stays "internal".
