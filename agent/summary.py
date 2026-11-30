@@ -32,14 +32,21 @@ def cause_ids() -> dict[str, str]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))["causes"]
 
 
+def _clean(x: float) -> float:
+    """The float at 12 significant digits: summation noise in the last digits is gone, so
+    a value on a rounding edge rounds the same way on every run (F-014)."""
+    return float(f"{x:.12g}")
+
+
 def _num(x, change_as="relative") -> str:
     if x is None:
         return "n/a"
+    x = _clean(x)
     return f"{x:+.1%}" if change_as == "relative" else f"{x:+.4f}"
 
 
 def _plain(x) -> str:
-    return "n/a" if x is None else f"{x:.4g}"
+    return "n/a" if x is None else f"{_clean(x):.4g}"
 
 
 def summarize(inv: Investigation, ctx: RunContext) -> str:
@@ -117,7 +124,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     if a is not None and a.ranked:
         lines.append(f"Attribution (mechanism: {a.mechanism or 'n/a'}):")
         lines += [
-            f"- {i.dimension} = {i.segment}: explains {i.explained_share:.0%} of the change"
+            f"- {i.dimension} = {i.segment}: explains {_clean(i.explained_share):.0%} of the change"
             for i in a.ranked[:TOP_RANKED]
         ]
 
@@ -150,9 +157,10 @@ SIG_DIGITS = 6
 
 def rounded(x):
     """Floats to 6 significant digits, through dicts and lists: DuckDB's parallel sums
-    differ in the last digits from run to run, and a prompt must not (D-052)."""
+    differ in the last digits from run to run, and a prompt must not (D-052). Rounding
+    to 12 digits first puts 2143.9249999999997 and 2143.925 on the same side (F-014)."""
     if isinstance(x, float):
-        return float(f"{x:.{SIG_DIGITS}g}")
+        return float(f"{_clean(x):.{SIG_DIGITS}g}")
     if isinstance(x, dict):
         return {k: rounded(v) for k, v in x.items()}
     if isinstance(x, list | tuple):
