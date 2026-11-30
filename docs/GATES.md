@@ -301,3 +301,47 @@ to a clean week and checks the answer is still "business change".
 **Calls made (check these)**
 - On broad real events surprise is near zero everywhere, so the 80% rule may name two owners often. The scorer only credits the first name.
 - B1 has no rules yet for external events, definition changes or dashboard bugs; the scoreboard says so.
+
+---
+
+## Gate 7 — The runner, the report and the `run` command (Task 9)
+
+**What it is for.** Putting the six stages together into one investigation you
+can start from the command line, and printing a one-page report whose every
+number can be traced.
+
+**File by file**
+- `agent/runner.py` holds `STAGES`, the six stage functions in order, and `run_b1`, which starts an empty record and passes it through each one. That is the whole of B1, in about ten lines. In week 2 the same functions become the agent's graph nodes, so B1 and the agent share every deterministic step and differ only in the model.
+- `agent/report.py`: `render_report` formats the finished record into five numbered sections under a verdict line. It only formats values the record already holds and computes nothing. `save_run` writes the same record as JSON.
+- `agent/cli.py` (`run`) checks the request before doing anything, and refuses with one clear line:
+  - an unknown metric (it lists the valid ones);
+  - a date that isn't YYYY-MM-DD;
+  - a day that isn't a Monday (it names the right Monday);
+  - a week outside the data (it gives the range);
+  - a missing database or context (it gives the command that builds it).
+
+  Then it runs B1, prints the report and saves the run.
+
+**Worked example: the real strike week**
+
+```powershell
+uv run python -m agent.cli run --dataset olist --metric orders --week 2018-05-21
+```
+
+| Section | What B1 said | Right? |
+|---|---|---|
+| Verdict | internal business change: the number is right and something changed | yes |
+| 1. Did it move? | 946 against 1,796, −47.3%; normal range −25.7% to +34.6%; 5.2 spreads out | yes |
+| 2. Data healthy? | all 10 checks pass | yes |
+| 3. Where? | price band 100–200, then 0–50, then 200+ | **no**: the strike hit everything |
+| 4. What changed? | nothing in the change log near the date | — |
+| 5. Who acts? | pricing | **no** |
+
+B1 is honest about *whether* the number moved and whether the data is broken.
+It cannot tell a broad external event from a one-segment change, because the
+ranking always names something. That gap is the agent's job in weeks 2–3, and
+the scoreboard will show it.
+
+**Lines to be able to say in an interview**
+- "The report computes nothing. Every figure is a field in the saved run, next to its SQL."
+- "B1 is ten lines of plain Python over the same stage functions the agent uses, so any difference in the scores is the model's doing."

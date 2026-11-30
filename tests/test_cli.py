@@ -32,3 +32,58 @@ def test_load_command_reports_a_missing_file(tmp_path, capsys):  # Review Focus 
     err = capsys.readouterr().err
     assert "sales.csv" in err
     assert "Traceback" not in err
+
+
+def run_args(tmp_path, toy_db, toy_ctx, metric="sales", week="2024-06-24"):
+    return [
+        "run",
+        "--dataset",
+        "toy",
+        "--config",
+        str(toy.TOY_DIR),
+        "--db",
+        str(toy_db),
+        "--context",
+        str(toy_ctx.context_dir),
+        "--metric",
+        metric,
+        "--week",
+        week,
+        "--out",
+        str(tmp_path / "run.json"),
+    ]
+
+
+def test_run_command_prints_and_saves(tmp_path, toy_db, toy_ctx, capsys):
+    assert main(run_args(tmp_path, toy_db, toy_ctx)) == 0
+    assert "VERDICT" in capsys.readouterr().out
+    assert (tmp_path / "run.json").is_file()
+
+
+def test_cli_rejects_unknown_metric(tmp_path, toy_db, toy_ctx, capsys):  # Review Focus 2
+    assert main(run_args(tmp_path, toy_db, toy_ctx, metric="nope")) == 2
+    err = capsys.readouterr().err
+    assert "nope" in err and "sales" in err and "Traceback" not in err  # lists the valid metrics
+
+
+def test_cli_rejects_week_outside_data(tmp_path, toy_db, toy_ctx, capsys):  # Review Focus 2
+    assert main(run_args(tmp_path, toy_db, toy_ctx, week="2030-01-07")) == 2
+    err = capsys.readouterr().err
+    assert "2024-01-01" in err and "2024-07-22" in err  # the data range
+
+
+def test_cli_rejects_non_monday(tmp_path, toy_db, toy_ctx, capsys):  # Review Focus 1
+    assert main(run_args(tmp_path, toy_db, toy_ctx, week="2024-06-26")) == 2
+    assert "2024-06-24" in capsys.readouterr().err  # names the Monday
+
+
+def test_cli_rejects_a_bad_date(tmp_path, toy_db, toy_ctx, capsys):
+    assert main(run_args(tmp_path, toy_db, toy_ctx, week="June 24")) == 2
+    assert "YYYY-MM-DD" in capsys.readouterr().err
+
+
+def test_cli_reports_a_missing_database(tmp_path, toy_db, toy_ctx, capsys):
+    args = run_args(tmp_path, toy_db, toy_ctx)
+    args[args.index("--db") + 1] = str(tmp_path / "nowhere.duckdb")
+    assert main(args) == 2
+    assert "load" in capsys.readouterr().err  # tells the user how to build it

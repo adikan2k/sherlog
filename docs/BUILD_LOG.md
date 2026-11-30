@@ -4,6 +4,8 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- Tasks 8–9 done: rule-based classify and owner lookup; the runner, printed report and `run` command. 140 tests pass.
+- First real end-to-end B1 run, orders for the strike week (2018-05-21): "internal business change", −47.3% against a band of −25.7% to +34.6%, all ten data checks pass, which is right. But "where" is the 100–200 price band and the owner is pricing, which is wrong. A broad real event has no concentrated segment, and B1 has no way to say so. This is the clearest picture yet of what the agent must improve on.
 - Tasks 5–7 done: simulated context and the changes stage, the four data checks, Adtributor-style attribution for counts and sums. 105 tests pass.
 - The four data checks pass on six real weeks (strike, Black Friday, Christmas, March 2018, February 2017, a June week), so real events are not mistaken for broken data.
 - **Finding: on real broad events the ranking has nothing to say.** In the strike week and Black Friday every segment moves together; the largest surprise is about 0.001, and the top-ranked items are price bands, which is noise. Adtributor assumes one concentrated cause. A planted single-segment drop has a surprise of 0.1 or more. Week 2 idea, not built: report "no single segment stands out" when the largest surprise is tiny.

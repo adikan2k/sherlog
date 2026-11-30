@@ -161,3 +161,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Known limits, shown on the scoreboard:** B1 cannot tell an internal business change from an external event (no event calendar until week 3). It has no rules for definition changes or dashboard bugs (week 2).
 - **Alternatives:** a learned classifier (no training data, and nothing to explain).
 - **Revisit if:** week 2 adds the reconcile step and the definition-change cases.
+
+## D-021 One record feeds both the printed report and the saved run
+- **Decision:** `agent/runner.py` passes the investigation record through the six stages in a fixed order (baseline, changes, validate, attribute, classify, route). `agent/report.py` turns the finished record into a one-page text report and saves the same record as JSON. The report only formats values already in the record; it computes nothing.
+- **Why:** every number a reader sees is then a field in the saved file, next to the SQL that produced it, which is what the week-2 adjudicator and the replay website need. The runner is plain Python, so B1 needs no framework (D-014).
+- **Alternatives:** stages printing as they go (numbers on screen with no record behind them); a templating library for the report (a dependency for one page of text).
+- **Revisit if:** the report needs anything the record does not hold; then the record grows, not the report.
