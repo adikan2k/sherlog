@@ -69,7 +69,7 @@ once a fix is approved.
 - **What broke:** in 33 of 90 agent runs no hypothesis survived, so the agent abstained. The code rules barely acted: 2 downgrades, both failed re-runs. The model itself labelled 38 hypotheses "unclear" and 16 "ruled out". In 17 of those 33 runs the scan had flagged a segment. Example: dev-002, where `price_band = 50-100` was 4.4 spreads outside its band. The model wrote "no supporting change-log explanation; whether an undocumented change…" and labelled it unclear.
 - **How it was found:** error analysis of the saved runs (evals-skills: look before fixing).
 - **Root cause:** the test-loop prompt never says what "supported" means. The model reads it as "the reason is known", not "the evidence shows the claimed move". The spec's right answer for an undocumented business change is supported with cause id "unknown" (DESIGN 5.1).
-- **Fix:** none this week (owner's call, 2026-11-30: week 3). Proposed: define each label in the test-loop and hypothesize prompts (supported = the cited evidence shows the claimed segment or check behaving as claimed, whether or not a document explains why).
+- **Fix:** none this week (owner's call, 2026-11-30: week 3). Decided (D-041): code labels "supported" from the cited evidence, and the model only proposes, tests and rules out. A prompt-only fix was considered and rejected; the cloud-RCA study found prompts alone do not fix agent reasoning.
 - **Before / after:** before (first eval, pre-review code), agent cause type 0.22 [0.10, 0.37], abstained 0.46. After: to be measured in week 3.
 
 ### F-007 The agent says "no real change" with confidence on real causes
