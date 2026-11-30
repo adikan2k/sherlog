@@ -4,6 +4,7 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29 (week 2)
+- Task 6 done: every row now returns one structured answer, B1+ classifies by six rules, and the scorer reads only the answer. 274 tests pass. A finding on the way: when the scan flags both the planted segment and one that merely overlaps it, the steadier overlapping one sits more spreads out, so ranking by distance sent the toy drop to the wrong team. Flagged segments now rank by how much of the total they explain. A preview on the 15 Week-1 cases: B1+ gets 8 cause types right (B1: 7). The scan's wider band, needed to keep false alarms down, still misses most planted drops.
 - Task 5 done: the segment scan. **Its own clean-data backtest came first, and it was too noisy:** at ±3 spreads it flagged 19–21% of clean weeks for orders, revenue and delivery days, and 53% for the late rate. The one allowed adjustment, from a grid run on clean weeks only: ±4 spreads, floors unchanged. That brings the three to 6–9%. The late rate stays at 34%, logged as F-004 rather than tuned separately. 262 tests pass.
 - Week 2 started on branch `week-2-agent`. Tasks 1–4 done: metric versions, case worlds carrying their own config, simulated dashboard queries with reconcile, and two new data checks. 254 tests pass.
 - Every real Olist dashboard query returns exactly the official numbers over the whole data range, checked by a test.

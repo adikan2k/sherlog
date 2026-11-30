@@ -12,12 +12,9 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel
 
-from agent.record import Alert, CauseType
+from agent.record import Alert, CauseType, Pair
 
-
-class WherePair(BaseModel):
-    dimension: str
-    segment: str
+WherePair = Pair  # one segment of one dimension; the same type the answers use
 
 
 class Labels(BaseModel):
@@ -30,6 +27,7 @@ class Labels(BaseModel):
     correlated: list[WherePair] = []
     where_table: str | None = None  # for a data bug: the broken table
     where_check: str | None = None  # for a data bug: the check that should fail
+    where_object: str | None = None  # for a dashboard bug or definition change: its name
     mechanism: Literal["within", "mix"] | None = None  # ratio metrics only
     why: str  # a cause id from evals/causes.yaml, or "unknown"
 

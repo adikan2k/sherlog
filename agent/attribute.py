@@ -33,7 +33,7 @@ def _cells(ctx, metric, dimension, week):
 
 
 def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
-    if inv.baseline is None or inv.baseline.status != "moved":
+    if inv.baseline is None or inv.baseline.change is None:
         return inv.model_copy(update={"attribution": None})
     metric = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start

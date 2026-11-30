@@ -22,8 +22,12 @@ SCAN_BAND_K = 4.0  # set once from the clean-data backtest (D-031): 3.0 flagged 
 
 
 def _sort_key(f: SegmentFinding):
+    """Flagged first; then by impact (how much of the total's move the segment explains),
+    then by distance. Impact comes first because a segment that only overlaps the real
+    cause can sit further outside its own band without explaining as much (Week 2 ruling).
+    """
     distance = float("inf") if f.distance is None else f.distance  # zero spread, moved
-    return (not f.flagged, -distance, f.dimension, f.segment)
+    return (not f.flagged, -(f.impact or 0.0), -distance, f.dimension, f.segment)
 
 
 def judge_segments(

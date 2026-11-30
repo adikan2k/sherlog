@@ -25,8 +25,9 @@ def test_stage_works_on_a_sum_metric(broken):
     )
 
 
-def test_stage_skips_when_nothing_moved(toy_ctx):
-    assert run_through_attribute(toy_ctx, "sales").attribution is None
+def test_stage_runs_even_when_nothing_moved(toy_ctx):
+    # Week 2 (D-032): attribution always runs; B1+'s answer decides whether to name a segment
+    assert run_through_attribute(toy_ctx, "sales").attribution is not None
 
 
 def test_stage_evidence_names_the_function_and_reruns(broken):

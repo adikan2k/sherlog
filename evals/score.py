@@ -11,12 +11,11 @@ from agent.record import Investigation
 from evals.recipes import Case
 
 NOTES = [
-    "Why is not scored for B1, by construction: it has no way to name a cause.",
-    "B1 cannot tell an internal change from an external event (no event calendar until week 3).",
-    "B1 has no definition-change or dashboard rules until week 2.",
+    "Why is scored only for rows that state a confidence (the model rows); B1+ cannot name a cause.",
+    "No row can tell an internal change from an external event yet (event calendar: week 3).",
     (
         "A planted business change moved its week at least 10% against its own 4-week "
-        "baseline; quiet weeks were under 10%. Neither was chosen by B1's band."
+        "baseline; quiet weeks were under 10%. Neither was chosen by any row's band."
     ),
     "Owners are teams from the simulated owners file.",
 ]
@@ -30,6 +29,9 @@ COLUMNS = [
     ("owner correct", "owner_ok"),
     ("named two", "named_two"),
     ("label was second", "label_was_second"),
+    ("why correct", "why_ok"),
+    ("false causes", "false_cause"),
+    ("abstained", "abstained"),
 ]
 
 
@@ -37,7 +39,7 @@ class CaseScore(BaseModel):
     case_id: str
     template: str
     label_cause: str
-    b1_cause: str | None
+    b1_cause: str | None  # the row's cause type (kept under this name for the report)
     b1_where: str | None
     b1_owners: list[str]
     cause_type_ok: bool
@@ -48,36 +50,61 @@ class CaseScore(BaseModel):
     owner_ok: bool
     named_two: bool
     label_was_second: bool
+    why_ok: bool | None  # None for rows that state no confidence (B1+)
+    false_cause: bool
+    abstained: bool
     costly_error: Literal["bug_as_business", "business_as_bug"] | None
 
 
 def score_case(case: Case, inv: Investigation) -> CaseScore:
+    """Score one run. Only inv.answer is read, plus the data checks for a data bug."""
     labels = case.labels
-    cause = inv.classification.cause_type if inv.classification else None
-    ranked = inv.attribution.ranked if inv.attribution else []
-    pairs = [(i.dimension, i.segment) for i in ranked]
-    owners = inv.routing.owners if inv.routing else []
+    answer = inv.answer
+    cause = answer.cause_type if answer else None
+    pairs = [(p.dimension, p.segment) for p in (answer.pairs if answer else [])]
+    owners = answer.owners if answer else []
+    obj = answer.object if answer else None
+    abstained = cause is None
     cause_ok = cause == labels.cause_type
 
     mechanism_ok = None
     if labels.mechanism is not None:
-        mechanism_ok = bool(inv.attribution) and inv.attribution.mechanism == labels.mechanism
+        mechanism_ok = answer is not None and answer.mechanism == labels.mechanism
 
     if labels.cause_type == "pipeline_data_bug":
         failed = {c.check for c in inv.checks if not c.passed}
-        obj = inv.classification.object if inv.classification else None
-        top1 = top3 = obj == labels.where_table and labels.where_check in failed
+        # a row that runs no checks (B0) is judged on the table it names alone
+        check_ok = labels.where_check in failed or not inv.checks
+        top1 = top3 = obj == labels.where_table and check_ok
+    elif labels.cause_type in ("dashboard_logic_bug", "definition_change"):
+        top1 = top3 = obj is not None and obj == labels.where_object
     elif labels.cause_type == "no_real_change":
-        top1 = top3 = cause_ok and not ranked
+        top1 = top3 = cause_ok and not pairs
     else:
         wanted = [(p.dimension, p.segment) for p in labels.where]
         top1 = bool(pairs) and pairs[0] in wanted
         top3 = bool(wanted) and all(p in pairs[:3] for p in wanted)
         if mechanism_ok is False:
             top1 = top3 = False
+    if abstained:
+        top1 = top3 = False
 
     correlated = {(p.dimension, p.segment) for p in labels.correlated}
-    owner_ok = (not owners) if not labels.owner else (bool(owners) and owners[0] in labels.owner)
+    if abstained:
+        owner_ok = False  # its two candidate owners never count (D-026)
+    elif not labels.owner:
+        owner_ok = not owners
+    else:
+        owner_ok = bool(owners) and owners[0] in labels.owner
+
+    states_confidence = answer is not None and answer.confidence is not None
+    why_ok = (answer.cause_id == labels.why) if states_confidence else None
+    false_cause = (
+        states_confidence
+        and labels.why == "unknown"
+        and answer.cause_id not in (None, "unknown", "none")
+        and answer.confidence in ("high", "medium")
+    )
 
     costly = None
     if labels.cause_type == "pipeline_data_bug" and cause in (
@@ -93,7 +120,7 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         template=case.template,
         label_cause=labels.cause_type,
         b1_cause=cause,
-        b1_where=f"{pairs[0][0]} = {pairs[0][1]}" if pairs else None,
+        b1_where=f"{pairs[0][0]} = {pairs[0][1]}" if pairs else obj,
         b1_owners=owners,
         cause_type_ok=cause_ok,
         where_top1=top1,
@@ -103,13 +130,16 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         owner_ok=owner_ok,
         named_two=len(owners) >= 2,
         label_was_second=not owner_ok and len(owners) >= 2 and owners[1] in labels.owner,
+        why_ok=why_ok,
+        false_cause=bool(false_cause),
+        abstained=abstained,
         costly_error=costly,
     )
 
 
 def _row(name: str, scores: list[CaseScore]) -> str:
     cells = [str(len(scores))] + [
-        str(sum(getattr(s, attr) for s in scores)) for _, attr in COLUMNS[1:]
+        str(sum(bool(getattr(s, attr)) for s in scores)) for _, attr in COLUMNS[1:]
     ]
     return f"| {name} | " + " | ".join(cells) + " |"
 

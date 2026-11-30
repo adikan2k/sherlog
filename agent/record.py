@@ -156,6 +156,26 @@ class Routing(BaseModel):
     reason: str
 
 
+class Pair(BaseModel):
+    """One segment of one dimension, for example customer_state = SP."""
+
+    dimension: str
+    segment: str
+
+
+class Answer(BaseModel):
+    """What a row concludes; the scorer reads only this (decision D-032)."""
+
+    cause_type: CauseType | None  # None means the row abstained ("I don't know")
+    object: str | None  # a table, dashboard or metric, where the cause type has one
+    pairs: list[Pair]  # up to three segments, best first
+    cause_id: str | None  # an id from evals/causes.yaml
+    mechanism: Literal["within", "mix"] | None
+    owners: list[str]
+    confidence: Literal["high", "medium", "low"] | None  # None for rule-based rows
+    text: str | None
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -167,3 +187,4 @@ class Investigation(BaseModel):
     attribution: Attribution | None = None
     classification: Classification | None = None
     routing: Routing | None = None
+    answer: Answer | None = None

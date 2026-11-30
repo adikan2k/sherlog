@@ -52,10 +52,20 @@ def _route_data_bug(inv: Investigation, ctx: RunContext, owners: dict) -> Routin
 
 def _route_business_change(inv: Investigation, ctx: RunContext, owners: dict) -> Routing:
     ranked = inv.attribution.ranked if inv.attribution else []
-    if not ranked:
+    has_flags = any(f.flagged for f in (inv.scan.findings if inv.scan else []))
+    if not ranked and not has_flags:
         owner, problem = _lookup(owners, "metrics", inv.alert.metric)
         reason = "the number moved but no segment stands out; routed to the metric's owner"
         return Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
+
+    flagged = [f for f in (inv.scan.findings if inv.scan else []) if f.flagged]
+    if flagged:
+        top = flagged[0]
+        owner, problem = _lookup(owners, "dimensions", top.dimension)
+        reason = f"{top.dimension} = {top.segment} moved outside its own normal range" + (
+            f"; {problem}" if problem else ""
+        )
+        return Routing(owners=[owner], reason=reason)
 
     first = ranked[0]
     owner, problem = _lookup(owners, "dimensions", first.dimension)
@@ -82,6 +92,16 @@ def route_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     cause = inv.classification.cause_type if inv.classification else None
     if cause == "pipeline_data_bug":
         routing = _route_data_bug(inv, ctx, owners)
+    elif cause == "dashboard_logic_bug":
+        name = inv.classification.object
+        owner, problem = _lookup(owners, "dashboards", name)
+        reason = f"the {name} dashboard disagrees with the official definition"
+        routing = Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
+    elif cause == "definition_change":
+        name = inv.classification.object
+        owner, problem = _lookup(owners, "metrics", name)
+        reason = f"a new definition of {name} took effect; its owner should tell dashboard readers"
+        routing = Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
     elif cause == "internal_business_change":
         routing = _route_business_change(inv, ctx, owners)
     elif cause == "no_real_change":

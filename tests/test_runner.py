@@ -12,9 +12,12 @@ def test_stage_order():
         "baseline_stage",
         "changes_stage",
         "validate_stage",
+        "reconcile_stage",
+        "scan_stage",
         "attribute_stage",
         "classify_stage",
         "route_stage",
+        "answer_stage",
     ]
 
 
@@ -23,7 +26,8 @@ def test_clean_toy_week_end_to_end(toy_ctx):
     assert inv.dataset == "toy"
     assert inv.classification.cause_type == "no_real_change"
     assert inv.routing.owners == []
-    assert inv.attribution is None
+    # Week 2: attribution always runs (D-032); the answer names no segment
+    assert inv.attribution is not None and inv.answer.pairs == []
 
 
 def test_planted_toy_drop_end_to_end(broken):  # 70% of north deleted in week 25

@@ -5,3 +5,12 @@ causes:
   missing_load: a day of data never loaded
   duplicate_load: a day of data loaded twice
   unit_change: amounts switched units (reais to centavos)
+  partial_load: part of a day's data never loaded
+  timezone_shift: rows booked at the wrong time of day, some on the wrong day
+  truncation: amounts cut to whole units
+  dropped_filter: the dashboard stopped excluding rows it should exclude
+  double_count_join: the dashboard joins rows without grouping and counts some twice
+  wrong_date_column: the dashboard dates rows by the wrong column
+  freight_excluded: the revenue definition no longer includes freight
+  counting_rule_changed: the orders definition now counts items, not orders
+  currency_changed: the revenue definition is now reported in another currency

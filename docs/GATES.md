@@ -635,3 +635,44 @@ stays noisy (34%) and is logged as F-004 rather than tuned separately.
 
 **Line to be able to say in an interview**
 - "Testing every segment is a multiple-comparisons problem. I measured the false-alarm rate on clean data, widened the band once, and reported the one metric where it still doesn't hold, rather than tuning it away."
+
+---
+
+## Gate 13 — One answer per row, B1+'s rules, answer-based scoring (Task 6)
+
+**What it is for.** Week 2 compares four rows: B0, B1+, the agent and the ablation.
+That only works if they all answer in the same shape, and if the scorer reads that
+shape and nothing else.
+
+**File by file**
+- `agent/record.py`: the `Answer` holds:
+  - a cause type (none means "I don't know");
+  - an object (a table, dashboard or metric);
+  - up to three segments, best first;
+  - a cause id, a mechanism and the owners;
+  - a confidence (rule-based rows give none);
+  - the report text.
+- `agent/classify.py`: B1+'s six rules, in order:
+
+  | # | If… | Then |
+  |---|---|---|
+  | 1 | a data check failed | data bug, on that table |
+  | 2 | the dashboard disagrees with the definition | dashboard bug |
+  | 3 | a new definition took effect | definition change |
+  | 4 | too little history anywhere | can't judge |
+  | 5 | the total or any flagged segment moved | business change |
+  | 6 | otherwise | no real change |
+
+- `agent/route.py`: dashboard bugs go to the dashboard's owner and definition changes to the metric's owner. A business change goes to the owner of the top flagged segment's dimension.
+- `agent/answer.py`: B1+'s answer. Its segments are the flagged ones (by impact), then the attribution ranking. Its cause id is "unknown" for a business change.
+- `evals/score.py` reads only the answer. It adds why-correct (model rows only), false causes and abstentions.
+
+**A finding worth explaining.** Remove 70% of north's sales on the toy. The scan
+flags north, and also channel = web, because web holds most of north's sales. Web's
+history is steadier, so its move is *more unusual* (more spreads out), but north
+explains *more of the drop* (35% of the total against 21%). Ranking by "unusual" sent
+the alert to the channel team. Ranking by "explains most" sends it to the region team,
+which is right.
+
+**Line to be able to say in an interview**
+- "Every row, from a single prompt to the full agent, has to give the same structured answer, so the scoreboard compares like with like."

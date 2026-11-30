@@ -1,4 +1,4 @@
-from agent.record import Attribution, Classification, RankedItem, Routing
+from agent.record import Answer, Attribution, Classification, Pair, RankedItem, Routing
 from evals.recipes import Labels, WherePair
 from evals.score import score_case, scoreboard
 from tests.test_classify import check, investigation
@@ -31,7 +31,7 @@ def result(
     items = [
         RankedItem(dimension=d, segment=s, explained_share=0.5, surprise=0.1) for d, s in ranked
     ]
-    return inv.model_copy(
+    inv = inv.model_copy(
         update={
             "classification": Classification(cause_type=cause, object=obj, rule="test"),
             "attribution": Attribution(
@@ -42,6 +42,18 @@ def result(
             "routing": Routing(owners=list(owners), reason="test"),
         }
     )
+    # Week 2: the scorer reads only the answer (D-032), so build it from the same parts
+    answer = Answer(
+        cause_type=cause,
+        object=obj,
+        pairs=[Pair(dimension=d, segment=s) for d, s in ranked],
+        cause_id=None,
+        mechanism=mechanism,
+        owners=list(owners),
+        confidence=None,
+        text=None,
+    )
+    return inv.model_copy(update={"answer": answer})
 
 
 def score(labels, inv, template="segment_drop"):
@@ -160,6 +172,6 @@ def test_scoreboard_has_a_row_per_template_and_the_three_notes():
         "nothing_happened",
     )
     board = scoreboard([a, b])
-    assert "| segment_drop | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 |" in board
+    assert "| segment_drop | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |" in board
     assert "| nothing_happened | 1 |" in board and "| **total** | 2 |" in board
-    assert "by construction" in board and "calendar" in board and "definition" in board
+    assert "confidence" in board and "calendar" in board and "simulated" in board
