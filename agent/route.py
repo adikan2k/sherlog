@@ -1,0 +1,91 @@
+"""Stage 6: who should act? A lookup in owners.yaml, never a guess (decision D-020).
+
+data bug          the owner of the pipeline a change-log entry names for that
+                  table; otherwise the owner of the table itself
+business change   the owner of the top-ranked segment's dimension, plus the
+                  next dimension's owner when it is nearly as surprising
+no real change    nobody
+"""
+
+from pathlib import Path
+
+import yaml
+
+from agent.context import RunContext
+from agent.record import Investigation, Routing
+
+CLOSE_RATIO = 0.8  # a second dimension this close in surprise gets its owner named too
+UNOWNED = "unowned"
+
+
+def load_owners(context_dir: Path) -> dict:
+    path = context_dir / "owners.yaml"
+    if not path.is_file():
+        return {}
+    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def _lookup(owners: dict, section: str, name: str) -> tuple[str, str | None]:
+    """(owner, problem). problem says what was missing when there is no owner."""
+    owner = owners.get(section, {}).get(name)
+    if owner:
+        return owner, None
+    return UNOWNED, f"no owner listed for {section[:-1]} {name}"
+
+
+def _route_data_bug(inv: Investigation, ctx: RunContext, owners: dict) -> Routing:
+    table = inv.classification.object
+    for hit in inv.changes:
+        kind, _, name = hit.object.partition(":")
+        pipeline = ctx.config.pipelines.get(name)
+        if kind == "pipeline" and pipeline and pipeline.table == table:
+            owner, problem = _lookup(owners, "pipelines", name)
+            reason = (
+                f"data check failed on table {table}; change-log entry {hit.id} "
+                f"({hit.date}) names pipeline {name}"
+            )
+            return Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
+    owner, problem = _lookup(owners, "tables", table)
+    reason = f"data check failed on table {table}; no change-log entry names its pipeline"
+    return Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
+
+
+def _route_business_change(inv: Investigation, ctx: RunContext, owners: dict) -> Routing:
+    ranked = inv.attribution.ranked if inv.attribution else []
+    if not ranked:
+        owner, problem = _lookup(owners, "metrics", inv.alert.metric)
+        reason = "the number moved but no segment stands out; routed to the metric's owner"
+        return Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
+
+    first = ranked[0]
+    owner, problem = _lookup(owners, "dimensions", first.dimension)
+    names = [owner]
+    reason = f"the move is concentrated in {first.dimension} = {first.segment}"
+    problems = [problem] if problem else []
+
+    runner_up = next((i for i in ranked if i.dimension != first.dimension), None)
+    if runner_up and runner_up.surprise >= CLOSE_RATIO * first.surprise:
+        second, problem = _lookup(owners, "dimensions", runner_up.dimension)
+        if second not in names:
+            names.append(second)
+            reason += (
+                f"; {runner_up.dimension} = {runner_up.segment} is nearly as surprising, "
+                "so its owner is named too"
+            )
+        if problem:
+            problems.append(problem)
+    return Routing(owners=names, reason="; ".join([reason, *problems]))
+
+
+def route_stage(inv: Investigation, ctx: RunContext) -> Investigation:
+    owners = load_owners(ctx.context_dir)
+    cause = inv.classification.cause_type if inv.classification else None
+    if cause == "pipeline_data_bug":
+        routing = _route_data_bug(inv, ctx, owners)
+    elif cause == "internal_business_change":
+        routing = _route_business_change(inv, ctx, owners)
+    elif cause == "no_real_change":
+        routing = Routing(owners=[], reason="no real change; the alert can be closed")
+    else:
+        routing = Routing(owners=[], reason="too little history to judge; nobody routed")
+    return inv.model_copy(update={"routing": routing})

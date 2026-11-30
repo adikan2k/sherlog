@@ -263,3 +263,41 @@ segment stands out"), and an honest weakness of the B1 baseline.
 **Calls made (check these)**
 - The usual value is the four-week mean, so segments add up; the headline verdict still uses the median.
 - Ratio metrics get a placeholder until Task 12.
+
+---
+
+## Gate 6 — Classify and route (Task 8)
+
+**What it is for.** The report's first line: what *kind* of cause is it, and
+which team should act. For B1 both are plain rules and a lookup. No model.
+
+**`agent/classify.py`: four rules; the first that applies decides**
+
+| # | If… | Cause type | Why this order |
+|---|---|---|---|
+| 1 | any data check failed | pipeline / data bug, on that check's table | broken data trumps everything, even "inside the band" |
+| 2 | too little history | none ("cannot judge") | no band means no verdict |
+| 3 | inside the normal band | no real change | the alert can be closed |
+| 4 | outside the band | internal business change | the only thing B1 can say about a real move |
+
+A change-log entry is never enough on its own. A test puts a deploy entry next
+to a clean week and checks the answer is still "business change".
+
+**`agent/route.py`: a lookup in `owners.yaml`, never a guess**
+- **Data bug:** if a change-log entry near the date names the pipeline that loads the broken table, send it to that pipeline's owner, and the reason quotes the entry's id. Otherwise send it to the table's owner.
+- **Business change:** send it to the owner of the top-ranked segment's dimension (customer state → regional-ops, and so on). If the best item of the *next* dimension is at least 80% as surprising, name that owner second.
+- **No real change, or cannot judge:** nobody.
+- **A name missing from the file:** `unowned`, and the reason says what was missing, so a gap in the catalog shows up instead of being papered over.
+
+**Worked example (from the tests).** Ranked items: region = north (surprise 0.10), region = south (0.09), channel = web (0.085).
+- First owner: region → **regional-sales**.
+- The next *different* dimension is channel. Its best item is 0.085, which is at least 0.8 × 0.10 = 0.08.
+- So **digital** is named second. South is skipped because it is the same dimension.
+
+**Lines to be able to say in an interview**
+- "Routing is a dictionary lookup. The model, when it arrives, picks the cause type and the affected object; code picks the team."
+- "When two dimensions are nearly as surprising, it names both owners instead of picking one confidently. Scoring counts only the first name, so naming two can never raise the score."
+
+**Calls made (check these)**
+- On broad real events surprise is near zero everywhere, so the 80% rule may name two owners often. The scorer only credits the first name.
+- B1 has no rules yet for external events, definition changes or dashboard bugs; the scoreboard says so.

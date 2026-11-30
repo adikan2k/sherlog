@@ -143,3 +143,21 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** Shapley-value attribution, as one prior project used (fairer for interactions, much harder to explain line by line); a plain "largest absolute drop" ranking (fooled by big segments that only moved with the total).
 - **Known limit:** it assumes the cause sits in one dimension. Two-dimension cases are expected to expose that.
 - **Revisit if:** B1 misses most single-segment cases.
+
+## D-020 Rule-based cause type and owner lookup for B1
+- **Decision:** B1 decides the cause type with four rules, in order:
+  1. a data check failed → pipeline / data bug, on that check's table;
+  2. too little history → no cause type;
+  3. inside the band → no real change;
+  4. otherwise → internal business change.
+
+  Routing is a lookup in `owners.yaml`:
+  - a data bug goes to the owner of the pipeline a change-log entry names for that table, or else to the table's owner;
+  - a business change goes to the owner of the top-ranked segment's dimension, plus a second owner when the next dimension's surprise is at least 80% of the first's;
+  - no real change goes to nobody.
+
+  A name missing from the file routes to `unowned`, and the reason says which name was missing.
+- **Why:** owner routing must be a lookup, never a guess (CLAUDE.md). B1 is scored on cause type and owner (D-011), so it needs both. A change-log entry alone never makes a data bug, because the log is full of harmless entries (D-017).
+- **Known limits, shown on the scoreboard:** B1 cannot tell an internal business change from an external event (no event calendar until week 3). It has no rules for definition changes or dashboard bugs (week 2).
+- **Alternatives:** a learned classifier (no training data, and nothing to explain).
+- **Revisit if:** week 2 adds the reconcile step and the definition-change cases.
