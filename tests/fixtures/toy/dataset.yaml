@@ -1,1 +1,36 @@
-# Toy dataset description. Filled in by Task 2 (dataset config and loader).
+# The toy dataset used by unit tests (see tests/toy.py and decision D-015).
+# A made-up shop: one table of sales. Same file format as semantic/<dataset>/dataset.yaml.
+dataset: toy
+
+# First and last full Monday-to-Sunday weeks of data.
+data_start: 2024-01-01
+data_end: 2024-07-22
+
+# Raw file -> table.
+tables:
+  sales:
+    file: sales.csv
+    primary_key: [sale_id]
+    types:
+      sold_at: TIMESTAMP
+      amount: DOUBLE
+      late: BOOLEAN
+
+# One row per fact, with every dimension as a column. Metrics read from these.
+views:
+  sale_facts: |
+    SELECT
+      sale_id,
+      CAST(sold_at AS DATE) AS sold_on,
+      region,
+      channel,
+      amount,
+      CASE WHEN late THEN 1 ELSE 0 END AS is_late
+    FROM sales
+
+# How each table is loaded. rows_sql returns the table's rows plus a load_date.
+pipelines:
+  load_sales:
+    table: sales
+    rows_sql: SELECT *, CAST(sold_at AS DATE) AS load_date FROM sales
+    numeric_columns: [amount]

@@ -100,3 +100,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** (1) fewer moving parts to explain. (2) tests need no Olist files, so they run anywhere, and code that passes on a different schema is proven config-driven in week 1 instead of week 4. (3) OneDrive syncs and locks files that change during a test run; session-only because setting uv's variable for the whole account would redirect every other uv project.
 - **Alternatives:** an installable package with a `sherlog` command (nicer to type, more to explain); testing on a slice of Olist (cannot be committed under its license, and would hide Olist-specific code); moving the whole repository out of OneDrive (the owner chose to keep the code where it is).
 - **Revisit if:** typing `python -m agent.cli` becomes a nuisance, or the toy dataset stops catching what real data catches.
+
+## D-016 A dataset is two YAML files; a metric is a numerator and a denominator over a view
+- **Decision:** each dataset has a folder with two files.
+  - `dataset.yaml` lists the raw files and the tables they load into, named SQL views (one row per fact, with every dimension as a column), the pipelines (for each: its table, and a query that returns the table's rows with a `load_date`), and the first and last full weeks of data.
+  - `metrics.yaml` lists the metrics. Each names a view, a date column, a numerator aggregate (such as `COUNT(*)`), an optional denominator, an optional filter, the dimensions it may be cut by, and the tables it depends on.
+  - The loader checks every raw file is present, builds the database in a temporary file, verifies row counts and primary keys, creates the views, and only then replaces the real database.
+- **Why:** the code never names a table or column, so a second dataset needs new YAML and no new code (D-010). Putting the joins in one view per grain means every metric and every dimension reads the same rows, which is what makes segments add up to the total.
+- **Alternatives:** a hand-written SQL file per metric (repeats the joins, and nothing guarantees segments add up); dbt MetricFlow (the production answer, too heavy here, see D-005).
+- **Revisit if:** a metric turns up that cannot be written as one aggregate over another.

@@ -1,0 +1,81 @@
+# Olist Brazilian E-Commerce: what the raw files are and how they load.
+# Format: see decision D-016 in docs/DECISIONS.md.
+# The raw CSVs are NOT in this repository (license: CC BY-NC-SA 4.0). The owner
+# downloads them from Kaggle and unzips them into data/raw/olist/.
+dataset: olist
+
+# First and last full Monday-to-Sunday weeks of usable data.
+# PROVISIONAL until the weekly counts have been looked at (plan Task 3, step 5).
+data_start: 2017-01-02
+data_end: 2018-08-20
+
+# Raw file -> table. The geolocation file (about 1M rows) is not loaded; nothing uses it.
+# expected_rows is filled in after the first load has been checked with the owner.
+tables:
+  orders:
+    file: olist_orders_dataset.csv
+    primary_key: [order_id]
+    types:
+      order_purchase_timestamp: TIMESTAMP
+      order_approved_at: TIMESTAMP
+      order_delivered_carrier_date: TIMESTAMP
+      order_delivered_customer_date: TIMESTAMP
+      order_estimated_delivery_date: TIMESTAMP
+  order_items:
+    file: olist_order_items_dataset.csv
+    primary_key: [order_id, order_item_id]
+    types:
+      shipping_limit_date: TIMESTAMP
+      price: DOUBLE
+      freight_value: DOUBLE
+  order_payments:
+    file: olist_order_payments_dataset.csv
+    primary_key: [order_id, payment_sequential]
+    types:
+      payment_value: DOUBLE
+  order_reviews:
+    # No primary key declared: review ids are believed to repeat in this file.
+    file: olist_order_reviews_dataset.csv
+  customers:
+    file: olist_customers_dataset.csv
+    primary_key: [customer_id]
+    types:
+      customer_zip_code_prefix: VARCHAR
+  products:
+    file: olist_products_dataset.csv
+    primary_key: [product_id]
+  sellers:
+    file: olist_sellers_dataset.csv
+    primary_key: [seller_id]
+    types:
+      seller_zip_code_prefix: VARCHAR
+  category_names:
+    file: product_category_name_translation.csv
+    primary_key: [product_category_name]
+
+# One row per fact, with every dimension as a column. Written in plan Task 3,
+# after the data has been looked at.
+views: {}
+
+# How each table is loaded (SIMULATED: Olist publishes no pipeline information).
+# rows_sql returns the table's rows plus the day they would have been loaded,
+# taken here as the day the order was placed.
+pipelines:
+  load_orders:
+    table: orders
+    rows_sql: |
+      SELECT o.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      FROM orders o
+  load_order_items:
+    table: order_items
+    rows_sql: |
+      SELECT i.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      FROM order_items i
+      JOIN orders o USING (order_id)
+    numeric_columns: [price, freight_value]
+  load_order_payments:
+    table: order_payments
+    rows_sql: |
+      SELECT p.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      FROM order_payments p
+      JOIN orders o USING (order_id)

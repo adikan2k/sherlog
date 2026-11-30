@@ -1,1 +1,33 @@
-# Toy metric definitions. Filled in by Task 3 (metric queries).
+# Toy metric definitions. Same file format as semantic/<dataset>/metrics.yaml.
+metrics:
+  sales:
+    version: 1
+    valid_from: 2024-01-01
+    kind: count
+    source: sale_facts
+    date_column: sold_on
+    numerator: COUNT(*)
+    dimensions: [region, channel]
+    depends_on: [sales]
+
+  takings:
+    version: 1
+    valid_from: 2024-01-01
+    kind: sum
+    source: sale_facts
+    date_column: sold_on
+    numerator: SUM(amount)
+    dimensions: [region, channel]
+    depends_on: [sales]
+
+  late_share:
+    version: 1
+    valid_from: 2024-01-01
+    kind: ratio
+    source: sale_facts
+    date_column: sold_on
+    numerator: SUM(is_late)
+    denominator: COUNT(*)
+    change_as: points
+    dimensions: [region, channel]
+    depends_on: [sales]
