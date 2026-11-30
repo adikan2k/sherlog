@@ -29,7 +29,7 @@ class Labels(BaseModel):
     where_check: str | None = None  # for a data bug: the check that should fail
     where_object: str | None = None  # for a dashboard bug or definition change: its name
     mechanism: Literal["within", "mix"] | None = None  # ratio metrics only
-    why: str  # a cause id from evals/causes.yaml, or "unknown"
+    why: str  # a cause id from semantic/causes.yaml, or "unknown"
 
 
 class Case(BaseModel):

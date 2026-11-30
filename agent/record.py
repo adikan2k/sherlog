@@ -170,7 +170,7 @@ class Answer(BaseModel):
     cause_type: CauseType | None  # None means the row abstained ("I don't know")
     object: str | None  # a table, dashboard or metric, where the cause type has one
     pairs: list[Pair]  # up to three segments, best first
-    cause_id: str | None  # an id from evals/causes.yaml
+    cause_id: str | None  # an id from semantic/causes.yaml
     mechanism: Literal["within", "mix"] | None
     owners: list[str]
     confidence: Literal["high", "medium", "low"] | None  # None for rule-based rows
@@ -187,6 +187,30 @@ class ToolCall(BaseModel):
     error: str | None
 
 
+Label = Literal["supported", "ruled_out", "unclear"]
+
+
+class ProposedHypothesis(BaseModel):
+    """A cause the model proposes to test (DESIGN-WEEK2 6.3). Every field is required,
+    because the API's strict structured outputs allow no defaults."""
+
+    id: str
+    cause_type: CauseType
+    object: str | None  # a table, dashboard or metric, where the cause type has one
+    pairs: list[Pair]  # the segments the claim is about
+    cause_id: str  # an id from semantic/causes.yaml, or "unknown"
+    claim: str
+    test_plan: list[str]  # the tools it means to use
+
+
+class Hypothesis(ProposedHypothesis):
+    """A proposed cause with its verdict: the model's label, then the code rules (D-035)."""
+
+    label: Label = "unclear"
+    cites: list[str] = []  # evidence ids
+    rule_note: str | None = None  # why code overrode the model's label, if it did
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -201,3 +225,6 @@ class Investigation(BaseModel):
     answer: Answer | None = None
     evidence: dict[str, Evidence] = {}  # what the agent's tools found, by id
     tool_calls: list[ToolCall] = []
+    hypotheses: list[Hypothesis] = []
+    loop_steps: int = 0  # model turns the test loop used
+    stop_reason: str | None = None  # why the test loop ended

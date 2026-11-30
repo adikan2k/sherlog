@@ -290,3 +290,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** most numbers then come from tested code; the model cannot misread raw results it never saw (DESIGN-WEEK2 4, approach C). Storing raw rows lets the adjudicator prove each cited number by running its queries again.
 - **Alternatives:** free SQL for every test (the riskiest path: models misread results in 71% of runs in the cloud-RCA study); tools only (the guard would have nothing to guard).
 - **Revisit if:** the error analysis shows the agent reaching for `run_sql` for something a tool should cover.
+
+## D-035 Hypotheses, the test loop and the verdict rules
+- **Decision:** the model sees B1+'s findings as a short summary (change-log text fenced in `<data>`, marked as data) and proposes at most 5 hypotheses: a cause type, an object, segment pairs, a cause id, a claim and a test plan. Then a loop of at most 12 steps, 15 tool calls (3 of them `run_sql`) and 120 seconds: each step the model calls one tool, labels one hypothesis (supported, ruled out, unclear, citing evidence ids) or finishes.
+  - An unknown tool, arguments that are not a JSON object or fail the tool's own model, or an identical repeat is refused with a reason the model reads next step, and still costs a step.
+  - Running out of budget or the model being unavailable ends the loop cleanly, with `stop_reason` "budget reached" or "model unavailable"; every limit sets its own reason.
+  - After the loop, code checks every "supported" label and turns it to "unclear", with the reason, when the cited evidence does not back it: a business change needs one of its segments outside its own band (a cited `segment_history`, or a flagged scan finding) or explaining 30% of the change; a data bug needs a cited failed check; a dashboard bug a cited reconcile mismatch; a definition change a cited `definition_versions` and a version in the window.
+- **Why:** the model plans and labels; code decides what the evidence can bear (CLAUDE.md: numbers come from code). Refusals as messages, not crashes, keep a confused model inside the fence (Review Focus 1, 3).
+- **Alternatives:** trust the model's labels (the cloud-RCA study's agents misread results 71% of the time); a free-form chat loop (no limits to enforce, nothing to replay).
+- **Revisit if:** error analysis shows good labels downgraded by the rules, or the timing rule is needed (hypotheses carry no claimed date yet, so it is not applied).

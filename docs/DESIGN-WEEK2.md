@@ -358,7 +358,7 @@ settled here, following decisions already on record wherever one exists.
   - a cause type, or none to abstain;
   - an object (a table, dashboard or metric) where the type has one;
   - up to three (dimension, segment) pairs in order;
-  - a cause id from `evals/causes.yaml` (10.4);
+  - a cause id from `semantic/causes.yaml` (10.4);
   - a mechanism for a ratio metric;
   - the owners from routing.
 - The scorer reads only the `answer`, never `attribution.ranked`, so rows no longer tie by
@@ -373,7 +373,7 @@ settled here, following decisions already on record wherever one exists.
 
 ### 10.4 "Why" and the false-cause rate are scored from this week
 - DESIGN 5.1 already says so. The agent and B0 choose a cause id from a fixed list:
-  `evals/causes.yaml`, which grows to cover the 12 new templates (for example
+  `semantic/causes.yaml`, which grows to cover the 12 new templates (for example
   `partial_load`, `dropped_filter`, `freight_excluded`) plus `unknown` and `none`.
 - **Scoring is code, not a judge:** the cause id matches the label, or it doesn't.
 - **False cause:** the label's cause is `unknown`, but the answer names a specific cause
