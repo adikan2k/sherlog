@@ -129,3 +129,17 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** statistical tests on every column (more to explain, more false alarms); a data-quality library such as Great Expectations (a dependency, and more than four checks need).
 - **Thresholds:** 0.2, 20 and 10 are starting values chosen before any case exists. They may move once, from the Task 11 backtest on clean data, with the reason written here. Never from case labels.
 - **Revisit if:** the backtest shows these checks failing on clean weeks.
+
+## D-019 Adtributor-style ranking for counts and sums
+- **Decision:** to find *where* a count or sum moved, use the Adtributor method (Bhagwan et al., NSDI 2014). For each dimension:
+  1. compare each segment's expected value (forecast) with its actual value;
+  2. score each segment's *surprise*, the Jensen-Shannon term for how far its share of the total moved;
+  3. walk the segments from most to least surprising, keeping those that explain at least 10% of the total change (TEEP), until the kept ones explain 67% (TEP).
+
+  A dimension that reaches 67% "qualifies". Dimensions are ranked qualified first, then by the total surprise of their kept segments. The output is one flat list of (dimension, segment) pairs.
+- **Thresholds:** TEEP = 10% and TEP = 67%. The paper's own worked example uses them ("if TEEP is 10% and TEP is 67%, we can have at most 7 elements"), confirmed from the paper's text on 2026-11-29.
+- **Forecast:** a segment's mean over the four baseline weeks. The mean, not the median, so the segments' forecasts add up to the total's. The headline verdict still uses the median (D-013); if the two point different ways, the record says so.
+- **Why:** fast, deterministic, explainable in a few lines, and well studied. It is also the baseline the agent must beat (PRIOR_ART.md).
+- **Alternatives:** Shapley-value attribution, as one prior project used (fairer for interactions, much harder to explain line by line); a plain "largest absolute drop" ranking (fooled by big segments that only moved with the total).
+- **Known limit:** it assumes the cause sits in one dimension. Two-dimension cases are expected to expose that.
+- **Revisit if:** B1 misses most single-segment cases.

@@ -1,0 +1,41 @@
+from agent.attribute import attribute_stage
+from agent.baseline import baseline_stage
+from agent.record import Alert, Investigation
+from tests import toy
+
+
+def run_through_attribute(ctx, metric):
+    inv = Investigation(dataset="toy", alert=Alert(metric=metric, week_start=toy.WEEK25))
+    return attribute_stage(baseline_stage(inv, ctx), ctx)
+
+
+def test_stage_finds_the_toy_drop(broken):  # 70% of north rows gone in week 25
+    inv = run_through_attribute(broken(toy.DROP_NORTH_70), metric="sales")
+    first = inv.attribution.ranked[0]
+    assert (first.dimension, first.segment) == ("region", "north")
+    assert inv.attribution.direction_agrees
+    assert inv.attribution.note is None
+
+
+def test_stage_works_on_a_sum_metric(broken):
+    inv = run_through_attribute(broken(toy.DROP_NORTH_70), metric="takings")
+    assert (inv.attribution.ranked[0].dimension, inv.attribution.ranked[0].segment) == (
+        "region",
+        "north",
+    )
+
+
+def test_stage_skips_when_nothing_moved(toy_ctx):
+    assert run_through_attribute(toy_ctx, "sales").attribution is None
+
+
+def test_stage_evidence_names_the_function_and_reruns(broken):
+    ctx = broken(toy.DROP_NORTH_70)
+    inv = run_through_attribute(ctx, metric="sales")
+    evidence = inv.attribution.evidence
+    assert [e.label.split(":")[0] for e in evidence] == ["region", "channel"]
+    for e in evidence:
+        assert e.function == "agent.adtributor.rank_additive"
+        assert len(e.queries) == 2  # baseline weeks, alert week
+        for q in e.queries:
+            ctx.con.execute(q).fetchall()

@@ -212,3 +212,54 @@ mistaken for broken data.
 - Units are judged day by day, because a unit change can start mid-week.
 - Duplicates are checked only on the three tables loaded by a pipeline, within the alert week.
 - A duplicate load of orders also duplicates rows in the items check, because that check joins orders. Both fail; the classifier takes the first in config order, which is orders.
+
+---
+
+## Gate 5 (part 1) — Attribution for counts and sums (Task 7)
+
+**What it is for.** Once the number has moved and the data looks healthy, the
+next question is *where*: which region, category or payment type moved.
+
+**File by file**
+- `agent/adtributor.py` holds the method from the Adtributor paper (Microsoft, NSDI 2014), as pure functions with no database:
+  - `js_surprise`: how far one segment's share of the total moved;
+  - `explained_shares`: each segment's part of the change;
+  - `rank_additive`: the ranking.
+- `agent/attribute.py` is the stage. It runs only when the number moved. For each dimension it fetches each segment's total for the four baseline weeks and for the alert week. The usual value is the four-week mean, so segments add up. It hands those to the ranking and keeps the SQL as evidence.
+
+**Worked example (the first test).** Toy shop; a drop of 60, all of it in the north.
+
+| Region | Usual | This week | Share before | Share now | Explains | Surprise |
+|---|---|---|---|---|---|---|
+| north | 100 | 40 | 50% | 29% | **100%** | **0.024** |
+| south | 60 | 60 | 30% | 43% | 0% | 0.012 |
+| east | 40 | 40 | 20% | 29% | 0% | 0.008 |
+
+| Channel | Usual | This week | Share before | Share now | Explains | Surprise |
+|---|---|---|---|---|---|---|
+| web | 130 | 91 | 65% | 65% | 65% | 0 |
+| app | 70 | 49 | 35% | 35% | 35% | 0 |
+
+Reading the tables:
+1. **Surprise** is how far a segment's share of the total moved. North's share fell from 50% to 29%, which is surprising. Web and app kept exactly their shares, so they have no surprise: they only fell *with* the total.
+2. **The walk.** In each dimension, go from most to least surprising and keep a segment if it explains more than 10% of the change. Stop once the kept segments explain 67%.
+   - Region keeps north (100%).
+   - Channel keeps web (65%), then app (35%).
+3. **Ranking.** Both dimensions reach 67%, so both qualify. Region's kept segments carry more surprise (0.024 against 0), so region ranks first. The answer is **region = north**.
+
+The formula, from the paper: surprise = ½ (p ln(2p/(p+q)) + q ln(2q/(p+q))), where p is the share before and q the share now.
+
+**On real data, a finding.** The strike and Black Friday hit every segment
+together. The largest surprise is about 0.001, and the top-ranked items (price
+bands) are noise. The method assumes one concentrated cause; broad events have
+none. That is a case the agent will have to handle in week 2 ("no single
+segment stands out"), and an honest weakness of the B1 baseline.
+
+**Lines to be able to say in an interview**
+- "A segment that fell only in step with the total isn't surprising; one whose share of the total moved is."
+- "The 10% and 67% thresholds are the paper's own; I checked them against its text."
+- "Its known limit is that it assumes the cause sits in one dimension. My two-dimension cases test exactly that."
+
+**Calls made (check these)**
+- The usual value is the four-week mean, so segments add up; the headline verdict still uses the median.
+- Ratio metrics get a placeholder until Task 12.

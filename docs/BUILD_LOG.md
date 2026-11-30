@@ -4,6 +4,10 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- Tasks 5–7 done: simulated context and the changes stage, the four data checks, Adtributor-style attribution for counts and sums. 105 tests pass.
+- The four data checks pass on six real weeks (strike, Black Friday, Christmas, March 2018, February 2017, a June week), so real events are not mistaken for broken data.
+- **Finding: on real broad events the ranking has nothing to say.** In the strike week and Black Friday every segment moves together; the largest surprise is about 0.001, and the top-ranked items are price bands, which is noise. Adtributor assumes one concentrated cause. A planted single-segment drop has a surprise of 0.1 or more. Week 2 idea, not built: report "no single segment stands out" when the largest surprise is tiny.
+- Confirmed Adtributor's thresholds (10% and 67%) and surprise formula from the paper's own text.
 - Task 4 done: the investigation record, the noise band and the baseline stage. First run on real weeks:
   - Orders, strike week (2018-05-21): 946 against a baseline of 1,796, −47.3%, band −25.7% to +34.6% → **moved**.
   - Orders, Black Friday week: 2,973 against 1,077, +176% → **moved**.
