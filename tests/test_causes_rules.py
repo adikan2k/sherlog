@@ -94,6 +94,7 @@ def test_b1plus_calendar_rule(broken):
         "calendar_event",
     )
     assert inv.answer.pairs == []  # a broad move names no segment
+    assert inv.routing.owners == ["sales-analytics"]  # the metric's owner
 
 
 def test_b1plus_business_on_a_contribution_flag(toy_ctx, monkeypatch):
@@ -113,3 +114,17 @@ def test_summary_lists_the_calendar_events(broken):
     assert "2024-06-26" in line and text.index(line) < (
         text.find("<data>") if "<data>" in text else len(text)
     )
+
+
+def test_an_external_event_routes_to_the_metrics_owner(broken):
+    from agent.agent_classify import route_agent
+    from agent.record import Classification
+
+    ctx = with_event(broken(BROAD_30))
+    inv = b1(ctx).model_copy(
+        update={
+            "classification": Classification(cause_type="external_event", object=None, rule="model"),
+            "hypotheses": [supported(hyp("h1", cause="external_event"))],
+        }
+    )
+    assert route_agent(inv, ctx).routing.owners == ["sales-analytics"]

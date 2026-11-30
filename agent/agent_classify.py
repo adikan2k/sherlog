@@ -151,6 +151,8 @@ def route_agent(inv: Investigation, ctx: RunContext) -> Investigation:
     c = inv.classification
     if inv.adjudication and inv.adjudication.abstain:
         return inv.model_copy(update={"routing": abstain_routing(inv, ctx)})
+    if c and c.cause_type == "external_event":
+        return route_stage(inv, ctx)  # broad: the metric's owner (D-048)
     if c and c.cause_type in BUSINESS:
         # the owner of the dimension the surviving hypothesis names, else Week 1's rule
         owners = load_owners(ctx.context_dir)

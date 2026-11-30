@@ -104,6 +104,11 @@ def route_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         routing = Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
     elif cause == "internal_business_change":
         routing = _route_business_change(inv, ctx, owners)
+    elif cause == "external_event":  # a broad move in a calendar-event week (D-048)
+        name = inv.alert.metric
+        owner, problem = _lookup(owners, "metrics", name)
+        reason = f"a calendar event moved {name} across the board; its owner should note it"
+        routing = Routing(owners=[owner], reason=reason + (f"; {problem}" if problem else ""))
     elif cause == "no_real_change":
         routing = Routing(owners=[], reason="no real change; the alert can be closed")
     else:
