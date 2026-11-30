@@ -114,7 +114,11 @@ def adjudicate(inv: Investigation, ctx: RunContext) -> Investigation:
     # one cause may need several segments (two planted drops, or echoes): count causes,
     # by type and object, not hypotheses (final review I10)
     # precedence first (D-048): a data bug beats the segment that only echoes it
-    causes = {(h.cause_type, h.object) for h in winning_causes(supported)}
+    # one data bug can fail the checks on several tables (a missing day): one cause (F-010)
+    causes = {
+        (h.cause_type, None if h.cause_type == "pipeline_data_bug" else h.object)
+        for h in winning_causes(supported)
+    }
     level = 0
     ids = ", ".join(h.id for h in supported)
     if len(causes) == 1 and validity == 1.0:

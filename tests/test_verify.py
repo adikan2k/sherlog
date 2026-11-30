@@ -77,9 +77,9 @@ def test_the_prompt_shows_open_hypotheses(dropped):
 def test_verify_runs_the_required_tests(dropped):
     ctx, inv = dropped
     out = verify(loop(ctx, inv, [hyp("h1")], [step("finish")]), ctx)
-    tools = [c.tool for c in out.tool_calls if c.phase == "verify"]
+    cites = label(out, "h1").cites
+    tools = [c.tool for c in out.tool_calls if c.phase == "verify" and c.evidence_id in cites]
     assert tools == ["put_it_back", "segment_history"]
-    assert set(label(out, "h1").cites) == {c.evidence_id for c in out.tool_calls}
 
 
 def test_verify_supports_north_and_not_its_echo_alone(dropped):
@@ -96,7 +96,8 @@ def test_verify_reuses_a_call_the_model_made(dropped):
         step("finish"),
     ]
     out = verify(loop(ctx, inv, [hyp("h1")], script), ctx)
-    assert [c.tool for c in out.tool_calls].count("segment_history") == 1
+    north = {"dimension": "region", "segment": "north"}
+    assert [(c.tool, c.args) for c in out.tool_calls].count(("segment_history", north)) == 1
 
 
 def test_quiet_total_without_flags_is_not_supported(toy_ctx):
@@ -128,7 +129,8 @@ def test_verify_respects_its_limits(dropped):
     assert sum(c.phase == "verify" for c in out.tool_calls) == 1
 
 
-def test_model_rule_out_overrides_a_passing_rule(dropped):
+def test_a_passing_test_outranks_the_models_rule_out(dropped):
+    # D-050: the model widens the search; only evidence narrows it
     ctx, inv = dropped
     script = [
         step("call_tool", "segment_history", {"dimension": "region", "segment": "north"}),
@@ -136,7 +138,54 @@ def test_model_rule_out_overrides_a_passing_rule(dropped):
         step("finish"),
     ]
     out = verify(loop(ctx, inv, [hyp("h1")], script), ctx)
+    assert label(out, "h1").label == "supported"
+    assert "ruled" in label(out, "h1").rule_note
+
+
+def test_a_failing_test_keeps_the_models_rule_out(dropped):
+    ctx, inv = dropped
+    script = [
+        step("call_tool", "segment_history", {"dimension": "region", "segment": "south"}),
+        step("rule_out", ids=["h1"], reason="south did not move", cites=["ev-1"]),
+        step("finish"),
+    ]
+    out = verify(loop(ctx, inv, [hyp("h1", (SOUTH,))], script), ctx)
     assert label(out, "h1").label == "ruled_out"
+
+
+def code_hyps(inv):
+    return [h for h in inv.hypotheses if h.id.startswith("c")]
+
+
+def test_code_tests_flagged_segments_the_model_left_out(dropped):
+    # dev-002: the model proposed only a data bug, so nothing tested the flagged segments
+    ctx, inv = dropped
+    bug = hyp("h1", (), cause="pipeline_data_bug", obj="sales")
+    out = verify(loop(ctx, inv, [bug], [step("finish")]), ctx)
+    north = [h for h in code_hyps(out) if h.pairs == [NORTH]]
+    assert len(north) == 1 and north[0].label == "supported"
+    assert north[0].cause_type == "internal_business_change"
+
+
+def test_code_adds_no_hypothesis_for_a_segment_already_claimed(dropped):
+    ctx, inv = dropped
+    out = verify(loop(ctx, inv, [hyp("h1")], [step("finish")]), ctx)
+    assert not [h for h in code_hyps(out) if NORTH in h.pairs]
+
+
+def test_code_tests_a_failed_check_the_model_left_out(broken):
+    ctx = broken("DELETE FROM sales WHERE CAST(sold_at AS DATE) = DATE '2024-06-26'")
+    inv = b1(ctx)
+    out = verify(loop(ctx, inv, [hyp("h1")], [step("finish")]), ctx)
+    bugs = [h for h in code_hyps(out) if h.cause_type == "pipeline_data_bug"]
+    assert [(h.object, h.label) for h in bugs] == [("sales", "supported")]
+
+
+def test_code_tests_no_change_on_a_quiet_week(toy_ctx):
+    inv = b1(toy_ctx)
+    out = verify(loop(toy_ctx, inv, [hyp("h1")], [step("finish")]), toy_ctx)
+    quiet = [h for h in code_hyps(out) if h.cause_type == "no_real_change"]
+    assert [h.label for h in quiet] == ["supported"]
 
 
 def test_decide_falls_back_when_put_it_back_cannot_run(toy_ctx):

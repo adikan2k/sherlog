@@ -2,7 +2,8 @@
 
 The model proposes and may rule out; it never labels anything supported. After the
 verify step has run each hypothesis's required tests, `decide` reads the cited evidence
-and labels the hypothesis supported, or unclear with the reason.
+and labels the hypothesis supported, or unclear with the reason. A passing test outranks
+the model's rule-out; a failing one leaves the rule-out standing (D-050).
 """
 
 from datetime import date, timedelta
@@ -135,10 +136,9 @@ def _business_decision(h: Hypothesis, inv: Investigation) -> str | None:
 
 
 def decide(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
-    """Supported when the cited evidence passes the rule for its cause type; unclear,
-    with the reason, otherwise. A hypothesis the model ruled out stays ruled out."""
-    if h.label == "ruled_out":
-        return h
+    """Supported when the cited evidence passes the rule for its cause type, even if the
+    model ruled it out (D-050); otherwise the model's rule-out stands, or unclear with the
+    reason."""
     if h.cause_type in BUSINESS:
         problem = _business_decision(h, inv)
     elif h.cause_type == "pipeline_data_bug":
@@ -150,5 +150,10 @@ def decide(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
     else:
         problem = _no_change_ok(inv)
     if problem is None:
-        return h.model_copy(update={"label": "supported", "rule_note": None})
+        note = None
+        if h.label == "ruled_out":
+            note = f"the model ruled this out ({h.rule_note}); its test passed"
+        return h.model_copy(update={"label": "supported", "rule_note": note})
+    if h.label == "ruled_out":
+        return h
     return h.model_copy(update={"label": "unclear", "rule_note": problem})

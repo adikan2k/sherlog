@@ -57,6 +57,17 @@ def test_tampered_evidence_drops_support(tested):
     assert out.hypotheses[0].label == "unclear" and "re-run" in out.hypotheses[0].rule_note
 
 
+def test_one_data_bug_in_several_tables_is_one_cause(dropped):
+    # F-010: a missing day fails the checks on orders, order_items and order_payments
+    ctx, inv = dropped
+    bugs = [
+        hyp(f"h{i}", (), cause="pipeline_data_bug", obj=t).model_copy(update={"label": "supported"})
+        for i, t in enumerate(("sales", "returns"), 1)
+    ]
+    a = adjudicate(inv.model_copy(update={"hypotheses": bugs}), ctx).adjudication
+    assert a.confidence != "low" and "one cause survived" in a.reasons[0]
+
+
 def test_uncovered_findings_lower_confidence(tested):
     ctx, inv = tested
     extra = SegmentFinding(

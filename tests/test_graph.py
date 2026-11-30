@@ -163,6 +163,9 @@ def test_trace_has_one_line_per_node(run, tmp_path):
 def test_budget_out_at_the_start_still_delivers(run):  # Review Focus 3
     _, go = run
     inv, _ = go(llm=FakeClient({"hypothesize": [BudgetExceeded("spent")]}))
-    assert inv.stop_reason == "budget reached" and inv.adjudication.abstain
-    assert inv.answer.cause_type is None and inv.answer.text.startswith("Sherlog:")
-    assert len(inv.answer.owners) == 2
+    assert inv.stop_reason == "budget reached" and inv.answer.text.startswith("Sherlog:")
+    # no model at all: code's own hypotheses still decide it (D-050), and B1+'s
+    # classification stands in for the model's
+    assert {h.id for h in inv.hypotheses if h.label == "supported"} <= {"c1", "c2", "c3", "c4"}
+    assert inv.answer.cause_type == "internal_business_change"
+    assert inv.classification.rule.startswith("b1+:")

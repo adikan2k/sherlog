@@ -1,18 +1,24 @@
-"""The verify step: code runs each open hypothesis's required tests, then decides
-(decisions D-041, D-047).
+"""The verify step: code runs each hypothesis's required tests, then decides
+(decisions D-041, D-047, D-050).
 
 The model may skip a test or run out of steps (F-008); the verdict does not depend on
-it. For every hypothesis the model did not rule out, code runs the tests its cause type
-needs, reusing any identical call already on the record, adds their evidence to the
-hypothesis's citations, and lets `decide` label it. The calls are ordinary tool calls
-(phase "verify"), so the adjudicator re-runs their evidence like any other.
+it. First code adds a hypothesis for each cause its own stages point to that no
+hypothesis covers (`code_hypotheses`), so the model's list can widen the search but never
+narrow it. Then, for every hypothesis, the ones the model ruled out included, code runs
+the tests its cause type needs, reusing any identical call already on the record, adds
+their evidence to the hypothesis's citations, and lets `decide` label it. The calls are
+ordinary tool calls (phase "verify"), so the adjudicator re-runs their evidence like any
+other.
 """
 
 import json
 from dataclasses import dataclass
+from datetime import timedelta
 
+from agent.config import versions_in
 from agent.context import RunContext
-from agent.record import Hypothesis, Investigation
+from agent.record import CauseType, Hypothesis, Investigation, Pair
+from agent.stats import BASELINE_WEEKS
 from agent.tools import call_tool
 from agent.verdicts import BUSINESS, decide
 
@@ -40,6 +46,59 @@ def required_calls(h: Hypothesis, ctx: RunContext) -> list[tuple[str, dict]]:
     return []
 
 
+TOP_SEGMENTS = 3
+
+
+def _code_hypothesis(
+    n: int, cause: CauseType, obj: str | None, pairs: list[Pair], claim: str
+) -> Hypothesis:
+    return Hypothesis(
+        id=f"c{n}",
+        cause_type=cause,
+        object=obj,
+        pairs=pairs,
+        cause_id="unknown",
+        claim=claim,
+        test_plan=[],
+        starts_on=None,
+    )
+
+
+def code_hypotheses(inv: Investigation, ctx: RunContext) -> list[Hypothesis]:
+    """A hypothesis for each cause code's own stages point to that no hypothesis covers
+    (D-050): a table with a failed check, a dashboard mismatch, a new definition, each of
+    the top flagged segments no business hypothesis names, and "no real change"."""
+    hs = inv.hypotheses
+    types = {h.cause_type for h in hs}
+    wanted: list[tuple[CauseType, str | None, list[Pair], str]] = []
+    bug_tables = {h.object for h in hs if h.cause_type == "pipeline_data_bug"}
+    for c in inv.checks:
+        if not c.passed and c.table not in bug_tables:
+            bug_tables.add(c.table)
+            wanted.append(("pipeline_data_bug", c.table, [], f"a data check on {c.table} failed"))
+    if inv.reconcile is not None and inv.reconcile.mismatch and "dashboard_logic_bug" not in types:
+        d = inv.reconcile.dashboard
+        wanted.append(("dashboard_logic_bug", d, [], f"the dashboard {d} disagrees"))
+    m = ctx.config.metrics[inv.alert.metric]
+    week = inv.alert.week_start
+    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6))
+    if new and "definition_change" not in types:
+        wanted.append(("definition_change", m.name, [], f"{m.name} has a new definition"))
+    claimed = {(p.dimension, p.segment) for h in hs if h.cause_type in BUSINESS for p in h.pairs}
+    flagged = [
+        f for f in (inv.scan.findings if inv.scan else []) if f.flagged or f.contrib_flagged
+    ][:TOP_SEGMENTS]
+    for f in flagged:
+        if (f.dimension, f.segment) not in claimed:
+            pair = Pair(dimension=f.dimension, segment=f.segment)
+            wanted.append(
+                ("internal_business_change", None, [pair], f"{f.dimension} = {f.segment} moved")
+            )
+    if "no_real_change" not in types:
+        wanted.append(("no_real_change", None, [], "nothing changed beyond normal variation"))
+    return [_code_hypothesis(n, *w) for n, w in enumerate(wanted, 1)]
+
+
 def _key(tool: str, args: dict) -> tuple[str, str]:
     return tool, json.dumps(args, sort_keys=True)
 
@@ -49,9 +108,12 @@ def verify(
 ) -> Investigation:
     done = {_key(c.tool, c.args): c.evidence_id for c in inv.tool_calls if c.evidence_id}
     used = 0
-    for index, h in enumerate(inv.hypotheses):
-        if h.label == "ruled_out":
-            continue
+    first_code = len(inv.hypotheses)
+    inv = inv.model_copy(update={"hypotheses": inv.hypotheses + code_hypotheses(inv, ctx)})
+    # code's own hypotheses are tested first, so the limits never starve them
+    order = list(range(first_code, len(inv.hypotheses))) + list(range(first_code))
+    for index in order:
+        h = inv.hypotheses[index]
         cites, made = list(h.cites), 0
         for tool, args in required_calls(h, ctx):
             key = _key(tool, args)

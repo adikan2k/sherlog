@@ -41,21 +41,6 @@ def test_data_bug_beats_an_echo_segment():
     assert winning_causes([business, bug]) == [bug]
 
 
-def test_two_tables_still_lower_confidence(broken):
-    ctx = broken(toy.DROP_NORTH_70)
-    inv = b1(ctx).model_copy(
-        update={
-            "hypotheses": [
-                supported(hyp("h1", (), "pipeline_data_bug", "sales")),
-                supported(hyp("h2", (), "pipeline_data_bug", "returns")),
-                supported(hyp("h3")),
-            ]
-        }
-    )
-    a = adjudicate(inv, ctx).adjudication
-    assert a.confidence == "low" and "2 causes" in " ".join(a.reasons)
-
-
 def test_a_data_bug_and_its_echo_are_one_cause(broken):
     ctx = broken(toy.DROP_NORTH_70)
     inv = b1(ctx).model_copy(
