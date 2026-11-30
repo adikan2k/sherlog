@@ -1,20 +1,37 @@
 """Command line for the evaluation side: simulated context, planted cases, scoring.
 
-python -m evals.cli changelog --dataset NAME --seed N   regenerate the committed background log
-python -m evals.cli context   --dataset NAME            build the context for the untouched data
+    python -m evals.cli changelog --dataset NAME --seed N   regenerate the committed background log
+    python -m evals.cli context   --dataset NAME            build the context for the untouched data
+    python -m evals.cli build     --case FILE               build one planted case
+    python -m evals.cli run       --case FILE               build it, then investigate it with B1
+
+Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
 """
 
 import argparse
 import sys
+from pathlib import Path
 
 import duckdb
 import yaml
 
 from agent import paths
 from agent.config import load_config
+from agent.context import open_context
+from agent.report import render_report, save_run
+from agent.runner import run_b1
+from evals.build import BuildError, build_case
+from evals.recipes import load_case, load_eval_config
 from evals.simulate import background_changelog, build_context, write_jsonl
 
-DEFAULT_CONTEXT_SEED = 20261130
+
+def eval_config_path(dataset: str) -> Path:
+    return paths.repo_root() / "evals" / "datasets" / f"{dataset}.yaml"
+
+
+def cases_dir(dataset: str) -> Path:
+    """Where built cases are cached. Safe to delete at any time."""
+    return paths.data_dir() / dataset / "cases"
 
 
 def _changelog(args: argparse.Namespace) -> int:
@@ -29,14 +46,60 @@ def _changelog(args: argparse.Namespace) -> int:
 
 def _context(args: argparse.Namespace) -> int:
     config = load_config(paths.dataset_dir(args.dataset))
+    seed = args.seed or load_eval_config(eval_config_path(args.dataset)).context_seed
     db_path = paths.base_db(args.dataset)
     if not db_path.is_file():
         print(f"no database at {db_path}; run: python -m agent.cli load", file=sys.stderr)
         return 2
     out = paths.data_dir() / args.dataset / "base" / "context"
     with duckdb.connect(str(db_path), read_only=True) as con:
-        build_context(con, config, paths.context_src_dir(args.dataset), out, seed=args.seed)
+        build_context(con, config, paths.context_src_dir(args.dataset), out, seed=seed)
     print(f"context written to {out}")
+    return 0
+
+
+def _build(case_path: Path):
+    case = load_case(case_path)
+    config = load_config(paths.dataset_dir(case.dataset))
+    eval_config = load_eval_config(eval_config_path(case.dataset))
+    built = build_case(
+        case,
+        config,
+        eval_config,
+        paths.base_db(case.dataset),
+        paths.context_src_dir(case.dataset),
+        cases_dir(case.dataset),
+    )
+    return case, config, built
+
+
+def _build_command(args: argparse.Namespace) -> int:
+    try:
+        case, _, built = _build(args.case)
+    except BuildError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    print(f"built {case.id} ({case.template}) at {built.db_path.parent}")
+    return 0
+
+
+def _run_command(args: argparse.Namespace) -> int:
+    try:
+        case, config, built = _build(args.case)
+    except BuildError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    with open_context(built.db_path, config, built.context_dir) as ctx:
+        inv = run_b1(case.alert, ctx)
+    out = paths.data_dir() / "runs" / case.dataset / f"{case.id}.json"
+    save_run(inv, out)
+    print(render_report(inv))
+    where = ", ".join(f"{p.dimension} = {p.segment}" for p in case.labels.where) or "-"
+    print(
+        f"ANSWER KEY ({case.id}, {case.template}): {case.labels.cause_type}; where {where}; "
+        f"owner {', '.join(case.labels.owner) or 'nobody'}"
+    )
+    print(f"saved {out}")
     return 0
 
 
@@ -47,15 +110,23 @@ def main(argv: list[str] | None = None) -> int:
     changelog = commands.add_parser("changelog", help="regenerate the background change log")
     changelog.add_argument("--dataset", required=True)
     changelog.add_argument("--seed", type=int, required=True)
-    changelog.set_defaults(run=_changelog)
+    changelog.set_defaults(handler=_changelog)
 
     context = commands.add_parser("context", help="build the context for the untouched data")
     context.add_argument("--dataset", required=True)
-    context.add_argument("--seed", type=int, default=DEFAULT_CONTEXT_SEED)
-    context.set_defaults(run=_context)
+    context.add_argument("--seed", type=int, help="default: context_seed in the eval config")
+    context.set_defaults(handler=_context)
+
+    build = commands.add_parser("build", help="build one planted case")
+    build.add_argument("--case", type=Path, required=True)
+    build.set_defaults(handler=_build_command)
+
+    run = commands.add_parser("run", help="build a planted case and investigate it with B1")
+    run.add_argument("--case", type=Path, required=True)
+    run.set_defaults(handler=_run_command)
 
     args = parser.parse_args(argv)
-    return args.run(args)
+    return args.handler(args)
 
 
 if __name__ == "__main__":

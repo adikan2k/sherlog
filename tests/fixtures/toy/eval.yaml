@@ -1,0 +1,9 @@
+# Evaluation config for the toy dataset used in tests. Same format as evals/datasets/<dataset>.yaml.
+dataset: toy
+context_seed: 1
+exclude_weeks: []
+# How to remove whole facts from each view: the key columns, and the tables to delete them from.
+facts:
+  sale_facts:
+    key: [sale_id]
+    cascade: [sales]

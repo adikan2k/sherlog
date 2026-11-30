@@ -167,3 +167,16 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** every number a reader sees is then a field in the saved file, next to the SQL that produced it, which is what the week-2 adjudicator and the replay website need. The runner is plain Python, so B1 needs no framework (D-014).
 - **Alternatives:** stages printing as they go (numbers on screen with no record behind them); a templating library for the report (a dependency for one page of text).
 - **Revisit if:** the report needs anything the record does not hold; then the record grows, not the report.
+
+## D-022 How a planted case is made: templates, recipes and a build cache
+- **Decision:**
+  - **A template** is a small module with three functions:
+    - `draw` picks a case's parameters from a seeded random generator: the metric, the week, the segment, the size;
+    - `apply` makes that change to a copy of the database, and returns the case's labels plus any change-log entries or pipeline-log edits it needs;
+    - `verify` proves in code that the change is really there.
+  - **A case** is a small YAML file: template, seed, alert, parameters, labels.
+  - **The builder** copies the base database, runs `apply`, checks the labels it returns equal the case file's, writes the simulated context, and caches the result in a folder named by a hash of the recipe and the base data's fingerprint. A finished build is marked by a `DONE` file written last, so an interrupted build is redone.
+  - **Facts are removed whole.** For Olist a fact is an order, with its items and payments. What "a fact" is lives in `evals/datasets/<dataset>.yaml`, not in code.
+- **Why:** labels come from the same parameters that made the change, so a label cannot drift from its case. Seeds make every case rebuildable exactly. The cache means a case is built once, and deleting the cache folder loses nothing.
+- **Alternatives:** hand-written SQL per case (fifteen one-off scripts, no reuse for held-out or the second dataset); storing the case databases (a few GB inside OneDrive, D-012).
+- **Revisit if:** a case type cannot be expressed as one change to a copy of the base data.

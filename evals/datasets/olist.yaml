@@ -1,0 +1,25 @@
+# Evaluation config for Olist: where cases may be planted, and how facts are removed.
+dataset: olist
+
+# Seed for the simulated pipeline log's timings.
+context_seed: 20261130
+
+# Weeks no case may be planted in: real events, and the end of the data.
+# A case planted on top of a real event would test two things at once.
+exclude_weeks:
+  - {start: 2017-11-20, end: 2017-12-03, reason: Black Friday week and the week after}
+  - {start: 2017-12-18, end: 2018-01-14, reason: Christmas and New Year}
+  - {start: 2018-03-05, end: 2018-04-22, reason: March 2018 delivery crisis}
+  - {start: 2018-05-21, end: 2018-06-10, reason: truckers' strike and recovery}
+  - {start: 2018-06-11, end: 2018-07-15, reason: 2018 World Cup (weekly volume dips in early July)}
+  - {start: 2018-08-20, end: 2018-12-31, reason: fading tail of the data}
+
+# A fact is a whole order: its payments, items and the order row are removed together,
+# so every view stays consistent. Both views key their facts by order.
+facts:
+  order_facts:
+    key: [order_id]
+    cascade: [order_payments, order_items, orders]
+  item_facts:
+    key: [order_id]
+    cascade: [order_payments, order_items, orders]

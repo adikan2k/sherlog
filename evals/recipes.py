@@ -1,0 +1,99 @@
+"""What a planted case is, and the evaluation config of a dataset (decisions D-012, D-022).
+
+A case file says how to rebuild the case (template, seed, parameters) and what
+the right answer is (labels). Only the evaluation side reads labels; the agent
+is never given a case file.
+"""
+
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel
+
+from agent.record import Alert, CauseType
+
+
+class WherePair(BaseModel):
+    dimension: str
+    segment: str
+
+
+class Labels(BaseModel):
+    """The right answer for a case, scored by evals/score.py (DESIGN 5.1)."""
+
+    cause_type: CauseType
+    owner: list[str]  # the team or teams that should act; [] means nobody
+    where: list[WherePair] = []  # the planted segment(s), for a business cause
+    # segments that moved only because they overlap the planted one
+    correlated: list[WherePair] = []
+    where_table: str | None = None  # for a data bug: the broken table
+    where_check: str | None = None  # for a data bug: the check that should fail
+    mechanism: Literal["within", "mix"] | None = None  # ratio metrics only
+    why: str  # a cause id from evals/causes.yaml, or "unknown"
+
+
+class Case(BaseModel):
+    id: str
+    dataset: str
+    split: Literal["dev", "heldout"]
+    template: str
+    seed: str  # the case's own seed; random.Random(seed) always draws the same values
+    redraws: int = 0  # how many draws failed their self-check before this one
+    alert: Alert
+    params: dict
+    labels: Labels
+
+
+class ExcludedWindow(BaseModel):
+    start: date
+    end: date
+    reason: str
+
+
+class Period(BaseModel):
+    name: str
+    start: date
+    end: date
+
+
+class FactConfig(BaseModel):
+    """How to remove whole facts from a view: their key columns, and the tables to delete from."""
+
+    key: list[str]
+    cascade: list[str]
+
+
+class EvalConfig(BaseModel):
+    dataset: str
+    context_seed: int
+    exclude_weeks: list[ExcludedWindow] = []
+    periods: list[Period] = []
+    facts: dict[str, FactConfig]
+    targets: dict[str, list[dict]] = {}  # template name -> dataset-specific targets
+    events: list[dict] = []
+    dev_seed: int | None = None
+    dev_plan: list[dict] = []
+
+    def excluded(self, week: date) -> str | None:
+        """The reason a week may not be planted in, or None."""
+        last = week + timedelta(days=6)
+        for window in self.exclude_weeks:
+            if week <= window.end and last >= window.start:
+                return window.reason
+        return None
+
+
+def load_case(path: Path) -> Case:
+    return Case.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def save_case(case: Case, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = yaml.safe_dump(case.model_dump(mode="json"), sort_keys=False, allow_unicode=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def load_eval_config(path: Path) -> EvalConfig:
+    return EvalConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))

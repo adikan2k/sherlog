@@ -1,0 +1,133 @@
+"""The template contract and the helpers templates share (decision D-022).
+
+A template has three functions:
+  draw(env)                         -> (alert, params)  pick a case at random, from a seed
+  apply(con, alert, params, env)    -> Applied          make the change to a copy of the data
+  verify(case_con, base_con, ...)   -> bool             prove the change is really there
+"""
+
+import random
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Literal
+
+import duckdb
+from pydantic import BaseModel
+
+from agent.config import DatasetConfig, MetricConfig
+from agent.metrics import MISSING
+from agent.record import Alert
+from agent.stats import BASELINE_WEEKS, HISTORY_MIN
+from evals.recipes import EvalConfig, FactConfig, Labels, WherePair
+
+
+class DrawError(ValueError):
+    """This draw cannot make a case (for example, no segment big enough). Draw again."""
+
+
+class Applied(BaseModel):
+    labels: Labels
+    extra_changes: list[dict] = []  # change-log entries the case adds
+    pipeline_edits: list[dict] = []  # edits to the generated pipeline log
+
+
+@dataclass
+class DrawEnv:
+    config: DatasetConfig
+    eval_config: EvalConfig
+    owners: dict
+    base_con: duckdb.DuckDBPyConnection  # the untouched data, read-only
+    rng: random.Random
+    weeks: Callable[[str], list[date]]  # metric name -> weeks a case may be planted in
+
+
+@dataclass(frozen=True)
+class Template:
+    name: str
+    expect: Literal["moved", "no_real_change"]  # what the baseline stage should say on the case
+    draw: Callable[[DrawEnv], tuple[Alert, dict]]
+    apply: Callable[..., Applied]
+    verify: Callable[..., bool]
+
+
+def simple_weeks(config: DatasetConfig, eval_config: EvalConfig) -> list[date]:
+    """Weeks with room for a baseline and history, and outside every excluded window."""
+    week = config.data_start + timedelta(weeks=BASELINE_WEEKS + HISTORY_MIN)
+    weeks = []
+    while week <= config.data_end:
+        if eval_config.excluded(week) is None:
+            weeks.append(week)
+        week += timedelta(weeks=1)
+    return weeks
+
+
+def _lit(d: date) -> str:
+    return f"DATE '{d.isoformat()}'"
+
+
+def segment_condition(dimension: str) -> str:
+    """SQL matching one segment of a dimension, the same way metrics.segment_totals names it."""
+    return f"COALESCE(CAST({dimension} AS VARCHAR), '{MISSING}') = ?"
+
+
+def fact_keys(
+    con: duckdb.DuckDBPyConnection,
+    metric: MetricConfig,
+    facts: FactConfig,
+    week: date,
+    segments: dict[str, str],
+) -> list[tuple]:
+    """The keys of the facts the metric counts in that week, within the given segments, sorted."""
+    keys = ", ".join(facts.key)
+    conditions = [
+        f"{metric.date_column} >= {_lit(week)}",
+        f"{metric.date_column} < {_lit(week + timedelta(days=7))}",
+    ]
+    if metric.filter:
+        conditions.append(f"({metric.filter})")
+    conditions += [segment_condition(dimension) for dimension in segments]
+    sql = (
+        f"SELECT DISTINCT {keys} FROM {metric.source} "
+        f"WHERE {' AND '.join(conditions)} ORDER BY {keys}"
+    )
+    return con.execute(sql, list(segments.values())).fetchall()
+
+
+def remove_facts(
+    con: duckdb.DuckDBPyConnection,
+    metric: MetricConfig,
+    facts: FactConfig,
+    keys: list[tuple],
+    planted: set[str],
+) -> list[WherePair]:
+    """Delete the given facts from every cascade table. Returns the correlated segments.
+
+    A correlated segment is, for each dimension not planted, the segment holding the
+    most removed facts, if it holds at least half of them. It moved only because it
+    overlaps the planted segment.
+    """
+    key = ", ".join(facts.key)
+    con.execute(
+        f"CREATE OR REPLACE TEMP TABLE _removed AS SELECT {key} FROM {metric.source} LIMIT 0"
+    )
+    placeholders = ", ".join("?" for _ in facts.key)
+    con.executemany(f"INSERT INTO _removed VALUES ({placeholders})", [list(k) for k in keys])
+
+    correlated = []
+    for dimension in metric.dimensions:
+        if dimension in planted or not keys:
+            continue
+        rows = con.execute(
+            f"SELECT COALESCE(CAST({dimension} AS VARCHAR), '{MISSING}') AS segment, "
+            f"COUNT(DISTINCT ({key})) AS n "
+            f"FROM {metric.source} JOIN _removed USING ({key}) "
+            f"GROUP BY 1 ORDER BY n DESC, segment LIMIT 1"
+        ).fetchall()
+        if rows and rows[0][1] * 2 >= len(keys):
+            correlated.append(WherePair(dimension=dimension, segment=rows[0][0]))
+
+    for table in facts.cascade:
+        con.execute(f"DELETE FROM {table} WHERE ({key}) IN (SELECT {key} FROM _removed)")
+    con.execute("DROP TABLE _removed")
+    return correlated

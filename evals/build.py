@@ -1,0 +1,97 @@
+"""Turns a case file into a database and a company context (decision D-022).
+
+The result is cached in a folder named by a hash of the recipe and of the base
+data's fingerprint, so a case is built once and any change to either rebuilds
+it. A DONE file is written last; a folder without one is rebuilt from scratch.
+"""
+
+import hashlib
+import json
+import random
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+import duckdb
+import yaml
+
+from agent.config import DatasetConfig
+from evals.recipes import Case, EvalConfig
+from evals.simulate import build_context
+from evals.templates import TEMPLATES
+from evals.templates.base import DrawEnv, simple_weeks
+
+
+class BuildError(RuntimeError):
+    """The case cannot be built as written."""
+
+
+@dataclass(frozen=True)
+class BuiltCase:
+    db_path: Path
+    context_dir: Path
+
+
+def recipe_hash(case: Case, base_fingerprint: str) -> str:
+    """Same recipe on the same base data -> same hash. The case's id and labels don't count."""
+    recipe = case.model_dump(
+        mode="json", include={"dataset", "template", "seed", "alert", "params"}
+    )
+    payload = json.dumps({"recipe": recipe, "base": base_fingerprint}, sort_keys=True)
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
+def base_fingerprint(base_db: Path) -> str:
+    with duckdb.connect(str(base_db), read_only=True) as con:
+        return con.execute("SELECT value FROM _meta WHERE key = 'fingerprint'").fetchone()[0]
+
+
+def build_case(
+    case: Case,
+    config: DatasetConfig,
+    eval_config: EvalConfig,
+    base_db: Path,
+    context_src: Path,
+    out_root: Path,
+) -> BuiltCase:
+    folder = out_root / recipe_hash(case, base_fingerprint(base_db))
+    built = BuiltCase(db_path=folder / "case.duckdb", context_dir=folder / "context")
+    if (folder / "DONE").is_file():
+        return built
+    if folder.exists():
+        shutil.rmtree(folder)  # an unfinished build: start again
+    folder.mkdir(parents=True)
+    shutil.copy(base_db, built.db_path)
+
+    owners = yaml.safe_load((context_src / "owners.yaml").read_text(encoding="utf-8"))
+    template = TEMPLATES[case.template]
+    with (
+        duckdb.connect(str(base_db), read_only=True) as base_con,
+        duckdb.connect(str(built.db_path)) as con,
+    ):
+        env = DrawEnv(
+            config=config,
+            eval_config=eval_config,
+            owners=owners,
+            base_con=base_con,
+            rng=random.Random(f"{case.seed}:apply"),
+            weeks=lambda metric: simple_weeks(config, eval_config),
+        )
+        applied = template.apply(con, case.alert, case.params, env)
+        if applied.labels != case.labels:
+            raise BuildError(
+                f"case {case.id}: the labels the template produced differ from the case file's\n"
+                f"  template: {applied.labels.model_dump_json()}\n"
+                f"  case:     {case.labels.model_dump_json()}"
+            )
+        build_context(
+            con,
+            config,
+            context_src,
+            built.context_dir,
+            seed=eval_config.context_seed,
+            extra_changes=applied.extra_changes,
+            pipeline_edits=applied.pipeline_edits,
+        )
+    (folder / "DONE").write_text("", encoding="utf-8")
+    return built

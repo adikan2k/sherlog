@@ -1,0 +1,27 @@
+id: dev-000
+dataset: olist
+split: dev
+template: segment_drop
+seed: manual:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-04-30'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  mechanism: null
+  why: unknown
