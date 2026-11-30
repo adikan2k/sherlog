@@ -477,3 +477,5 @@ builder would; its questions are answered in sections 5 and 6.
 2. Trailing four weeks with a noise band.
 3. A forecasting model. Best with trend and holidays; a dependency and the
    hardest to explain.
+
+> **Week 2:** the agent and its guardrails are designed in `docs/DESIGN-WEEK2.md`.
