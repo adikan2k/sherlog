@@ -154,3 +154,5 @@ decided, what surprised me.
 | dev-030 | nothing_happened | no_real_change | internal_business_change 1/3 | no_real_change 1/1 | no_real_change 3/3 | no_real_change 3/3 |
 
 </details>
+
+- Task 15: the second full week-2 eval, on the code with the final review's fixes (D-040). $0.16 spent, mostly cache hits (so latency shows "n/a (cached)"; the first run measured 47 s median per agent investigation). Total week-2 API spend: $0.73. Agent cause type 0.29 [0.14, 0.44], up from 0.22, still behind B1+ 0.63 and the ablation 0.61. By kind of case: on the 15 business changes the agent got 0 of 45 runs (26 abstained, 19 "no real change"; F-006, F-007); on the 15 others it got 0.58. B0 answered "business change" on 84 of 90 runs. Report in evals/results/week2_eval.md.
