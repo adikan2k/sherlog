@@ -123,7 +123,9 @@ def test_an_external_event_routes_to_the_metrics_owner(broken):
     ctx = with_event(broken(BROAD_30))
     inv = b1(ctx).model_copy(
         update={
-            "classification": Classification(cause_type="external_event", object=None, rule="model"),
+            "classification": Classification(
+                cause_type="external_event", object=None, rule="model"
+            ),
             "hypotheses": [supported(hyp("h1", cause="external_event"))],
         }
     )
