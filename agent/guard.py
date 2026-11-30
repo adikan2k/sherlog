@@ -8,7 +8,9 @@ Rules, checked by parsing the SQL with sqlglot, never by matching text:
   - at least one configured table is read (so a constant cannot pose as evidence);
   - no table function and no file, SQL-string or settings function (read_csv, query,
     getenv, LATERAL over a function...), so nothing reaches a file;
-  - a LIMIT of whole rows, added if missing and lowered to 1,000 at most.
+  - a LIMIT of whole rows, added if missing and lowered to 1,000 at most;
+  - ORDER BY ALL when the query has no ORDER BY, so its rows (and which ones the LIMIT
+    keeps) come back in one order on every run (D-054).
 It then runs on the read-only connection, interrupted after 5 seconds.
 """
 
@@ -99,6 +101,8 @@ def guard_sql(sql: str, allowed: set[str], max_limit: int = MAX_LIMIT) -> str:
     if real == 0:
         raise SqlRejected("the query must read at least one configured table or view")
 
+    if tree.args.get("order") is None:  # rows in one order, so prompts repeat (D-054)
+        tree = tree.order_by("ALL", dialect="duckdb")
     limit = tree.args.get("limit")
     if limit is not None:
         options = limit.args.get("limit_options")

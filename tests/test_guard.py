@@ -32,6 +32,27 @@ def test_union_of_selects_is_allowed():
     guard_sql("SELECT 1 AS x FROM sales UNION SELECT 2 FROM sale_facts", ALLOWED)
 
 
+def test_unordered_query_gets_order_by_all():  # F-014, D-054
+    assert guard_sql("SELECT region FROM sales", ALLOWED).endswith("ORDER BY ALL LIMIT 1000")
+    union = guard_sql("SELECT 1 AS x FROM sales UNION SELECT 2 FROM sale_facts", ALLOWED)
+    assert union.endswith("ORDER BY ALL LIMIT 1000")
+    # the CTE is left alone; the order goes on the query's top level
+    cte = guard_sql("WITH n AS (SELECT region FROM sales) SELECT * FROM n", ALLOWED)
+    assert cte.count("ORDER BY") == 1 and cte.endswith("ORDER BY ALL LIMIT 1000")
+
+
+def test_models_own_order_is_kept():
+    out = guard_sql("SELECT region, sold_at FROM sales ORDER BY sold_at DESC LIMIT 5", ALLOWED)
+    assert out.endswith("ORDER BY sold_at DESC LIMIT 5") and "ALL" not in out
+
+
+def test_unordered_rows_come_back_in_one_order(toy_ctx):
+    # without an order, which rows a LIMIT keeps is up to DuckDB; with ORDER BY ALL it is not
+    sql = "SELECT region, channel, SUM(amount) AS total FROM sales GROUP BY region, channel LIMIT 3"
+    rows = run_guarded(toy_ctx.con, sql, ALLOWED)
+    assert rows == sorted(run_guarded(toy_ctx.con, sql.replace(" LIMIT 3", ""), ALLOWED))[:3]
+
+
 def test_rejects_two_statements():
     assert "one statement" in rejected("SELECT 1 FROM sales; SELECT 2 FROM sales")
 
