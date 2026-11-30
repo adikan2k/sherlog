@@ -65,6 +65,23 @@ class FactConfig(BaseModel):
     cascade: list[str]
 
 
+class Figure(BaseModel):
+    """A number quoted about a real event, and the one SQL query that computes it our way."""
+
+    label: str
+    sql: str
+    quoted: float
+    unit: Literal["count", "relative", "share", "ratio"]
+
+
+class EventCheck(BaseModel):
+    """A real event: the alert it would raise, and the figures quoted about it."""
+
+    name: str
+    alert: Alert
+    figures: list[Figure]
+
+
 class EvalConfig(BaseModel):
     dataset: str
     context_seed: int
@@ -72,7 +89,7 @@ class EvalConfig(BaseModel):
     periods: list[Period] = []
     facts: dict[str, FactConfig]
     targets: dict[str, list[dict]] = {}  # template name -> dataset-specific targets
-    events: list[dict] = []
+    events: list[EventCheck] = []
     dev_seed: int | None = None
     dev_plan: list[dict] = []
 

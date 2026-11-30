@@ -4,6 +4,16 @@ Dated notes, newest first. A few lines per session: what was built, what was
 decided, what surprised me.
 
 ## 2026-11-29
+- Task 11 done: the clean-data backtest and the real-event check (`evals/results/`). 169 tests pass.
+- **Backtest** (18 seconds): the four data checks never fail on a clean week. False alarms from the band are 0% for orders, 0% for revenue in 2017 but 12.5% in 2018, 6.5% and 18.8% for the late rate, and 6.5% and 0% for delivery days. Every 2018 flag is a week just after a real event whose baseline still contains it: the revenue rebound after the World Cup, the late rate recovering after Christmas. **Ruling: no constant changed**, because a trend adjustment would not fix aftermath. Logged as F-001.
+- **Real events, computed once:**
+  - Black Friday reproduces exactly (1,166 orders; next-best day 499 against the quoted 498).
+  - The strike: other states −57.6% (quoted −54%) reproduces; São Paulo −32.5% (quoted −38%) does not; the late rate more than tripled (quoted "doubled").
+  - The quoted March 19.0% is by *purchase* date; by delivery date March is 13.1%.
+  - The 2017 "normal" is 4.3%, not 5.6%.
+
+  The gameplan's table now carries our figures.
+- **D-001 tripwire:** the strike's late-rate week sits inside the band. **Ruling: keep Olist.** The event is plain in the raw data, so the miss is the band's (F-001), not the dataset's. Raised for the owner in the week summary.
 - **Day-3 target reached** (Task 10): one planted case runs end to end from the command line with statistics only. `python -m evals.cli run --case evals/cases/dev/dev-000.yaml` builds the case (60% of São Paulo sellers' orders removed in the week of 2018-04-30) and B1 gets everything right: business change, seller state = SP, owner marketplace. It ignored three harmless change-log entries near the date. 158 tests pass.
 - **First attempt missed, and why.** The same kind of case planted on 2018-08-06 (60% of São Paulo *customers'* orders) came back "no real change": −13.8% against a normal range of −54% to +62%. The 20 weeks of history behind that week hold the strike (−47%, −40%) and the World Cup swings (−31%, +29%, +44%), and its baseline holds the World Cup's 988-order week. Not a code bug; the band learns real events as normal swing.
 - **How wide the band is, measured on clean weeks** (excluding event windows): false alarms with ±3 spreads are orders 0%, revenue 4.2%, late rate 10.6%, delivery days 4.3%; with ±2 spreads they would be 10%, 12%, 19%, 17%. The clean data does not support narrowing the band, so nothing changes before the Task 11 backtest. The consequence: a planted change only counts as "meant to be found" if it moves the total by more than normal weekly swing, about 30% for orders even in calm 2018 weeks. Small segments cannot produce findable cases.

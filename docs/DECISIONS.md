@@ -180,3 +180,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** labels come from the same parameters that made the change, so a label cannot drift from its case. Seeds make every case rebuildable exactly. The cache means a case is built once, and deleting the cache folder loses nothing.
 - **Alternatives:** hand-written SQL per case (fifteen one-off scripts, no reuse for held-out or the second dataset); storing the case databases (a few GB inside OneDrive, D-012).
 - **Revisit if:** a case type cannot be expressed as one change to a copy of the base data.
+
+## D-023 Measuring the detector on clean data, and checking the real events once
+- **Decision:**
+  - **Backtest.** Run the band and the four data checks over every week of the untouched data, for every metric. A week is *flagged* if the band says it moved or any check fails. The false-alarm rate is the share of ordinary judgeable weeks flagged, split into the growth period (2017) and the plateau (2018). Weeks inside a known real-event window are listed separately with their verdict and left out of the rate.
+  - **Trigger.** If a metric's rate is clearly above 10%, find out which part flags it. A validation threshold may be moved once, with the reason in D-018. If the band is the cause, consider a trend adjustment and log it in `FAILURES.md`.
+  - **Real events.** Compute each figure the gameplan quotes once, with our own metric definitions, and record what we get. Within 10% of the quoted figure counts as reproduced; otherwise the gameplan is corrected to our figure. No trying filters until a number matches.
+- **Why:** this is a free, honest measure of the detector before any case is scored, and the only place its constants may be tuned (D-013). The backtest measures false alarms, not misses, so the real-event check is the measure of misses.
+- **Alternatives:** tuning the band on planted cases (that is tuning to the test); matching the quoted figures by adjusting filters (that proves nothing).
+- **Revisit if:** a real event is invisible in the raw figures themselves; then D-001 (the choice of dataset) is in question.

@@ -117,9 +117,9 @@ Alert (CLI / webhook)
 
 | Event | What the data shows (per independent analyses) | Tests |
 |---|---|---|
-| Black Friday, Nov 24, 2017 | 1,166 orders vs. 498 on the month's next-best day | Recognizes a known calendar event instead of hunting for a bug |
-| Truckers' strike, from May 21, 2018 | Orders down 38% in São Paulo, 54% elsewhere; late rate doubled within five days | Drop with a geographic pattern (two cases: orders, delivery days) |
-| March 2018 delivery crisis | 19.0% late vs. a normal 5.6%; a postal strike that month doesn't fit the timing | Red herring |
+| Black Friday, Nov 24, 2017 | 1,166 orders vs. 498 on the month's next-best day (reproduced by Sherlog, 2026-11-29: 1,166 and 499) | Recognizes a known calendar event instead of hunting for a bug |
+| Truckers' strike, from May 21, 2018 | Orders down 32.5% in São Paulo and 57.6% elsewhere (strike week against the median of the four weeks before); late rate 3.3 times the week before (computed by Sherlog, 2026-11-29; the outside analyses quoted 38%, 54% and "doubled") | Drop with a geographic pattern (two cases: orders, delivery days) |
+| March 2018 delivery crisis | 19.0% of March 2018 purchases delivered late (13.1% of March deliveries) vs. 4.3% across 2017 deliveries (computed by Sherlog, 2026-11-29; the quoted 19.0% is by purchase date, the quoted 5.6% "normal" did not reproduce); a postal strike that month doesn't fit the timing | Red herring |
 | Post-strike "late rate collapse" | Late rate looks better because delivery promises were padded | A metric that improves while reality got worse |
 | Dataset tail, Aug–Oct 2018 | Volume fades because of how the data was cut | Says "data completeness," not a business cause |
 

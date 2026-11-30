@@ -345,3 +345,44 @@ the scoreboard will show it.
 **Lines to be able to say in an interview**
 - "The report computes nothing. Every figure is a field in the saved run, next to its SQL."
 - "B1 is ten lines of plain Python over the same stage functions the agent uses, so any difference in the scores is the model's doing."
+
+---
+
+## Gate 7b — The backtest and the real-event check (Task 11)
+
+**What it is for.** Measuring the detector honestly *before* any case is
+scored. This is the only point where its thresholds may be tuned, and only on
+clean data.
+
+**File by file**
+- `evals/backtest.py` runs the band and the four checks over every week of the untouched data, for every metric. On clean data any flag is a false alarm, except in the weeks of real events, which are listed apart. Rates are split into 2017 (growth) and 2018 (plateau).
+- `evals/events.py` takes each real event from `evals/datasets/olist.yaml` and does two things: asks the band about its alert week, and runs each quoted figure's single SQL query once. Within 10% of the quoted value counts as reproduced.
+- Results are written to `evals/results/backtest_olist.md` and `events_olist.md`.
+
+**What it found**
+
+| | 2017 | 2018 |
+|---|---|---|
+| Orders | 0% | 0% |
+| Revenue | 0% | 12.5% (2 of 16) |
+| Late rate | 6.5% | 18.8% (3 of 16) |
+| Delivery days | 6.5% | 0% |
+
+The data checks never failed on a clean week. Every 2018 flag is the week just
+*after* a real event, whose four-week baseline still holds the event: revenue
+rebounding after the World Cup, the late rate recovering after Christmas. They
+are real reversals, not noise. So nothing was tuned, and the failure is logged
+as F-001, "the band is calendar-blind".
+
+**Real events**
+
+| Event | The band says | Figures |
+|---|---|---|
+| Black Friday | moved (+176%) | 1,166 orders, exactly as quoted |
+| Strike, orders | moved (−47%) | other states −57.6% (quoted −54%); São Paulo −32.5% (quoted −38%) |
+| Strike, late rate | **not flagged** | late rate 3.3× the week before (quoted "doubled") |
+| March 2018 crisis | moved | 19.0% late *by purchase date*, matching the quote; 13.1% by delivery date |
+
+**Lines to be able to say in an interview**
+- "I measured false alarms on clean data before scoring a single case, and I didn't tune to make the numbers look good: the excess flags were real aftermath of events, so I logged them as a known failure."
+- "I recomputed every figure I'd quoted from outside analyses, once, with my own definitions. Two reproduced, the rest I corrected, and the March figure turned out to depend on which date column you use."

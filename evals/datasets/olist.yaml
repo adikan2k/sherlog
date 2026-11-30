@@ -23,3 +23,94 @@ facts:
   item_facts:
     key: [order_id]
     cascade: [order_payments, order_items, orders]
+
+# The backtest reports false alarms separately for the growth year and the plateau.
+periods:
+  - {name: growth (2017), start: 2017-01-02, end: 2017-12-31}
+  - {name: plateau (2018), start: 2018-01-01, end: 2018-08-19}
+
+# Real events and the figures the gameplan quotes for them ("per independent analyses").
+# Each figure is computed ONCE with our own definitions (decision D-023). A figure that
+# does not come within 10% is reported as ours; no query is adjusted to make it match.
+events:
+  - name: Black Friday 2017
+    alert: {metric: orders, week_start: 2017-11-20}
+    figures:
+      - label: orders on 2017-11-24
+        unit: count
+        quoted: 1166
+        sql: |
+          SELECT COUNT(*) FROM order_facts
+          WHERE purchased_on = DATE '2017-11-24'
+            AND order_status NOT IN ('canceled', 'unavailable')
+      - label: next-best day in November 2017
+        unit: count
+        quoted: 498
+        sql: |
+          SELECT MAX(n) FROM (
+            SELECT purchased_on, COUNT(*) AS n FROM order_facts
+            WHERE purchased_on >= DATE '2017-11-01' AND purchased_on < DATE '2017-12-01'
+              AND purchased_on <> DATE '2017-11-24'
+              AND order_status NOT IN ('canceled', 'unavailable')
+            GROUP BY 1)
+  - name: "Truckers' strike: orders"
+    alert: {metric: orders, week_start: 2018-05-21}
+    figures:
+      - label: "São Paulo customers: strike week against the median of the 4 weeks before"
+        unit: relative
+        quoted: -0.38
+        sql: |
+          WITH w AS (
+            SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS wk, COUNT(*) AS n
+            FROM order_facts
+            WHERE customer_state = 'SP' AND order_status NOT IN ('canceled', 'unavailable')
+              AND purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28'
+            GROUP BY 1)
+          SELECT (SELECT n FROM w WHERE wk = DATE '2018-05-21')
+               / (SELECT median(n) FROM w WHERE wk < DATE '2018-05-21') - 1
+      - label: "Other states: strike week against the median of the 4 weeks before"
+        unit: relative
+        quoted: -0.54
+        sql: |
+          WITH w AS (
+            SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS wk, COUNT(*) AS n
+            FROM order_facts
+            WHERE customer_state <> 'SP' AND order_status NOT IN ('canceled', 'unavailable')
+              AND purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28'
+            GROUP BY 1)
+          SELECT (SELECT n FROM w WHERE wk = DATE '2018-05-21')
+               / (SELECT median(n) FROM w WHERE wk < DATE '2018-05-21') - 1
+  - name: "Truckers' strike: late rate"
+    alert: {metric: late_rate, week_start: 2018-05-28}
+    figures:
+      - label: "late rate, deliveries in the week after the strike began, against the week before it"
+        unit: ratio
+        quoted: 2.0
+        sql: |
+          SELECT AVG(is_late) FILTER (WHERE delivered_on >= DATE '2018-05-28')
+               / AVG(is_late) FILTER (WHERE delivered_on < DATE '2018-05-21')
+          FROM order_facts
+          WHERE is_delivered = 1
+            AND delivered_on >= DATE '2018-05-14' AND delivered_on < DATE '2018-06-04'
+            AND NOT (delivered_on >= DATE '2018-05-21' AND delivered_on < DATE '2018-05-28')
+  - name: March 2018 delivery crisis
+    alert: {metric: late_rate, week_start: 2018-03-26}
+    figures:
+      - label: late rate, deliveries in March 2018
+        unit: share
+        quoted: 0.190
+        sql: |
+          SELECT AVG(is_late) FROM order_facts WHERE is_delivered = 1
+            AND delivered_on >= DATE '2018-03-01' AND delivered_on < DATE '2018-04-01'
+      - label: "late rate, purchases in March 2018 (note: the other date column)"
+        unit: share
+        quoted: 0.190
+        sql: |
+          SELECT AVG(is_late) FROM order_facts WHERE is_delivered = 1
+            AND purchased_on >= DATE '2018-03-01' AND purchased_on < DATE '2018-04-01'
+      - label: "late rate, all 2017 deliveries (the quoted 'normal')"
+        unit: share
+        quoted: 0.056
+        sql: |
+          SELECT AVG(is_late) FROM order_facts WHERE is_delivered = 1
+            AND delivered_on >= DATE '2017-01-01' AND delivered_on < DATE '2018-01-01'

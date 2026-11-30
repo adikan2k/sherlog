@@ -4,6 +4,8 @@
     python -m evals.cli context   --dataset NAME            build the context for the untouched data
     python -m evals.cli build     --case FILE               build one planted case
     python -m evals.cli run       --case FILE               build it, then investigate it with B1
+    python -m evals.cli backtest  --dataset NAME            false alarms on clean data
+    python -m evals.cli events    --dataset NAME            real events and their quoted figures
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
 """
@@ -20,7 +22,9 @@ from agent.config import load_config
 from agent.context import open_context
 from agent.report import render_report, save_run
 from agent.runner import run_b1
+from evals.backtest import backtest
 from evals.build import BuildError, build_case
+from evals.events import check_events, events_summary
 from evals.recipes import load_case, load_eval_config
 from evals.simulate import background_changelog, build_context, write_jsonl
 
@@ -103,6 +107,39 @@ def _run_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def _open_base(dataset: str):
+    config = load_config(paths.dataset_dir(dataset))
+    context_dir = paths.data_dir() / dataset / "base" / "context"
+    return open_context(paths.base_db(dataset), config, context_dir)
+
+
+def _write_result(dataset: str, name: str, title: str, body: str) -> Path:
+    out = paths.repo_root() / "evals" / "results" / f"{name}_{dataset}.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(f"# {title}: {dataset}\n\n{body}", encoding="utf-8")
+    return out
+
+
+def _backtest_command(args: argparse.Namespace) -> int:
+    eval_config = load_eval_config(eval_config_path(args.dataset))
+    with _open_base(args.dataset) as ctx:
+        summary = backtest(ctx, eval_config).summary()
+    print(summary)
+    print(
+        f"written to {_write_result(args.dataset, 'backtest', 'Backtest on clean data', summary)}"
+    )
+    return 0
+
+
+def _events_command(args: argparse.Namespace) -> int:
+    eval_config = load_eval_config(eval_config_path(args.dataset))
+    with _open_base(args.dataset) as ctx:
+        summary = events_summary(check_events(ctx, eval_config))
+    print(summary)
+    print(f"written to {_write_result(args.dataset, 'events', 'Real-event check', summary)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -124,6 +161,14 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("run", help="build a planted case and investigate it with B1")
     run.add_argument("--case", type=Path, required=True)
     run.set_defaults(handler=_run_command)
+
+    for name, handler, help_text in (
+        ("backtest", _backtest_command, "false alarms of the band and checks on clean data"),
+        ("events", _events_command, "the real events and their quoted figures"),
+    ):
+        command = commands.add_parser(name, help=help_text)
+        command.add_argument("--dataset", required=True)
+        command.set_defaults(handler=handler)
 
     args = parser.parse_args(argv)
     return args.handler(args)
