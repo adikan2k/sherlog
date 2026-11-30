@@ -1195,3 +1195,47 @@ scan never flagged. That part is still the model's job, and it isn't doing it ye
   fully explains the move.
 - One test changed meaning: with no model at all (budget gone), the agent now answers from
   code's hypotheses instead of abstaining.
+
+## Gate 30 — A fix that failed, and why re-runs drifted (week 3, D-051 and D-052)
+
+**What it is for.** Two things after the checkpoint re-run. First, F-012: on two quiet
+weeks the report said "business change" though the adjudicator had kept only "no real
+change". Second, a surprise found while measuring the first: re-runs of the same code did
+not reuse every cached model reply, so "paired" comparisons carried some noise.
+
+**D-051, tried and undone.** The idea: the cause type should be whatever cause the
+adjudicator kept, and the model's classify call should only pick the cause id. Built
+test-first, it fixed the two F-012 runs. Then the paired re-run: cause type fell from 65
+to 60 of 90. On six runs of within-band business weeks (dev-001, dev-007, dev-011 three
+times, dev-014), the model had put the segments back, seen that they explained the drop,
+and ruled out "no real change". Code's in-band test supported "no real change" anyway,
+because the total sat inside its band, and D-050 lets a passing test outrank the model's
+rule-out. The model's classify pick, "business change", was the right answer; D-051 threw
+it away. So the code went back as it was, and the decision is logged as undone.
+
+What it teaches: on these weeks the model reads the data better than code's in-band rule,
+6 to 2. The fix for F-012 is not to silence the model but to give its in-band business
+claim a code test of its own (F-007's territory).
+
+**D-052, file by file.**
+- `agent/summary.py`: `rounded(x)` rounds every float to 6 significant digits, through
+  dicts and lists. `tool_result` uses it, so a tool's result reads the same to the model
+  on every run.
+- `agent/draft.py`: the draft's list of values goes through `rounded` too. `fill()` still
+  uses the stored, unrounded numbers, so no figure in a report changes.
+
+**Worked example** (dev-014, run 0). The third tool call, `timing` on seller_state = SP,
+returned 6399.320000000001 for 1 June in one run and 6399.32 in the next: DuckDB adds
+floats on several threads, in whatever order they finish. The prompt differed by those
+digits, the cache missed, the model chose a different fourth tool, and the run ended on a
+different answer. With rounding, both runs show 6399.32. Two passes of gpt-6-luna over the
+30 dev cases after the fix: the second spent $0.00, made no fresh call, and every score
+matched.
+
+**Calls made**
+- Round in the two prompt builders, not in DuckDB (`threads=1` would slow every query and
+  hide the effect rather than remove it).
+- 6 digits: readable, and far above the noise, which sits around the 13th.
+- The earlier claim "only code changed" (the checkpoint re-run) is corrected in F-013:
+  most replies were reused, some were not. Its result stands; 27 gained against 0 lost
+  is not noise.
