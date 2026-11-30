@@ -1,0 +1,69 @@
+# Week 1: every ruling made during the build
+
+Copied from the build's progress log (which is scratch and gets deleted). Each line is a
+decision made on the owner's behalf while working without stops: what was decided, why,
+and what it costs if wrong. The important ones are also in the week-1 summary page.
+
+- Setup: Ruling: work on branch week-1-core in this checkout, no separate worktree — the owner's file pane and session are bound to this folder, and he reviews files here at each gate — cost if wrong: main checkout sits on the feature branch while work runs.
+- Setup: Ruling: CLAUDE.md explain-back gates (nine GATE markers) stop execution even though executing-plans says run continuously — project instructions outrank the skill — cost: none, it is the owner's rule.
+- Task 1: Ruling: dev-env.ps1 creates the data folder only, not the venv folder — uv creates the environment itself and an empty pre-made folder is not a valid one — cost if wrong: none.
+- Task 1: Ruling: ruff excludes .agents, .claude, .superpowers and docs — ruff 0.17 formats code blocks inside Markdown and flagged the plan and vendored skills — cost if wrong: Python samples in docs go unformatted.
+- Task 2: Ruling: toy metrics.yaml written in Task 2, not Task 3 — test_toy_config_loads needs the three metrics — cost if wrong: none.
+- Task 2: Ruling: toy_db and toy_config fixtures are session-scoped (plan said per-test tmp_path) — the base toy database is read-only for tests, and tests that change data copy it — cost if wrong: a test that writes to it would leak into others; fixture docstring warns.
+- Task 2: Ruling: Olist dataset.yaml carries provisional data_start 2017-01-02 / data_end 2018-08-20 and empty views — DatasetConfig requires the dates and the loader must run before the real ones can be chosen (Task 3 step 5) — cost if wrong: none, both are overwritten in Task 3.
+- Task 2: Ruling: load_config accepts a dataset folder with no metrics.yaml (metrics = {}) — needed for the first Olist load before metrics exist — cost if wrong: a missing metrics file is not an error at load time.
+- Task 3: Ruling: cli `load` takes --config DIR and --db PATH as well as --raw — tests must point the command at the toy fixture folder and a temp database — cost if wrong: two extra flags.
+- Task 3: Ruling: added tests/test_cli.py in Task 3 (plan creates it in Task 9) to cover the load command and Review Focus 4 at the CLI — cost: none.
+- Task 3: Ruling: five dimensions (customer_state, seller_state, product_category, payment_type, price_band), not six to eight — seller is rolled up by seller_state and its biggest member holds 1.8% of items; order_status is a snapshot at data cut — cost if wrong: fewer ways for correlated segments to fool B1; raise at Gate 1.
+- Task 3: Ruling: data_start 2017-01-02 kept despite the January ramp-up (46 -> ~500 orders/week) — plan defines data_start as first full week; the robust band should absorb the ramp; Task 11 backtest will show it — cost if wrong: wide bands in spring 2017.
+- Task 3: Ruling: data_end 2018-08-13 — last normal purchase week; daily orders fall from 2018-08-22 — cost if wrong: one usable week lost.
+- Task 3: Ruling: expected_rows recorded without stopping for the owner — every loaded count equals the count the plan listed, and the plan said to stop only on a difference — cost: none.
+- Task 3: Ruling: revenue excludes canceled/unavailable like orders (design silent) — raise at Gate 1 — cost if wrong: revenue differs slightly from the design's intent.
+- Task 3: Ruling: price_band is the order's goods value excluding freight (0-50, 50-100, 100-200, 200+ reais), used at order level in both views; late = delivery calendar day after estimated calendar day; delivery_days has fractions — cost if wrong: band edges are a guess near the item-price quartiles (39.9 / 75 / 135).
+- Task 4: Ruling: a test comment in my own brief was wrong (zero-baseline case): median(0,0,100,104)=50, so 18 usable weeks, not 16 — fixed the test before implementing — cost: none.
+- Ruling: owner decisions the plan leaves to him mid-week (Task 11 step 5 threshold call; step 7 D-001 if an event sits inside the band) are now made as rulings and surfaced in the end-of-week summary, since the owner asked for the work to run without stops — cost if wrong: a threshold call he would have made differently; it is logged and reversible.
+- Task 5: Ruling: `evals.cli context` takes --seed with default 20261130 — the eval config that holds context_seed arrives in Task 10 — cost if wrong: none, Task 10 can read the seed from config.
+- Task 5: Ruling: background dashboard entries use object dashboard:<metric>_weekly, team = owners.dashboards[...] or the metric owner — no dashboards exist until week 2 — cost if wrong: names change in week 2.
+- Task 5: Ruling: owners.yaml lists 10 teams (3 data-eng teams own the 3 pipelines) — plan said "six or so"; needed one per dimension area plus metric and pipeline owners — cost: none.
+- Task 6: Ruling: units judged per day (a day's median vs the 4 prior weeks' median), not one weekly median — a unit change can start mid-week and a weekly median would hide it — cost if wrong: more sensitive to one odd day.
+- Task 6: Ruling: duplicates checked only on pipeline-loaded tables, within the alert week — tables with no pipeline (customers, products, sellers) are not loaded daily — cost if wrong: a duplicated dimension table goes unchecked.
+- Task 6: Ruling: one CheckResult per pipeline per check (units combines a pipeline's numeric columns); a pipeline with no key or numeric columns gets no duplicates/units result; no pipeline_runs.jsonl -> no pipeline_log results — cost: none.
+- Task 7: Ruling: natural log in js_surprise (paper's log base unstated; base only rescales surprise, ranking unchanged) — cost: none.
+- Task 7: Ruling: dimensions that do not qualify still appear in the flat list, after the qualified ones — plan's ordering rule — cost if wrong: top-3 can include weak items.
+- Task 8: Ruling: the "close" runner-up is the first item of the next *different* dimension, compared on surprise; a second owner is named only if it is a different team — per plan — cost if wrong: on broad events (surprise ~0) two owners may be named often.
+- Task 8: Ruling: route reasons are plain sentences; missing names append "no owner listed for <section> <name>" — cost: none.
+- Task 9: Ruling: `run` also takes --config (tests point it at the toy folder) and refuses a missing context folder with the command that builds it — cost: none.
+- Task 9: Ruling: report is plain ASCII ("--" not em dash) so PowerShell and piped output never fail on encoding — cost: none.
+- Task 9: Ruling: fixed my own report-order test (the word "changed" also appears in the verdict line) by matching numbered headings — cost: none.
+- Task 10: Ruling: template contract classes live in evals/templates/base.py, and __init__ only builds TEMPLATES — avoids a circular import — cost: none.
+- Task 10: Ruling: DrawEnv carries `weeks` (metric -> plantable weeks); Task 10 uses simple_weeks (history room + exclusions), Task 14 passes the strict eligibility rule — cost: none.
+- Task 10: Ruling: Olist facts are whole orders for both views (revenue cases remove whole orders, not single items) — keeps every view consistent — cost if wrong: a revenue drop in one category also removes the other items of multi-item orders (11% of orders have >1 item).
+- Task 10: Ruling: added exclusion windows for Christmas/New Year 2017 and the 2018 World Cup (weekly volume dips 07-02, 07-09) — real calendar events seen in weekly counts, not case results — cost if wrong: fewer plantable weeks.
+- Task 10: Ruling: committed 3525c1b with one failing test (my test used 2018-07-02 as a plantable week, now inside the World Cup window); fixed in the next commit before recording the task — cost: one red commit on the branch.
+- Task 11: Ruling (owner's call, made per his no-stops instruction): band constants and validation thresholds unchanged and now frozen. Validation never fails on clean weeks; the band's excess 2018 flags (revenue 12.5%, late rate 18.8%) are post-event aftermath, which a trend adjustment would not fix. Cost if wrong: B1 keeps flagging rebounds and missing late-rate events; F-001 proposes a calendar-aware band for week 3.
+- Task 11: Ruling (owner's call): D-001 kept although the strike late-rate week sits inside the band. The event is plain in raw figures (3.3x), so the miss is the detector's. Cost if wrong: none to the dataset choice.
+- Task 11: Ruling: added a fifth figure (2017 normal late rate) and kept the March purchase-date figure as a note; the delivery-date metric choice stands (DESIGN 6.4). Cost: none.
+- Task 12: Ruling: added decision D-024 for ratio attribution (plan had none); the scorer's entry becomes D-025 — cost: none.
+- Task 12: Ruling: ratio_parts is public so tests check that the parts sum to R1 - R0; a new segment starts at the old overall rate and a vanished one keeps its old rate (plan's rule) — cost: none.
+- Task 13: Ruling: data-bug templates have expect=None, so the self-check is verify() alone. A missing day removes about 1/7 of a week, which need not clear the band; the data check must catch it. Cost if wrong: a data-bug case where B1 would also call the total "no real change" (that is a useful case, not a broken one).
+- Task 13: FINDING F-002: on Olist a believable mix shift is smaller than the late rate's weekly swing. Removing 90% of every below-average state moves it +1 to +7 pts against bands of +/-3 to +/-20 pts; only 1 of 5 calm weeks clears it. Ruling (owner's call): mix_shift is built and tested on the toy but left out of this week's Olist dev plan; its 3 slots go to segment drops and nothing-happened. Cost if wrong: no mix-shift trap scored in Week 1.
+- Task 13: Ruling: toy mix-shift test uses half of south and a 1-point toy tolerance; the toy's 1-2 late sales per region per week round to zero otherwise — cost: none (fixture only).
+- Task 13: Ruling: unit_change applies from the chosen day to the end of the data (a deploy stays in place); duplicate_load needs no pipeline-log edit because the log is built from the case database and already shows the doubled count — cost: none.
+- Task 14: Ruling (owner's call, flagged; D-025): self-check changed from "B1's band says moved" to "material": the week's total moves >= 10% against the base data. Mix shifts use verify() alone (overall rate moves > 0.5 pt, segments hold within 0.5 pt). Original 15-case mix restored (5 segment, 2 two-dim, 3 mix, 3 bugs, 2 quiet). Cost if wrong: the owner may prefer the band rule; regenerating takes one command (about 40 s).
+- Task 14: Ruling: generator builds a base context under out_root/_base for eligibility checks. Cost: none.
+- Task 15: Ruling: the scoreboard adds a per-case table under the plan's per-template counts. Cost: none.
+- Final: fixed stale case cache (key ignored setup; hits skipped label check) — test_changing_the_setup_rebuilds_the_case, test_a_cache_hit_still_checks_the_labels RED->GREEN, suite 224/224
+- Final: fixed planted cases leaving clues (orphan customers/reviews; CHG-C ids) — test_removed_facts_leave_no_orphans, test_planted_entries_share_the_id_space RED->GREEN, suite 224/224
+- Final: fixed unobservable materiality and band-chosen controls — test_material_means_moved_against_its_own_baseline, test_eligible_weeks_do_not_ask_the_band RED->GREEN, suite 224/224
+- Final: fixed ranking against an opposite-signed gap — test_no_ranking_when_the_gap_points_the_other_way RED->GREEN, suite 224/224
+- Final: Ruling: cases regenerated and B1 re-scored after fix 3 (7/15, same pattern); old scoreboard kept as b1_dev_before_review.md — the old case set's labels were partly unobservable — cost if wrong: none, history kept.
+- Final: minor (deferred): unknown --dataset gives a FileNotFoundError traceback (agent/cli.py, evals/cli.py score/generate).
+- Final: minor (deferred): "centavos"/"reais" hard-coded in evals/templates/data_bugs.py; move the change-log summary into targets.
+- Final: minor (deferred): validation checks purchase-date load days, but the delivery metrics' weeks are by delivery date.
+- Final: minor (deferred): report hard-codes "12 needed" and shows it for a zero baseline too.
+- Final: minor (deferred): baseline evidence names agent.stats.robust_band, but value/baseline/change come from agent.baseline.judge_week.
+- Final: minor (deferred): routing names the pipeline owner only when a change-log entry exists, though CheckResult.pipeline already knows it.
+- Final: minor (deferred): load's os.replace raises an uncaught PermissionError on Windows if the database is open.
+- Final: minor (fixed in passing): scoreboard now notes owners are simulated.
+- Final: Ruling: reviewer's "declined to judge" items (band width k=3; five dimensions; data range; real-event figures) are owner decisions already surfaced in the week summary — cost: none.
+- Final: note: dev-008 and dev-009 are near-twins (same week, same segment, fraction 0.80 vs 0.85).

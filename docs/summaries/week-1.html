@@ -178,7 +178,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     <div class="stats">
       <div class="stat"><span class="n">7<small>/15</small></span><span class="t">planted cases B1 got fully right (cause, where, owner)</span></div>
       <div class="stat"><span class="n">0</span><span class="t">costly errors: no data bug called a business change, or the reverse</span></div>
-      <div class="stat"><span class="n">218</span><span class="t">tests passing; none needs an API key or the Olist files</span></div>
+      <div class="stat"><span class="n">224</span><span class="t">tests passing; none needs an API key or the Olist files</span></div>
       <div class="stat"><span class="n">$0</span><span class="t">OpenAI spend this week. There is no model yet.</span></div>
     </div>
   </header>
@@ -324,23 +324,23 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     </div>
 
     <div class="cases">
-      <div class="tile miss"><span class="id">dev-001 <span class="mark">✕</span></span><span class="what">Orders: 52% of the 100–200 price band gone</span><span class="said">B1: no real change</span></div>
+      <div class="tile miss"><span class="id">dev-001 <span class="mark">✕</span></span><span class="what">Revenue: 54% of São Paulo customers gone</span><span class="said">B1: no real change</span></div>
       <div class="tile hit"><span class="id">dev-002 <span class="mark">✓</span></span><span class="what">Revenue: 58% of credit card gone</span><span class="said">B1: credit card → payments</span></div>
       <div class="tile hit"><span class="id">dev-003 <span class="mark">✓</span></span><span class="what">Orders: 52% of credit card gone</span><span class="said">B1: credit card → payments</span></div>
       <div class="tile miss"><span class="id">dev-004 <span class="mark">✕</span></span><span class="what">Revenue: 70% of the 100–200 band gone</span><span class="said">B1: no real change</span></div>
       <div class="tile miss"><span class="id">dev-005 <span class="mark">✕</span></span><span class="what">Orders: 72% of boleto gone</span><span class="said">B1: no real change</span></div>
-      <div class="tile miss"><span class="id">dev-006 <span class="mark">✕</span></span><span class="what">Revenue: 39% of credit card × 200+</span><span class="said">B1: no real change</span></div>
+      <div class="tile miss"><span class="id">dev-006 <span class="mark">✕</span></span><span class="what">Orders: 51% of credit card × 50–100</span><span class="said">B1: no real change</span></div>
       <div class="tile miss"><span class="id">dev-007 <span class="mark">✕</span></span><span class="what">Orders: 52% of SP sellers × 50–100</span><span class="said">B1: no real change</span></div>
-      <div class="tile miss"><span class="id">dev-008 <span class="mark">✕</span></span><span class="what">Late rate: mix shift via SP sellers</span><span class="said">B1: no real change</span></div>
+      <div class="tile miss"><span class="id">dev-008 <span class="mark">✕</span></span><span class="what">Late rate: mix shift via credit card</span><span class="said">B1: no real change</span></div>
       <div class="tile miss"><span class="id">dev-009 <span class="mark">✕</span></span><span class="what">Late rate: mix shift via credit card</span><span class="said">B1: no real change</span></div>
-      <div class="tile miss"><span class="id">dev-010 <span class="mark">✕</span></span><span class="what">Late rate: mix shift via SP sellers</span><span class="said">B1: no real change</span></div>
+      <div class="tile miss"><span class="id">dev-010 <span class="mark">✕</span></span><span class="what">Late rate: mix shift via two price bands</span><span class="said">B1: no real change</span></div>
       <div class="tile hit"><span class="id">dev-011 <span class="mark">✓</span></span><span class="what">A Saturday never loaded</span><span class="said">B1: data bug → data-platform</span></div>
       <div class="tile hit"><span class="id">dev-012 <span class="mark">✓</span></span><span class="what">A Monday loaded twice</span><span class="said">B1: data bug → data-platform</span></div>
       <div class="tile hit"><span class="id">dev-013 <span class="mark">✓</span></span><span class="what">Prices ×100 (reais to centavos)</span><span class="said">B1: data bug → catalog-data</span></div>
       <div class="tile hit"><span class="id">dev-014 <span class="mark">✓</span></span><span class="what">Orders, a quiet week</span><span class="said">B1: no real change</span></div>
       <div class="tile hit"><span class="id">dev-015 <span class="mark">✓</span></span><span class="what">Revenue, a quiet week</span><span class="said">B1: no real change</span></div>
     </div>
-    <p class="lede">Every miss says the same thing, <span class="mono">no real change</span>: the planted change was material, but it sat inside B1's noise band. When B1 did see a move, it named the right segment and owner both times.</p>
+    <p class="lede">Every miss says the same thing, <span class="mono">no real change</span>. Each planted change moved its week at least 10% against its own baseline, but sat inside B1's noise band. The quiet-week controls were chosen without B1's band, and B1 still stayed quiet on both. When B1 did see a move, it named the right segment and owner both times.</p>
   </section>
 
   <!-- ===================== WHAT WE LEARNED ===================== -->
@@ -365,7 +365,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <div class="finding">
         <span class="tag">D-025 · THE TEST WAS PICKING ITSELF</span>
         <h3>I caught the generator flattering B1</h3>
-        <p>My first rule said a planted case had to clear B1's own band. The result: <b>8 of 9</b> segment drops were "credit card", the only segment big enough to clear it. Now a case only has to be <i>material</i> (a 10% move), and whether B1 notices is what gets scored. That change brought back the two-dimension and mix-shift cases.</p>
+        <p>My first rule said a planted case had to clear B1's own band. The result: <b>8 of 9</b> segment drops were "credit card", the only segment big enough to clear it. Now a case only has to be <i>material</i>: at least a 10% move, against the untouched week <i>and</i> against its own recent baseline. The final review made me fix the second half, and choose the quiet-week controls without B1 too.</p>
       </div>
       <div class="finding">
         <span class="tag">BROAD EVENTS · NO SINGLE SEGMENT</span>
@@ -398,8 +398,24 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <div class="call"><h3>Olist stays the dataset (D-001 tripwire)</h3><p>The strike's late-rate week sits inside the band, which trips the "revisit D-001" rule. But the event is plain in the raw data (late rate 3.3×), so the miss is the detector's, not the dataset's.</p><span class="rec">Recommend: keep Olist.</span></div>
       <div class="call"><h3>Five dimensions, not six to eight</h3><p>Seller (too small, and a roll-up of seller state) and order status (a snapshot, not weekly) were left out. Customer region was dropped as a roll-up of state.</p><span class="rec">Recommend: keep.</span></div>
       <div class="call"><h3>Two calendar windows added</h3><p>No case is planted over Christmas 2017 or the 2018 World Cup. Weekly orders visibly dip in early July 2018.</p><span class="rec">Recommend: keep, and feed both into the week-3 event calendar.</span></div>
-      <div class="call"><h3>Merge week-1-core into main</h3><p>21 commits, 218 tests passing, one fresh code review run on the whole branch. Nothing is pushed anywhere.</p><span class="rec">Waiting on you.</span></div>
+      <div class="call"><h3>Merge week-1-core into main</h3><p>24 commits, 224 tests passing. One fresh review of the whole branch found 4 important issues, all fixed with tests, and 8 minor ones, listed below. Nothing is pushed anywhere.</p><span class="rec">Waiting on you.</span></div>
     </div>
+  </section>
+
+
+  <!-- ===================== FINAL REVIEW ===================== -->
+  <section>
+    <span class="label">Final review · one fresh reviewer, whole branch</span>
+    <h2>What the second pair of eyes found</h2>
+    <p class="lede">Verdict: ready to merge, with fixes. No critical issues. All five edge cases the plan asked it to check held: a non-Monday date, an unknown metric, missing segments, a missing raw file, and zero variation.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Important finding</th><th>Fix</th><th>Status</th></tr>
+      <tr><td>The case cache could go stale, and a cache hit skipped the label check</td><td>Key covers config, context and template code; every hit re-checks labels</td><td class="ok">fixed</td></tr>
+      <tr><td>Planted cases left clues (orphan customers, <span class="mono">CHG-C</span> ids)</td><td>Orphans removed; all change-log ids renumbered by date</td><td class="ok">fixed</td></tr>
+      <tr><td>Some labels no detector could see; the controls were chosen by B1's band</td><td>A change must show against its own baseline; controls are chosen band-free</td><td class="ok">fixed, cases regenerated</td></tr>
+      <tr><td>"Explains X%" could divide by a gap of the opposite sign</td><td>No ranking in that case; the alert goes to the metric's owner</td><td class="ok">fixed</td></tr>
+    </table></div>
+    <p class="lede">Deferred (minor): an unknown <span class="mono">--dataset</span> prints a traceback; the currency word is hard-coded in one template; the data checks look at purchase days for the two delivery metrics; "12 weeks needed" is hard-coded in the report; the baseline's evidence names the band function only; the pipeline owner is named only when the change log mentions it; a locked database file on Windows gives an unhandled error; dev-008 and dev-009 are near-twins. Every ruling I made is in <span class="mono">docs/summaries/week-1-rulings.md</span>.</p>
   </section>
 
   <!-- ===================== MODULES ===================== -->
