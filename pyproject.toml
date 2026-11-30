@@ -5,8 +5,10 @@ description = "On-call business analyst agent: works out why a metric moved."
 requires-python = ">=3.12"
 dependencies = [
     "duckdb",
+    "openai>=3.60.0",
     "pydantic",
     "pyyaml",
+    "tenacity>=9.2.1",
 ]
 
 [dependency-groups]

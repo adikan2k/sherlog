@@ -1,0 +1,193 @@
+"""The one door to the model (decision D-033).
+
+Every model call goes through `complete(schema, system, user, step=...)`, which:
+  - answers from an on-disk cache when the same call was made before. The key includes
+    the run number, so three runs of a case are three real samples, not one reused;
+  - refuses a call that would push spending past the budget;
+  - retries rate limits and dropped connections with backoff, then gives up cleanly;
+  - parses the reply into a Pydantic model (structured outputs), and treats a refusal
+    or an empty reply as "model unavailable";
+  - charges the real cost, computed from the token counts and the prices in
+    semantic/models.yaml.
+Tests use FakeClient, which plays back scripted replies and never touches the network.
+"""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Protocol, TypeVar
+
+import yaml
+from pydantic import BaseModel
+from tenacity import (
+    RetryError,
+    Retrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_random_exponential,
+)
+
+from agent.paths import repo_root
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class BudgetExceeded(RuntimeError):
+    """The next call would spend more than this run may."""
+
+
+class ModelUnavailable(RuntimeError):
+    """The model could not give a usable answer: errors after retries, or a refusal."""
+
+
+class Usage(BaseModel):
+    input_tokens: int
+    cached_tokens: int
+    output_tokens: int
+    usd: float
+
+
+class Budget:
+    def __init__(self, max_usd: float):
+        self.max_usd = max_usd
+        self.spent = 0.0
+
+    def would_exceed(self, usd: float) -> bool:
+        return self.spent + usd > self.max_usd
+
+    def charge(self, usd: float) -> None:
+        self.spent += usd
+
+
+def load_prices(path: Path | None = None) -> dict:
+    path = path or repo_root() / "semantic" / "models.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def cost(prices: dict, input_tokens: int, cached_tokens: int, output_tokens: int) -> float:
+    """US dollars for one call. Cached input tokens are billed at the cached price."""
+    fresh = input_tokens - cached_tokens
+    return (
+        fresh * prices["input"]
+        + cached_tokens * prices["cached_input"]
+        + output_tokens * prices["output"]
+    ) / 1_000_000
+
+
+class LLMClient(Protocol):
+    usage: list[Usage]
+
+    def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T: ...
+
+
+class OpenAIClient:
+    def __init__(
+        self,
+        model: str,
+        prices: dict,
+        cache_dir: Path,
+        run_index: int,
+        budget: Budget,
+        sdk=None,
+        tracer=None,
+        retry_on: tuple[type[BaseException], ...] | None = None,
+        max_attempts: int = 5,
+        wait_max: float = 30.0,
+    ):
+        if sdk is None:
+            if os.environ.get("SHERLOG_ALLOW_API") != "1":
+                raise ModelUnavailable(
+                    "real API calls are off; set SHERLOG_ALLOW_API=1 for an eval run"
+                )
+            import openai
+
+            sdk = openai.OpenAI()
+        if retry_on is None:
+            import openai
+
+            retry_on = (openai.RateLimitError, openai.APITimeoutError, openai.APIConnectionError)
+        self.model, self.prices, self.cache_dir = model, prices, cache_dir
+        self.run_index, self.budget, self.sdk, self.tracer = run_index, budget, sdk, tracer
+        self.retry_on, self.max_attempts, self.wait_max = retry_on, max_attempts, wait_max
+        self.usage: list[Usage] = []
+        cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def _key(self, schema: type[BaseModel], system: str, user: str) -> str:
+        payload = json.dumps(
+            [self.model, system, user, schema.model_json_schema(), self.run_index], sort_keys=True
+        )
+        return hashlib.sha256(payload.encode()).hexdigest()
+
+    def _estimate(self, system: str, user: str) -> float:
+        return cost(self.prices, (len(system) + len(user)) // 4, 0, 1000)
+
+    def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T:
+        path = self.cache_dir / f"{self._key(schema, system, user)}.json"
+        if path.is_file():
+            cached = json.loads(path.read_text(encoding="utf-8"))
+            self.usage.append(Usage(**{**cached["usage"], "usd": 0.0}))
+            return schema.model_validate(cached["output"])
+
+        if self.budget.would_exceed(self._estimate(system, user)):
+            raise BudgetExceeded(
+                f"step {step}: the next call would pass the ${self.budget.max_usd:.2f} budget"
+            )
+        try:
+            for attempt in Retrying(
+                retry=retry_if_exception_type(self.retry_on),
+                wait=wait_random_exponential(min=0, max=self.wait_max),
+                stop=stop_after_attempt(self.max_attempts),
+                reraise=False,
+            ):
+                with attempt:
+                    response = self.sdk.responses.parse(
+                        model=self.model,
+                        input=[
+                            {"role": "system", "content": system},
+                            {"role": "user", "content": user},
+                        ],
+                        text_format=schema,
+                    )
+        except RetryError as error:
+            raise ModelUnavailable(f"step {step}: {error.last_attempt.exception()}") from error
+
+        parsed = response.output_parsed
+        if parsed is None:
+            raise ModelUnavailable(f"step {step}: the model refused or returned nothing")
+        u = response.usage
+        cached_tokens = getattr(getattr(u, "input_tokens_details", None), "cached_tokens", 0) or 0
+        usd = cost(self.prices, u.input_tokens, cached_tokens, u.output_tokens)
+        usage = Usage(
+            input_tokens=u.input_tokens,
+            cached_tokens=cached_tokens,
+            output_tokens=u.output_tokens,
+            usd=usd,
+        )
+        self.budget.charge(usd)
+        self.usage.append(usage)
+        path.write_text(
+            json.dumps({"output": parsed.model_dump(mode="json"), "usage": usage.model_dump()}),
+            encoding="utf-8",
+        )
+        return parsed
+
+
+class FakeClient:
+    """Plays back scripted replies per step. An Exception in the script is raised instead."""
+
+    def __init__(self, script: dict[str, list]):
+        self.script = {step: list(replies) for step, replies in script.items()}
+        self.calls: list[dict] = []
+        self.usage: list[Usage] = []
+
+    def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T:
+        self.calls.append({"step": step, "system": system, "user": user})
+        replies = self.script.get(step) or []
+        if not replies:
+            raise ModelUnavailable(f"the fake client has no reply scripted for step {step}")
+        reply = replies.pop(0)
+        if isinstance(reply, BaseException):
+            raise reply
+        self.usage.append(Usage(input_tokens=0, cached_tokens=0, output_tokens=0, usd=0.0))
+        return reply

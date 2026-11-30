@@ -705,3 +705,29 @@ context and its config.
 **Calls made (check these)**
 - The config changes go live on the alert week's Monday, like a weekly deploy. From Wednesday, two of them would only just reach the 10% bar.
 - "Dropped filter" can only move Olist's orders about 1%, because cancelled and unavailable orders are 1.2%. It will likely be dropped from this week's cases.
+
+---
+
+## Gate 15 — The LLM client (Task 9)
+
+**What it is for.** The agent's first contact with a paid model. Every rule about money
+and safety is enforced in this one place, so no other code has to remember it.
+
+**File: `agent/llm.py`.** One method, `complete(schema, system, user, step=...)`, does
+six things:
+1. **Cache.** Looks in a disk cache first. The key is the model, the prompts, the expected answer's schema and the run number, so the three runs of a case stay three real samples.
+2. **Budget.** Refuses the call if it might push the run past its dollar cap.
+3. **Call.** Calls `responses.parse`, asking for a Pydantic schema (structured outputs). The reply arrives as a checked object, never free text.
+4. **Retry.** Retries rate limits and dropped connections with random backoff, then gives up with "model unavailable" instead of crashing.
+5. **Charge.** Charges the real cost: fresh tokens at $0.10, cached at $0.01, output at $0.50 per million, read from `semantic/models.yaml`.
+6. **Save.** Writes the answer to the cache.
+
+**Worked example.** 1,000 input tokens of which 200 were cached, plus 100 output
+tokens: 800 × $0.10 + 200 × $0.01 + 100 × $0.50, all per million, is **$0.000132**.
+
+**Two safety nets**
+- Tests use `FakeClient`, which plays back scripted answers.
+- A real client refuses to start unless `SHERLOG_ALLOW_API=1` is set, so no test can spend money by accident.
+
+**Line to be able to say in an interview**
+- "Every model call is cached, budgeted and typed. A refusal or an outage becomes 'model unavailable', which the agent handles like any other missing evidence."

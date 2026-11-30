@@ -266,3 +266,15 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** the comparison between rows needs one shape of answer. B1+ must be as strong as code alone can honestly make it, so every fact the agent gets as code (checks, reconcile, versions, the scan), B1+ uses too.
 - **Alternatives:** scoring each row from its own internal fields (rows would tie on whatever they share).
 - **Revisit if:** a row needs to say something the answer can't hold.
+
+## D-033 One door to the model: cache, budget, retries, prices from a file
+- **Decision:** every model call goes through `agent/llm.py`.
+  - **Structured outputs:** each call asks for a Pydantic schema (`responses.parse` with `text_format`). A refusal or empty reply is "model unavailable".
+  - **Cache:** every call is cached on disk, keyed by model, prompts, schema and run number. A repeat costs nothing, and three runs of a case are three real samples.
+  - **Budget:** a call that would pass the run's dollar cap is refused before it is sent.
+  - **Retries:** rate limits, timeouts and dropped connections are retried with random backoff up to five times, then the run carries on with "model unavailable".
+  - **Prices:** cost comes from the token counts the API returns and the prices in `semantic/models.yaml`, with the page and date they were read from.
+  - **Tests and tracing:** tests use `FakeClient` (scripted replies, no network). Building a real client needs `SHERLOG_ALLOW_API=1`, so no test can spend money by accident. `agent/trace.py` writes one JSON line per step.
+- **Why:** CLAUDE.md's budget rules (cache every call, respect `MAX_USD_PER_RUN`, never call the API from a unit test) become code instead of habits. Structured outputs keep the model's free text out of anything code relies on.
+- **Alternatives:** LangChain's model wrappers (another dependency, and more than this needs); Langfuse for tracing (a service to run; JSONL is enough this week).
+- **Revisit if:** a second model provider is added for the week-5 comparison.

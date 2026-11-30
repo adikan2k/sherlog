@@ -1,0 +1,8 @@
+# Model prices, in US dollars per million tokens. Costs are computed from these, never
+# from memory (decision D-033). Update the date and source whenever a price changes.
+gpt-6-luna:
+  input: 0.10
+  cached_input: 0.01
+  output: 0.50
+  source: https://developers.openai.com/api/docs/pricing.md
+  read: 2026-11-29
