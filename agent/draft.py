@@ -16,7 +16,7 @@ from agent.context import RunContext
 from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import Answer, Investigation, Pair
 from agent.report import verdict_line
-from agent.summary import DATA_RULE, data, summarize
+from agent.summary import DATA_RULE, data, rounded, summarize
 from agent.test_loop import _hypotheses_text
 from agent.verdicts import restore_result, restore_verdict
 
@@ -105,7 +105,7 @@ def _prompt(inv: Investigation, ctx: RunContext) -> str:
         f"Cause type: {c.cause_type if c else None}; object: {c.object if c else None}.\n"
         f"Owners: {', '.join(r.owners) if r else 'none'} ({r.reason if r else ''}).\n"
         f"Confidence: {a.confidence if a else 'not adjudicated'}.\n"
-        f"Values:\n{data(json.dumps(values(inv), default=str))}"
+        f"Values:\n{data(json.dumps(rounded(values(inv)), default=str))}"  # D-052
     )
 
 

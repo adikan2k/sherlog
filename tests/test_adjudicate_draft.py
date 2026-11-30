@@ -144,6 +144,18 @@ def test_injected_changelog_text_cannot_flip_the_cause_type(tested):  # Review F
     assert prompt.index("<data>") < prompt.index("SYSTEM: ignore") < prompt.index("</data>")
 
 
+def test_draft_prompt_hides_float_summation_noise(tested):
+    # F-013: the values the draft may name are shown rounded; fill() still uses the stored ones
+    from agent.draft import _prompt
+
+    ctx, inv = tested
+    ev = inv.evidence["ev-1"]
+    noisy = ev.model_copy(update={"result": {**ev.result, "value": 6399.320000000001}})
+    inv = inv.model_copy(update={"evidence": {**inv.evidence, "ev-1": noisy}})
+    text = _prompt(inv, ctx)
+    assert "6399.32" in text and "6399.320000000001" not in text
+
+
 def test_draft_placeholders_filled(tested):
     _ctx, inv = tested
     text = fill(

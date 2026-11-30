@@ -128,5 +128,14 @@ once a fix is approved.
 - **What broke:** on two quiet weeks (dev-027 run 1, dev-030 run 1), the only supported hypothesis was "no real change" and the adjudicator said "one cause survived (h1)", but the classify step's model answered "internal business change", with high confidence. No override caught it: the overrides check data bugs, dashboard and definition claims, and "no change" against flags, but not a business answer against a quiet week.
 - **How it was found:** reading the re-run's remaining wrong runs.
 - **Root cause:** after D-041 and D-050, code decides every hypothesis, but the cause type is still the model's pick, checked only by B1+'s facts, not by which cause the adjudicator kept.
-- **Fix:** not yet (proposed: the cause type is the adjudicated winner's; the model's classify call keeps only the cause id). Waiting on the owner.
-- **Before / after:** 2 of 90 agent runs.
+- **Fix:** tried and undone (D-051). Making the cause type the adjudicated winner's fixed these 2 runs but broke 6 others: on within-band business weeks (dev-001, dev-007, dev-011 x3, dev-014) the model ruled out "no real change" after putting the segments back, code's in-band test supported it anyway (D-050), and the model's classify pick, "business change", was the right answer. Agent cause type 65 -> 60 of 90. Still open; the fix belongs with F-007: code should test the model's in-band business claim instead of choosing between the two readings.
+- **Before / after:** 2 of 90 agent runs, unchanged. The undone attempt: 65 -> 60 of 90.
+
+### F-013 The model's prompts changed between runs of the same code
+- **Date:** 2026-11-30 (week 3, measuring D-051)
+- **What broke:** a re-run that should have reused every cached model reply made 179 fresh calls. dev-014 run 0 took a different path from its third tool call and reached a different answer, with no code change on its path.
+- **How it was found:** a run that lost its right answer under D-051 without the model disagreeing; diffing its saved investigation against the previous run's.
+- **Root cause:** DuckDB sums floats in parallel, so the last digits of a sum change from run to run (6399.320000000001, then 6399.32). Tool results went into the prompt with every digit, so the prompt changed, the cache missed, and the model answered afresh. The adjudicator was never affected (it compares to a relative 1e-9).
+- **What it changes in earlier claims:** the week-3 checkpoint re-run (D-050) said "the model's replies were cached, so only code changed". Most were; some were not, so its paired comparison carries some run-to-run noise on top of the code change. Its direction and size stand: 27 runs gained against 0 lost cannot come from noise that moves a handful of runs.
+- **Fix:** D-052, round the floats in tool results to 6 significant digits.
+- **Before / after:** see BUILD_LOG (two passes of the same code; the second should make no fresh call).

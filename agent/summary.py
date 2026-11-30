@@ -145,6 +145,21 @@ def schema_text(ctx: RunContext) -> str:
     return "\n".join(out)
 
 
+SIG_DIGITS = 6
+
+
+def rounded(x):
+    """Floats to 6 significant digits, through dicts and lists: DuckDB's parallel sums
+    differ in the last digits from run to run, and a prompt must not (D-052)."""
+    if isinstance(x, float):
+        return float(f"{x:.{SIG_DIGITS}g}")
+    if isinstance(x, dict):
+        return {k: rounded(v) for k, v in x.items()}
+    if isinstance(x, list | tuple):
+        return [rounded(v) for v in x]
+    return x
+
+
 def tool_result(summary) -> str:
     """A tool's summary as JSON, fenced, since it may carry change-log text."""
-    return data(json.dumps(summary, default=str))
+    return data(json.dumps(rounded(summary), default=str))
