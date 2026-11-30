@@ -9,7 +9,8 @@ Rules, checked by parsing the SQL with sqlglot, never by matching text:
   - no table function and no file, SQL-string or settings function (read_csv, query,
     getenv, LATERAL over a function...), so nothing reaches a file;
   - a LIMIT of whole rows, added if missing and lowered to 1,000 at most;
-  - ORDER BY ALL when the query has no ORDER BY, so its rows (and which ones the LIMIT
+  - ORDER BY ALL when the query has no ORDER BY, and the output column numbers appended
+    to the model's own ORDER BY as tie-breakers, so its rows (and which ones the LIMIT
     keeps) come back in one order on every run (D-054).
 It then runs on the read-only connection, interrupted after 5 seconds.
 """
@@ -101,8 +102,15 @@ def guard_sql(sql: str, allowed: set[str], max_limit: int = MAX_LIMIT) -> str:
     if real == 0:
         raise SqlRejected("the query must read at least one configured table or view")
 
-    if tree.args.get("order") is None:  # rows in one order, so prompts repeat (D-054)
+    # rows in one order, so a prompt that shows them repeats (D-054)
+    if tree.args.get("order") is None:
         tree = tree.order_by("ALL", dialect="duckdb")
+    elif not any(isinstance(s, exp.Star) for s in tree.selects):  # a star hides the count
+        ties = [str(i) for i in range(1, len(tree.selects) + 1)]
+        keys = [o.sql(dialect="duckdb").upper() for o in tree.args["order"].expressions]
+        # guarding its own output changes nothing: ALL or the tie-breakers are already there
+        if "ALL" not in keys and keys[-len(ties) :] != ties:
+            tree = tree.order_by(*ties, dialect="duckdb")  # appended: only ties reorder
     limit = tree.args.get("limit")
     if limit is not None:
         options = limit.args.get("limit_options")

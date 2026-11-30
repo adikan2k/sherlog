@@ -41,9 +41,44 @@ def test_unordered_query_gets_order_by_all():  # F-014, D-054
     assert cte.count("ORDER BY") == 1 and cte.endswith("ORDER BY ALL LIMIT 1000")
 
 
-def test_models_own_order_is_kept():
+def test_models_own_order_is_kept_and_ties_broken():
     out = guard_sql("SELECT region, sold_at FROM sales ORDER BY sold_at DESC LIMIT 5", ALLOWED)
-    assert out.endswith("ORDER BY sold_at DESC LIMIT 5") and "ALL" not in out
+    assert out.endswith("ORDER BY sold_at DESC, 1, 2 LIMIT 5")
+    union = guard_sql(
+        "SELECT region, amount FROM sales UNION SELECT channel, amount FROM sales ORDER BY 2",
+        ALLOWED,
+    )
+    assert union.endswith("ORDER BY 2, 1, 2 LIMIT 1000")
+    # already ordered by every column: nothing to add
+    whole = guard_sql("SELECT region FROM sales ORDER BY 1", ALLOWED)
+    assert whole.endswith("ORDER BY 1 LIMIT 1000")
+    # a star hides the column count: the model's order is kept as it is
+    star = guard_sql("SELECT * FROM sales ORDER BY amount DESC", ALLOWED)
+    assert star.endswith("ORDER BY amount DESC LIMIT 1000")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT region FROM sales",
+        "SELECT region, amount FROM sales ORDER BY amount DESC LIMIT 5",
+        "SELECT * FROM sales ORDER BY amount",
+    ],
+)
+def test_guarding_twice_changes_nothing(sql):
+    # run_sql guards the query, then run_guarded guards it again
+    once = guard_sql(sql, ALLOWED)
+    assert guard_sql(once, ALLOWED) == once
+
+
+def test_ties_under_the_models_order_come_back_in_one_order(toy_ctx):
+    # many regions share a count; which ones LIMIT 2 keeps must not be up to DuckDB
+    sql = (
+        "SELECT region, channel, COUNT(*) > 0 AS any_sales FROM sales "
+        "GROUP BY region, channel ORDER BY any_sales DESC LIMIT 2"
+    )
+    rows = run_guarded(toy_ctx.con, sql, ALLOWED)
+    assert rows == sorted(run_guarded(toy_ctx.con, sql.replace(" LIMIT 2", ""), ALLOWED))[:2]
 
 
 def test_unordered_rows_come_back_in_one_order(toy_ctx):
