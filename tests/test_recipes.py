@@ -58,4 +58,5 @@ def test_olist_eval_config_loads():
 
     cfg = load_eval_config(repo_root() / "evals" / "datasets" / "olist.yaml")
     assert cfg.excluded(date(2018, 5, 21)) == "truckers' strike and recovery"
-    assert cfg.excluded(date(2018, 7, 2)) is None
+    assert cfg.excluded(date(2018, 7, 2)).startswith("2018 World Cup")
+    assert cfg.excluded(date(2018, 4, 30)) is None
