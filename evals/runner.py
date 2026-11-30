@@ -1,0 +1,274 @@
+"""The week-2 eval: every row on every case, scored, with intervals (decision D-039).
+
+B1+ runs once per case; it has no model, so repeats would be identical. The model rows
+(B0, the agent, the agent without its adjudicator) run `runs` times, auto-approved.
+The order is repeat, then case, then row, so if the money runs out every row has
+covered the same cases. Each investigation gets its own budget (MAX_USD_PER_RUN) under
+one total; once the total refuses a call, the eval stops, drops the run that was cut
+short, and the report says so.
+"""
+
+import statistics
+import time
+from collections import Counter
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from pathlib import Path
+
+from agent.context import RunContext
+from agent.graph import investigate
+from agent.llm import Budget, BudgetExceeded, LLMClient, ModelUnavailable, OpenAIClient, load_prices
+from agent.paths import data_dir
+from agent.record import Investigation
+from agent.runner import run_b1
+from agent.trace import Tracer
+from evals.b0 import run_b0
+from evals.recipes import Case
+from evals.score import NOTES, CaseScore, score_case
+from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
+from evals.validity import typed_validity
+
+MODEL_ROWS = ("b0", "agent", "ablation")
+COMPARE = [("agent", "b1plus"), ("agent", "b0"), ("agent", "ablation")]
+COMPARED = [("cause type", "cause_type_ok"), ("where top 1", "where_top1"), ("owner", "owner_ok")]
+SCORED = [
+    ("cause", "cause_type_ok"),
+    ("where top 1", "where_top1"),
+    ("owner", "owner_ok"),
+    ("why", "why_ok"),
+    ("false causes", "false_cause"),
+    ("abstained", "abstained"),
+    ("validity", "validity"),
+]
+
+
+@dataclass
+class Job:
+    case: Case
+    open: Callable[[], AbstractContextManager[RunContext]]
+
+
+class RunScore(CaseScore):
+    row: str
+    run_index: int
+    usd: float
+    seconds: float
+    steps: int
+    sql_count: int
+    validity: float | None
+
+
+@dataclass
+class EvalResult:
+    scores: list[RunScore]
+    stopped: str | None
+    rows: list[str]
+    runs: int
+    spent: float
+
+
+def _validity(row: str, inv: Investigation) -> float | None:
+    text = inv.answer.text if inv.answer and inv.answer.text else ""
+    if row == "agent":
+        return inv.adjudication.validity if inv.adjudication else None
+    if row == "b0" and "ev-b0" in inv.evidence:
+        return typed_validity(text, [inv.evidence["ev-b0"].result["values"]])
+    if row == "ablation":
+        sources = [ev.result for ev in inv.evidence.values()]
+        if inv.baseline is not None:
+            sources.append(inv.baseline.model_dump(mode="json", exclude={"evidence"}))
+        return typed_validity(text, sources)
+    return None
+
+
+def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path) -> Investigation:
+    case = job.case
+    with job.open() as ctx:
+        if row == "b1plus":
+            return run_b1(case.alert, ctx)
+        if row == "b0":
+            return run_b0(case.alert, ctx, llm)
+        run_id = f"{case.id}_{row}_r{run_index}"
+        trace = runs_dir / case.dataset / "traces" / f"{run_id}.jsonl"
+        trace.unlink(missing_ok=True)
+        return investigate(
+            case.alert,
+            ctx,
+            llm,
+            mode="agent" if row == "agent" else "ablation",
+            tracer=Tracer(trace),
+            runs_dir=runs_dir,
+            corrections_dir=runs_dir / "from_review",
+            run_id=run_id,
+        )
+
+
+def evaluate(
+    jobs: list[Job],
+    rows: list[str],
+    runs: int,
+    make_llm: Callable[[str, int, Budget], LLMClient],
+    budget: Budget,
+    runs_dir: Path,
+    per_run_usd: float | None = None,
+) -> EvalResult:
+    scores: list[RunScore] = []
+    stopped = None
+    plan = [(0, job, "b1plus") for job in jobs] if "b1plus" in rows else []
+    plan += [
+        (r, job, row) for r in range(runs) for job in jobs for row in rows if row in MODEL_ROWS
+    ]
+    for run_index, job, row in plan:
+        llm = None
+        if row != "b1plus":
+            if budget.exhausted or budget.spent >= budget.max_usd:
+                stopped = f"stopped: the ${budget.max_usd:.2f} budget was reached"
+                break
+            run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
+            llm = make_llm(row, run_index, run_budget)
+        started = time.perf_counter()
+        try:
+            inv = _run_one(row, job, llm, run_index, runs_dir)
+        except BudgetExceeded:
+            inv = None
+        except ModelUnavailable:  # B0 has no fallback: an outage is an abstention
+            inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
+        if budget.exhausted:
+            stopped = (
+                f"stopped: the ${budget.max_usd:.2f} budget was reached during "
+                f"{job.case.id} {row} run {run_index}, which is left out"
+            )
+            break
+        if inv is None:  # this run's own cap refused its only call (B0)
+            inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
+        scores.append(
+            RunScore(
+                **score_case(job.case, inv).model_dump(),
+                row=row,
+                run_index=run_index,
+                usd=sum(u.usd for u in llm.usage) if llm is not None else 0.0,
+                seconds=time.perf_counter() - started,
+                steps=inv.loop_steps,
+                sql_count=sum(c.tool == "run_sql" for c in inv.tool_calls),
+                validity=_validity(row, inv),
+            )
+        )
+    return EvalResult(scores=scores, stopped=stopped, rows=rows, runs=runs, spent=budget.spent)
+
+
+def openai_factory(model: str, cache_dir: Path | None = None):
+    prices = load_prices()[model]
+    cache_dir = cache_dir or data_dir() / "llm_cache"
+
+    def make(row: str, run_index: int, budget: Budget) -> LLMClient:
+        return OpenAIClient(model, prices, cache_dir, run_index, budget)
+
+    return make
+
+
+def run_eval(
+    jobs: list[Job],
+    rows: list[str],
+    runs: int,
+    max_total_usd: float,
+    per_run_usd: float,
+    model: str,
+    runs_dir: Path | None = None,
+) -> EvalResult:
+    """The real eval: OpenAI calls (cached), one total budget, one budget per run."""
+    return evaluate(
+        jobs,
+        rows,
+        runs,
+        openai_factory(model),
+        Budget(max_total_usd),
+        runs_dir or data_dir() / "runs" / "eval",
+        per_run_usd,
+    )
+
+
+def _ci(values: list[float]) -> str:
+    if not values:
+        return "n/a"
+    mean, low, high = bootstrap_ci(values)
+    return f"{mean:.2f} [{low:.2f}, {high:.2f}]"
+
+
+def _p95(xs: list[float]) -> float:
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(0.95 * len(xs)))] if xs else float("nan")
+
+
+def eval_report(result: EvalResult) -> str:
+    rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
+    by_row = {r: [s for s in result.scores if s.row == r] for r in rows}
+    header = ["row", "cases", "runs", *(name for name, _ in SCORED)]
+    header += ["$ / investigation", "latency median s", "latency p95 s", "steps", "SQL"]
+    lines = ["| " + " | ".join(header) + " |", "|---" * len(header) + "|"]
+    for r in rows:
+        ss = by_row[r]
+        cells = [r, str(len({s.case_id for s in ss})), str(len(ss))]
+        cells += [_ci(list(per_case_means(ss, attr).values())) for _, attr in SCORED]
+        secs = [s.seconds for s in ss]
+        cells += [
+            f"{statistics.mean(s.usd for s in ss):.4f}",
+            f"{statistics.median(secs):.1f}",
+            f"{_p95(secs):.1f}",
+            f"{statistics.mean(s.steps for s in ss):.1f}",
+            f"{statistics.mean(s.sql_count for s in ss):.1f}",
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+
+    lines += ["", "**Paired comparisons** (per-case difference, 95% interval):", ""]
+    lines += ["| comparison | score | difference | claim |", "|---|---|---|---|"]
+    for a, b in COMPARE:
+        if a not in by_row or b not in by_row:
+            continue
+        for name, attr in COMPARED:
+            ma, mb = per_case_means(by_row[a], attr), per_case_means(by_row[b], attr)
+            common = sorted(set(ma) & set(mb))
+            mean, low, high = paired_ci([ma[c] for c in common], [mb[c] for c in common])
+            claim = "yes" if low > 0 or high < 0 else "no: the interval includes 0"
+            lines.append(
+                f"| {a} vs {b} | {name} | {mean:+.2f} [{low:+.2f}, {high:+.2f}] | {claim} |"
+            )
+
+    runs_note = (
+        f"Model rows ran {result.runs} times per case; each case's runs are averaged before the "
+        f"bootstrap over cases ({N_RESAMPLES:,} resamples, seed {SEED}). B1+ ran once."
+    )
+    thresholds_note = (
+        "Confidence thresholds (4 spreads, half the change, the 30% rule) were set on these "
+        "development cases; the held-out cases will show whether they hold."
+    )
+    validity_note = (
+        "Validity: for the agent, the share of cited evidence whose re-run matched; for B0 and "
+        "the ablation, the share of typed numbers matching something the row was shown."
+    )
+    notes = [
+        *NOTES,
+        runs_note,
+        thresholds_note,
+        validity_note,
+        f"Total spent: ${result.spent:.2f}.",
+        result.stopped or "Every planned run completed.",
+    ]
+    lines += ["", *[f"- {n}" for n in notes], ""]
+
+    lines += [
+        "| case | template | label | " + " | ".join(rows) + " |",
+        "|---" * (3 + len(rows)) + "|",
+    ]
+    for case_id in dict.fromkeys(s.case_id for s in result.scores):
+        first = next(s for s in result.scores if s.case_id == case_id)
+        cells = [case_id, first.template, first.label_cause]
+        for r in rows:
+            ss = [s for s in by_row[r] if s.case_id == case_id]
+            if not ss:
+                cells.append("-")
+                continue
+            said = Counter(s.b1_cause or "abstain" for s in ss).most_common(1)[0][0]
+            cells.append(f"{said} {sum(s.cause_type_ok for s in ss)}/{len(ss)}")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"

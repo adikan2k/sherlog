@@ -8,11 +8,14 @@
     python -m evals.cli events    --dataset NAME            real events and their quoted figures
     python -m evals.cli generate  --dataset NAME --split dev   seeds -> the development cases
     python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
+    python -m evals.cli eval      --dataset NAME --split dev --rows b0,b1plus,agent,ablation
+                                  --runs 3 --max-usd 10 --out FILE   the week-2 eval (real API)
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -22,6 +25,7 @@ import yaml
 from agent import paths
 from agent.config import load_config
 from agent.context import open_context
+from agent.env import load_env
 from agent.report import render_report, save_run
 from agent.runner import run_b1
 from evals.backtest import backtest
@@ -29,6 +33,7 @@ from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
 from evals.recipes import load_case, load_eval_config, save_case
+from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
 from evals.score import score_case, scoreboard
 from evals.simulate import background_changelog, build_context, write_jsonl
 
@@ -211,6 +216,55 @@ def _score_command(args: argparse.Namespace) -> int:
     return 0
 
 
+ROWS = ["b0", "b1plus", "agent", "ablation"]
+
+
+def _eval_command(args: argparse.Namespace) -> int:
+    load_env()
+    rows = [r.strip() for r in args.rows.split(",") if r.strip()]
+    unknown = [r for r in rows if r not in ROWS]
+    if unknown:
+        print(
+            f"unknown row(s) {', '.join(unknown)}; choose from {', '.join(ROWS)}", file=sys.stderr
+        )
+        return 2
+    if any(r in MODEL_ROWS for r in rows) and os.environ.get("SHERLOG_ALLOW_API") != "1":
+        print(
+            "model rows make real API calls; set SHERLOG_ALLOW_API=1 for this run", file=sys.stderr
+        )
+        return 2
+    folder = paths.repo_root() / "evals" / "cases" / args.split
+    jobs = []
+    for path in sorted(folder.glob("*.yaml")):
+        try:
+            case, _, built = _build(path)
+        except BuildError as error:
+            print(str(error), file=sys.stderr)
+            return 2
+        if case.dataset == args.dataset:
+            jobs.append(
+                Job(
+                    case=case,
+                    open=lambda b=built: open_context(
+                        b.db_path, load_config(b.config_dir), b.context_dir, b.dashboards_dir
+                    ),
+                )
+            )
+    if not jobs:
+        print(f"no {args.dataset} cases in {folder}", file=sys.stderr)
+        return 2
+    per_run = args.per_run_usd or float(os.environ.get("MAX_USD_PER_RUN", "0.15"))
+    result = run_eval(jobs, rows, args.runs, args.max_usd, per_run, args.model)
+    title = f"# Week-2 eval: {args.dataset}, {args.split} cases, model {args.model}"
+    report = title + "\n\n" + eval_report(result)
+    print(report)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(report, encoding="utf-8")
+        print(f"written to {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -251,6 +305,19 @@ def main(argv: list[str] | None = None) -> int:
     score.add_argument("--split", choices=["dev"], required=True)
     score.add_argument("--out", type=Path, help="also write the scoreboard to this file")
     score.set_defaults(handler=_score_command)
+
+    ev = commands.add_parser("eval", help="every row on every case, with intervals (real API)")
+    ev.add_argument("--dataset", required=True)
+    ev.add_argument("--split", choices=["dev"], required=True)
+    ev.add_argument("--rows", default=",".join(ROWS))
+    ev.add_argument("--runs", type=int, default=3)
+    ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")
+    ev.add_argument(
+        "--per-run-usd", type=float, help="per investigation (default: MAX_USD_PER_RUN)"
+    )
+    ev.add_argument("--model", default="gpt-6-luna")
+    ev.add_argument("--out", type=Path, help="also write the report to this file")
+    ev.set_defaults(handler=_eval_command)
 
     args = parser.parse_args(argv)
     return args.handler(args)

@@ -93,11 +93,24 @@ def test_run_index_separates_cache_entries(tmp_path):
     assert len(calls) == 2
 
 
+def test_a_run_budget_charges_and_respects_the_total():
+    total = Budget(1.0)
+    run = Budget(0.5, parent=total)
+    run.charge(0.4)
+    assert total.spent == pytest.approx(0.4)
+    assert run.would_exceed(0.2) and not total.exhausted  # the run's own cap
+    other = Budget(0.5, parent=total)
+    other.charge(0.5)
+    assert other.would_exceed(0.2) and total.exhausted  # the total is spent: the eval stops
+
+
 def test_budget_refuses_a_call(tmp_path):
     sdk, calls = fake_sdk([response(Reply(answer="yes"))])
+    budget = Budget(0.0000001)
+    assert budget.exhausted is False
     with pytest.raises(BudgetExceeded):
-        client(tmp_path, sdk, budget=Budget(0.0000001)).complete(Reply, "s", "u", step="x")
-    assert calls == []
+        client(tmp_path, sdk, budget=budget).complete(Reply, "s", "u", step="x")
+    assert calls == [] and budget.exhausted  # the eval runner stops on this flag
 
 
 def test_spending_is_charged_to_the_budget(tmp_path):

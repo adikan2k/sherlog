@@ -49,15 +49,26 @@ class Usage(BaseModel):
 
 
 class Budget:
-    def __init__(self, max_usd: float):
+    """Dollars a run may spend. A run's budget may sit under a total (the whole eval):
+    a call must fit both, spending counts against both, and a call the total refuses
+    marks the total exhausted, which is how the eval runner knows to stop."""
+
+    def __init__(self, max_usd: float, parent: "Budget | None" = None):
         self.max_usd = max_usd
+        self.parent = parent
         self.spent = 0.0
+        self.exhausted = False  # set when a call was refused for money
 
     def would_exceed(self, usd: float) -> bool:
+        if self.parent is not None and self.parent.would_exceed(usd):
+            self.parent.exhausted = True
+            return True
         return self.spent + usd > self.max_usd
 
     def charge(self, usd: float) -> None:
         self.spent += usd
+        if self.parent is not None:
+            self.parent.charge(usd)
 
 
 def load_prices(path: Path | None = None) -> dict:
@@ -130,6 +141,7 @@ class OpenAIClient:
             return schema.model_validate(cached["output"])
 
         if self.budget.would_exceed(self._estimate(system, user)):
+            self.budget.exhausted = True
             raise BudgetExceeded(
                 f"step {step}: the next call would pass the ${self.budget.max_usd:.2f} budget"
             )
