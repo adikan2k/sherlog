@@ -53,6 +53,8 @@ def judge_segments(
         if name == MISSING or share < SCAN_MIN_SHARE:
             continue
         values = {w: v.value for w, v in series.items()}
+        # segment bands keep their whole history: the calendar raised their clean-week
+        # false alarms past the budget (owner, 2026-11-30; D-044)
         r = judge_week(values, week, metric.change_as, data_start, k=SCAN_BAND_K)
         impact = None
         if r.value is not None and r.baseline is not None and total_baseline:

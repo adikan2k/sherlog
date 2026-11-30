@@ -67,6 +67,8 @@ class BaselineResult(BaseModel):
     high: float | None
     distance: float | None  # how many spreads the change is from the centre
     n_history: int  # how many past weeks the band was learned from
+    excluded_weeks: int = 0  # past weeks left out because of a calendar event (D-044)
+    band_note: str | None = None  # why the calendar exclusion was not applied, if it wasn't
     evidence: list[Evidence]
 
 

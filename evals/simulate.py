@@ -159,6 +159,8 @@ def build_context(
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy(src_dir / "owners.yaml", out_dir / "owners.yaml")
+    if (src_dir / "events.yaml").is_file():  # the real event calendar (D-044)
+        shutil.copy(src_dir / "events.yaml", out_dir / "events.yaml")
 
     changes = read_jsonl(src_dir / "changelog.jsonl") + list(extra_changes)
     # Renumber everything by date, so a planted entry's id looks like any other's

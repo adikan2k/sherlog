@@ -7,11 +7,13 @@ never given a case file, so it cannot see the answer to a planted case.
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 import duckdb
 
+from agent.calendar import Event, event_weeks, load_events
 from agent.config import DatasetConfig
 
 
@@ -21,6 +23,12 @@ class RunContext:
     config: DatasetConfig
     context_dir: Path
     dashboards_dir: Path | None = None  # the dashboard queries this world's BI tool runs
+    events: list[Event] = field(default_factory=list)  # real calendar events (D-044)
+
+    @property
+    def skip_weeks(self) -> frozenset[date]:
+        """Weeks the bands leave out of their history: event weeks and the week after."""
+        return frozenset(event_weeks(self.events))
 
 
 @contextmanager
@@ -34,7 +42,11 @@ def open_context(
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         yield RunContext(
-            con=con, config=config, context_dir=context_dir, dashboards_dir=dashboards_dir
+            con=con,
+            config=config,
+            context_dir=context_dir,
+            dashboards_dir=dashboards_dir,
+            events=load_events(context_dir),
         )
     finally:
         con.close()

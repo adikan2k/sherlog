@@ -27,6 +27,7 @@ class BacktestRow(BaseModel):
     period: str
     excluded_reason: str | None
     scan_flagged: list[str] = []  # "dimension=segment" for each flagged segment (D-031)
+    band_excluded: int = 0  # history weeks the calendar left out of the band (D-044)
 
     @property
     def flagged(self) -> bool:
@@ -101,7 +102,9 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
         }
         week = config.data_start
         while week <= config.data_end:
-            verdict = judge_week(values, week, metric.change_as, config.data_start)
+            verdict = judge_week(
+                values, week, metric.change_as, config.data_start, skip_weeks=ctx.skip_weeks
+            )
             failed = []
             if with_checks and verdict.status != "too_little_history":
                 inv = Investigation(
@@ -121,6 +124,7 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     metric=name,
                     week=week,
                     status=verdict.status,
+                    band_excluded=verdict.excluded_weeks,
                     failed_checks=sorted(set(failed)),
                     period=_period(eval_config, week),
                     excluded_reason=eval_config.excluded(week),

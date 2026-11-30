@@ -979,3 +979,32 @@ problems. Each was fixed with a test that failed first. 428 tests pass.
 
 **Line to be able to say in an interview**
 - "The reviewer broke my SQL fence twice and found a tool that skipped it entirely. Each hole got a failing test, then a fix, and the fence is now parsed, scoped and name-checked, on a read-only connection."
+
+---
+
+## Gate 23 — The event calendar and the calendar-aware band (week 3, Task 1)
+
+**What it is for.** Week 1 found the band "calendar-blind" (F-001): it learned from the
+strike, the March crisis and Christmas that huge swings are normal. Now it is told when
+those happened.
+
+**File by file**
+- `context/olist/events.yaml`: six real events (Black Friday, Christmas, the March 2018 delivery crisis, the truckers' strike, the World Cup, the end of the published data), each with where its dates come from. Not simulated.
+- `agent/calendar.py`: loads the events, and turns them into the set of weeks to skip: each week holding an event day, plus the week after.
+- `agent/baseline.py`: `judge_week` leaves those weeks out of the band's 20-week history. If fewer than 12 weeks would remain, it uses them all and writes a note. The 4-week baseline is not touched, because every test case's label was measured against it.
+- `agent/context.py`: every run loads the calendar from its context folder.
+
+**What the clean backtest said, and your call**
+
+| | before | calendar on the total's band |
+|---|---|---|
+| revenue 2017, false alarms | 0% | 3.1% |
+| delivery days 2018, false alarms | 0% | 6.2% |
+| delivery days in the strike weeks | "no real change" | "moved" |
+
+On the segment bands too, false alarms rose to as much as 25%, so segment bands keep
+their whole history.
+
+**A finding worth saying in an interview:** a median-based band hardly moves when you
+drop a minority of its weeks; that is what "robust" means. So the calendar helps at the
+edges. It is the contribution test (next) that has to catch quiet changes.

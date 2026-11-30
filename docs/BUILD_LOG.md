@@ -156,3 +156,7 @@ decided, what surprised me.
 </details>
 
 - Task 15: the second full week-2 eval, on the code with the final review's fixes (D-040). $0.16 spent, mostly cache hits (so latency shows "n/a (cached)"; the first run measured 47 s median per agent investigation). Total week-2 API spend: $0.73. Agent cause type 0.29 [0.14, 0.44], up from 0.22, still behind B1+ 0.63 and the ablation 0.61. By kind of case: on the 15 business changes the agent got 0 of 45 runs (26 abstained, 19 "no real change"; F-006, F-007); on the 15 others it got 0.58. B0 answered "business change" on 84 of 90 runs. Report in evals/results/week2_eval.md.
+
+## 2026-11-30 (week 3)
+
+- Task 1: the event calendar (`context/olist/events.yaml`, real events with sources) and the calendar-aware band (D-044). The clean backtest failed the design's gate with the calendar on segment bands too. The owner chose the total's band only: two metric-periods gain one clean false-alarm week, and delivery days now catches the strike. The backtest had been calling the band directly; it now passes the calendar.

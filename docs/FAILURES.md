@@ -89,3 +89,5 @@ once a fix is approved.
 - **Root cause:** the model spends steps on more tools (average 9.8 steps) and labels last. The prompt shows the steps left but not how many hypotheses still need a label.
 - **Fix:** none this week (week 3). Proposed: show the unlabelled count beside the steps left, and allow labelling several hypotheses in one step.
 - **Before / after:** before, 20 of 90 runs. After: to be measured in week 3.
+
+- **F-001 after (week 3, D-044):** the total's band now leaves calendar-event weeks and the week after out of its history. Clean-week false alarms, total band alone: revenue 2017 0% -> 3.1%, delivery days 2018 0% -> 6.2%; the other metrics are unchanged. Delivery days now registers the strike weeks (2018-05-28, 2018-06-04: "moved"). Segment bands keep their whole history (the owner's call; on them the calendar pushed B1+'s false alarms to 25%). Finding: a median band barely narrows when a minority of weeks is dropped, so this is a modest fix. The case-level effect is measured at the checkpoint.

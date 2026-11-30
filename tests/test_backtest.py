@@ -57,3 +57,29 @@ def test_excluded_week_is_listed_not_counted(broken):
 def test_summary_splits_by_period(toy_ctx):
     summary = backtest(toy_ctx, with_(periods=PERIODS)).summary()
     assert "| sales | first half |" in summary and "| sales | second half |" in summary
+
+
+def test_backtest_uses_the_calendar(toy_db, toy_config, toy_ctx):
+    import yaml
+
+    from agent.context import open_context
+
+    (toy_ctx.context_dir / "events.yaml").write_text(
+        yaml.safe_dump(
+            {
+                "events": [
+                    {
+                        "id": "x",
+                        "name": "X",
+                        "start": "2024-04-03",
+                        "end": "2024-04-03",
+                        "source": "s",
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    with open_context(toy_db, toy_config, toy_ctx.context_dir) as ctx:
+        rows = backtest(ctx, EVAL).rows
+    assert any(r.band_excluded > 0 for r in rows)

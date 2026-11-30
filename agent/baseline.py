@@ -54,16 +54,30 @@ def judge_week(
     change_as: str,
     data_start: date,
     k: float = BAND_K,
+    skip_weeks: frozenset[date] = frozenset(),
 ) -> BaselineResult:
-    """Compare one week with its baseline, and the change with the normal band."""
+    """Compare one week with its baseline, and the change with the normal band.
+
+    Past weeks in skip_weeks (calendar events, D-044) are left out of the band's
+    history. If that leaves too few, the band uses every week and says so."""
     value = series.get(week)
     base, this_change = _change(series, week, change_as, data_start)
 
-    history = []
-    for i in range(1, HISTORY_MAX + 1):
-        _, past_change = _change(series, week - WEEK * i, change_as, data_start)
-        if past_change is not None:
-            history.append(past_change)
+    def changes(skip):
+        out = []
+        for i in range(1, HISTORY_MAX + 1):
+            past = week - WEEK * i
+            if past in skip:
+                continue
+            _, past_change = _change(series, past, change_as, data_start)
+            if past_change is not None:
+                out.append(past_change)
+        return out
+
+    every = changes(frozenset())
+    history, band_note = changes(skip_weeks), None
+    if len(history) < HISTORY_MIN <= len(every):
+        history, band_note = every, "calendar exclusion left too few weeks; band uses all weeks"
 
     result = {
         "value": value,
@@ -71,6 +85,8 @@ def judge_week(
         "change": this_change,
         "change_as": change_as,
         "n_history": len(history),
+        "excluded_weeks": len(every) - len(history),
+        "band_note": band_note,
         "evidence": [],
     }
     if this_change is None or len(history) < HISTORY_MIN:
@@ -105,7 +121,9 @@ def baseline_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     series, series_evidence = weekly_series(ctx.con, metric, first, week)
     values = {w: v.value for w, v in series.items()}
 
-    result = judge_week(values, week, metric.change_as, ctx.config.data_start)
+    result = judge_week(
+        values, week, metric.change_as, ctx.config.data_start, skip_weeks=ctx.skip_weeks
+    )
     result.evidence = [
         Evidence(
             label=f"{metric.name}: alert week against its baseline and normal band",
