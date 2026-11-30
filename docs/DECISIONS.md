@@ -109,3 +109,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** the code never names a table or column, so a second dataset needs new YAML and no new code (D-010). Putting the joins in one view per grain means every metric and every dimension reads the same rows, which is what makes segments add up to the total.
 - **Alternatives:** a hand-written SQL file per metric (repeats the joins, and nothing guarantees segments add up); dbt MetricFlow (the production answer, too heavy here, see D-005).
 - **Revisit if:** a metric turns up that cannot be written as one aggregate over another.
+
+## D-017 The simulated company context
+- **Decision:** three simulated files stand in for what a real company would have.
+  - `owners.yaml` maps every metric, table, pipeline and dimension (one business area each) to a team. It is hand-written and committed.
+  - The change log holds one entry per line: a deploy, schema change, definition note or dashboard edit, with its date, the object it touched and the team. Eighty background entries are generated from a fixed seed and committed. A planted case adds its own entries on top.
+  - The pipeline run log holds one row per pipeline per day: status, rows loaded, start and finish times. It is never committed. It is generated from whichever database is being investigated, so a case that removes rows shows fewer rows loaded, as a real log would. A data-bug case then edits its own log rows (a failed run, a doubled count).
+- **Why:** Olist has none of this, and routing and the data checks need it. Eighty unrelated entries make "something changed near the date" worthless as proof on its own, which is the trap a real change log sets. Building the pipeline log from the case's own database means a planted business change cannot be told from a data bug just by comparing the log with the table.
+- **Alternatives:** a hand-written change log (small and convenient for the agent); a pipeline log built once from the untouched data (it would disagree with every planted case's tables).
+- **Revisit if:** the background entries turn out to be too easy to tell apart from planted ones.

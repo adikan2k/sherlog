@@ -1,0 +1,80 @@
+{"id": "CHG-0001", "date": "2017-01-05", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Moved the nightly run to a new worker pool", "team": "data-platform", "simulated": true}
+{"id": "CHG-0002", "date": "2017-01-08", "kind": "schema_change", "object": "table:customers", "summary": "Added an index to speed up lookups", "team": "data-platform", "simulated": true}
+{"id": "CHG-0003", "date": "2017-01-18", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Bumped a client library to a patch release", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0004", "date": "2017-01-26", "kind": "schema_change", "object": "table:order_payments", "summary": "Renamed an internal staging column", "team": "payments-data", "simulated": true}
+{"id": "CHG-0005", "date": "2017-01-31", "kind": "schema_change", "object": "table:category_names", "summary": "Updated column comments", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0006", "date": "2017-02-20", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Upgraded the loader's runtime to a new minor version", "team": "payments-data", "simulated": true}
+{"id": "CHG-0007", "date": "2017-02-28", "kind": "schema_change", "object": "table:order_items", "summary": "Updated column comments", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0008", "date": "2017-03-03", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Moved the nightly run to a new worker pool", "team": "payments-data", "simulated": true}
+{"id": "CHG-0009", "date": "2017-03-15", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Changed chart colours", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0010", "date": "2017-03-26", "kind": "schema_change", "object": "table:products", "summary": "Renamed an internal staging column", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0011", "date": "2017-03-28", "kind": "schema_change", "object": "table:order_payments", "summary": "Added a nullable audit column", "team": "payments-data", "simulated": true}
+{"id": "CHG-0012", "date": "2017-04-01", "kind": "dashboard_edit", "object": "dashboard:late_rate_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0013", "date": "2017-04-04", "kind": "dashboard_edit", "object": "dashboard:avg_delivery_days_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0014", "date": "2017-04-05", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Upgraded the loader's runtime to a new minor version", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0015", "date": "2017-04-21", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Added a retry on connection timeouts", "team": "data-platform", "simulated": true}
+{"id": "CHG-0016", "date": "2017-04-24", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Bumped a client library to a patch release", "team": "data-platform", "simulated": true}
+{"id": "CHG-0017", "date": "2017-04-27", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Added a filter control; the default view is unchanged", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0018", "date": "2017-05-02", "kind": "schema_change", "object": "table:order_items", "summary": "Renamed an internal staging column", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0019", "date": "2017-05-03", "kind": "schema_change", "object": "table:sellers", "summary": "Added a nullable audit column", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0020", "date": "2017-05-17", "kind": "dashboard_edit", "object": "dashboard:avg_delivery_days_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0021", "date": "2017-05-23", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Tidied the log output", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0022", "date": "2017-05-28", "kind": "dashboard_edit", "object": "dashboard:avg_delivery_days_weekly", "summary": "Added a filter control; the default view is unchanged", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0023", "date": "2017-06-11", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Bumped a client library to a patch release", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0024", "date": "2017-06-20", "kind": "schema_change", "object": "table:category_names", "summary": "Updated column comments", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0025", "date": "2017-06-28", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Bumped a client library to a patch release", "team": "data-platform", "simulated": true}
+{"id": "CHG-0026", "date": "2017-07-02", "kind": "schema_change", "object": "table:products", "summary": "Updated column comments", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0027", "date": "2017-07-06", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Tidied the log output", "team": "payments-data", "simulated": true}
+{"id": "CHG-0028", "date": "2017-07-09", "kind": "dashboard_edit", "object": "dashboard:orders_weekly", "summary": "Added a filter control; the default view is unchanged", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0029", "date": "2017-08-02", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Moved the nightly run to a new worker pool", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0030", "date": "2017-08-04", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Bumped a client library to a patch release", "team": "payments-data", "simulated": true}
+{"id": "CHG-0031", "date": "2017-08-21", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Changed chart colours", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0032", "date": "2017-08-22", "kind": "schema_change", "object": "table:order_reviews", "summary": "Added a nullable audit column", "team": "data-platform", "simulated": true}
+{"id": "CHG-0033", "date": "2017-08-25", "kind": "schema_change", "object": "table:order_payments", "summary": "Added an index to speed up lookups", "team": "payments-data", "simulated": true}
+{"id": "CHG-0034", "date": "2017-09-05", "kind": "dashboard_edit", "object": "dashboard:avg_delivery_days_weekly", "summary": "Fixed a typo in a chart title", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0035", "date": "2017-09-16", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0036", "date": "2017-10-05", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Moved the nightly run to a new worker pool", "team": "data-platform", "simulated": true}
+{"id": "CHG-0037", "date": "2017-10-12", "kind": "dashboard_edit", "object": "dashboard:avg_delivery_days_weekly", "summary": "Fixed a typo in a chart title", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0038", "date": "2017-10-14", "kind": "schema_change", "object": "table:customers", "summary": "Added an index to speed up lookups", "team": "data-platform", "simulated": true}
+{"id": "CHG-0039", "date": "2017-10-23", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Added a retry on connection timeouts", "team": "payments-data", "simulated": true}
+{"id": "CHG-0040", "date": "2017-10-31", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Bumped a client library to a patch release", "team": "payments-data", "simulated": true}
+{"id": "CHG-0041", "date": "2017-11-07", "kind": "schema_change", "object": "table:orders", "summary": "Updated column comments", "team": "data-platform", "simulated": true}
+{"id": "CHG-0042", "date": "2017-11-09", "kind": "schema_change", "object": "table:customers", "summary": "Added an index to speed up lookups", "team": "data-platform", "simulated": true}
+{"id": "CHG-0043", "date": "2017-11-09", "kind": "schema_change", "object": "table:order_reviews", "summary": "Added an index to speed up lookups", "team": "data-platform", "simulated": true}
+{"id": "CHG-0044", "date": "2017-11-12", "kind": "schema_change", "object": "table:customers", "summary": "Renamed an internal staging column", "team": "data-platform", "simulated": true}
+{"id": "CHG-0045", "date": "2017-11-17", "kind": "schema_change", "object": "table:sellers", "summary": "Added an index to speed up lookups", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0046", "date": "2017-11-23", "kind": "schema_change", "object": "table:products", "summary": "Added an index to speed up lookups", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0047", "date": "2017-12-07", "kind": "definition_change", "object": "metric:revenue", "summary": "Reworded the metric description; logic unchanged", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0048", "date": "2017-12-18", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Moved the nightly run to a new worker pool", "team": "payments-data", "simulated": true}
+{"id": "CHG-0049", "date": "2018-01-10", "kind": "dashboard_edit", "object": "dashboard:orders_weekly", "summary": "Changed chart colours", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0050", "date": "2018-01-11", "kind": "dashboard_edit", "object": "dashboard:late_rate_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0051", "date": "2018-01-12", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Added a retry on connection timeouts", "team": "payments-data", "simulated": true}
+{"id": "CHG-0052", "date": "2018-01-22", "kind": "schema_change", "object": "table:order_payments", "summary": "Added a nullable audit column", "team": "payments-data", "simulated": true}
+{"id": "CHG-0053", "date": "2018-01-26", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Added a retry on connection timeouts", "team": "payments-data", "simulated": true}
+{"id": "CHG-0054", "date": "2018-01-28", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Upgraded the loader's runtime to a new minor version", "team": "data-platform", "simulated": true}
+{"id": "CHG-0055", "date": "2018-02-17", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Tidied the log output", "team": "payments-data", "simulated": true}
+{"id": "CHG-0056", "date": "2018-03-06", "kind": "schema_change", "object": "table:order_reviews", "summary": "Added an index to speed up lookups", "team": "data-platform", "simulated": true}
+{"id": "CHG-0057", "date": "2018-03-08", "kind": "schema_change", "object": "table:order_payments", "summary": "Added an index to speed up lookups", "team": "payments-data", "simulated": true}
+{"id": "CHG-0058", "date": "2018-03-29", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Upgraded the loader's runtime to a new minor version", "team": "data-platform", "simulated": true}
+{"id": "CHG-0059", "date": "2018-04-12", "kind": "definition_change", "object": "metric:late_rate", "summary": "Linked the definition to the data dictionary", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0060", "date": "2018-04-15", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Upgraded the loader's runtime to a new minor version", "team": "data-platform", "simulated": true}
+{"id": "CHG-0061", "date": "2018-04-20", "kind": "definition_change", "object": "metric:orders", "summary": "Reworded the metric description; logic unchanged", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0062", "date": "2018-04-21", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Tidied the log output", "team": "payments-data", "simulated": true}
+{"id": "CHG-0063", "date": "2018-04-24", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Tidied the log output", "team": "data-platform", "simulated": true}
+{"id": "CHG-0064", "date": "2018-04-26", "kind": "definition_change", "object": "metric:avg_delivery_days", "summary": "Linked the definition to the data dictionary", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0065", "date": "2018-05-05", "kind": "schema_change", "object": "table:category_names", "summary": "Updated column comments", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0066", "date": "2018-05-12", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Fixed a typo in a chart title", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0067", "date": "2018-05-31", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Moved the nightly run to a new worker pool", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0068", "date": "2018-06-06", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Added a retry on connection timeouts", "team": "data-platform", "simulated": true}
+{"id": "CHG-0069", "date": "2018-06-13", "kind": "definition_change", "object": "metric:avg_delivery_days", "summary": "Added an owner contact to the definition", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0070", "date": "2018-06-15", "kind": "schema_change", "object": "table:order_payments", "summary": "Updated column comments", "team": "payments-data", "simulated": true}
+{"id": "CHG-0071", "date": "2018-06-21", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Added a retry on connection timeouts", "team": "payments-data", "simulated": true}
+{"id": "CHG-0072", "date": "2018-06-21", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Upgraded the loader's runtime to a new minor version", "team": "data-platform", "simulated": true}
+{"id": "CHG-0073", "date": "2018-06-23", "kind": "dashboard_edit", "object": "dashboard:late_rate_weekly", "summary": "Changed chart colours", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0074", "date": "2018-06-25", "kind": "definition_change", "object": "metric:late_rate", "summary": "Added an owner contact to the definition", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0075", "date": "2018-06-27", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Upgraded the loader's runtime to a new minor version", "team": "data-platform", "simulated": true}
+{"id": "CHG-0076", "date": "2018-07-05", "kind": "pipeline_deploy", "object": "pipeline:load_order_items", "summary": "Added a retry on connection timeouts", "team": "catalog-data", "simulated": true}
+{"id": "CHG-0077", "date": "2018-07-21", "kind": "dashboard_edit", "object": "dashboard:late_rate_weekly", "summary": "Moved a tile on the weekly dashboard", "team": "delivery-analytics", "simulated": true}
+{"id": "CHG-0078", "date": "2018-07-21", "kind": "dashboard_edit", "object": "dashboard:revenue_weekly", "summary": "Added a filter control; the default view is unchanged", "team": "commercial-analytics", "simulated": true}
+{"id": "CHG-0079", "date": "2018-08-04", "kind": "pipeline_deploy", "object": "pipeline:load_orders", "summary": "Moved the nightly run to a new worker pool", "team": "data-platform", "simulated": true}
+{"id": "CHG-0080", "date": "2018-08-11", "kind": "pipeline_deploy", "object": "pipeline:load_order_payments", "summary": "Added a retry on connection timeouts", "team": "payments-data", "simulated": true}

@@ -2,11 +2,13 @@
 
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from agent.config import DatasetConfig, load_config
 from agent.context import RunContext, open_context
 from agent.load import load_dataset
+from evals.simulate import build_context
 from tests import toy
 
 
@@ -27,6 +29,9 @@ def toy_db(toy_config, tmp_path_factory) -> Path:
 
 @pytest.fixture
 def toy_ctx(toy_db, toy_config, tmp_path) -> RunContext:
-    """A read-only run context on the untouched toy database."""
-    with open_context(toy_db, toy_config, tmp_path) as ctx:
+    """A read-only run context on the untouched toy database, with its simulated context."""
+    context_dir = tmp_path / "context"
+    with duckdb.connect(str(toy_db), read_only=True) as con:
+        build_context(con, toy_config, toy.TOY_DIR / "context", context_dir, seed=1)
+    with open_context(toy_db, toy_config, context_dir) as ctx:
         yield ctx
