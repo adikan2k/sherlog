@@ -927,3 +927,55 @@ B0 writes "Sales fell 29.8%, mostly north (-71.4%), across 7 days." 29.8% and 71
 
 **Line to be able to say in an interview**
 - "B0 is the honest baseline: same data, one call, no tools. We measure its numbers the same way a reviewer would, by checking each one against what it was shown."
+
+---
+
+## Gate 21 — The eval runner and the first full eval (Task 15)
+
+**What it is for.** To answer "is the agent better than the simple ways?" with
+numbers and honest error bars.
+
+**File by file**
+- `evals/runner.py`
+  - `evaluate(...)` runs every row on every case: B1+ once, the model rows three times each, auto-approved. Every run is scored by the same `score_case` as week 1, plus its cost, seconds, loop steps, SQL count and evidence validity.
+  - Money: each investigation may spend `MAX_USD_PER_RUN` ($0.15), inside one total for the eval. If the total runs out, the eval stops, leaves out the run that was cut short, and the report says which.
+  - `eval_report(...)` writes three parts: a row table, the paired comparisons, then one line per case.
+- `evals/stats.py`
+  - `per_case_means`: a case's three runs become one number first. Example: 2 of 3 correct gives 0.67.
+  - `bootstrap_ci`: resample the 30 case numbers 2,000 times, giving the mean and the middle 95% of the resampled means.
+  - `paired_ci`: the same, on the per-case differences between two rows. If the interval includes 0, the report says "no" under "claim".
+- `evals/cli.py eval`: the command. It refuses model rows unless `SHERLOG_ALLOW_API=1` is set for that run.
+
+**Why average runs first?** Three runs of the same case are not three independent
+data points. Treating them as such would make the intervals look tighter than they are.
+
+**Line to be able to say in an interview**
+- "Thirty cases, three runs each, averaged per case, bootstrapped over cases, paired against each baseline; we only claim a difference when its interval excludes zero."
+
+---
+
+## Gate 22 — What the final review caught, and the fixes (D-040)
+
+**What it is for.** A fresh reviewer read the whole week's branch, with the plan's five
+"what could go wrong" items to check deliberately. It found 3 critical and 11 important
+problems. Each was fixed with a test that failed first. 428 tests pass.
+
+**The three critical ones, in plain words**
+
+| Problem | How it could bite | Fix |
+|---|---|---|
+| A wrong column name in the model's SQL crashed the run, and the whole eval with it | the most common model SQL mistake loses everything | a database error is now a refusal the model reads |
+| The `timing` tool put the model's "dimension" text straight into SQL | `(SELECT … FROM read_csv('secret.csv'))` read a file | the dimension must be one of the metric's |
+| The guard let `LATERAL read_csv(...)` through | another way to read a file | file, SQL-string and settings functions are refused by name; LATERAL only over a subquery |
+
+**The important ones, grouped**
+- **More guard holes:** a CTE defined in an inner query, `information_schema`, a percent LIMIT, a SELECT that reads no table (`SELECT 42`, a made-up "result"). All refused now.
+- **Numbers or text that code never computed could reach the report:** a model's claim copied into the abstention reason, change-log text pulled in through a placeholder, a number from evidence that was never re-run. Now placeholders fill numbers only, from re-run evidence, and the abstention reason is written by code.
+- **The report didn't say why a run stopped,** and an abstention read "too little history to judge". Now it says "budget reached" or "model unavailable", and "I don't know".
+- **Failures:** a server error or a reply failing its schema crashed the run, and six hypotheses instead of five failed the call. Now these are "model unavailable" or simply cut to five, and one failing run costs one run, not the eval.
+- **The overrides only worked one way:** "no real change" could close a dashboard bug, or a week where the total moved. Now it is refused there.
+- **Scoring was unfair to B0:** it could not state mix or within, and its routing ignored its own cause type. Validity meant different things per row, and cached re-runs looked free and instant. All fixed (see D-040).
+- **Two causes counted as two hypotheses** gave low confidence on the two-cause cases. Causes are now counted by type and object.
+
+**Line to be able to say in an interview**
+- "The reviewer broke my SQL fence twice and found a tool that skipped it entirely. Each hole got a failing test, then a fix, and the fence is now parsed, scoped and name-checked, on a read-only connection."

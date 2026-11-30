@@ -327,3 +327,22 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Why:** B0 is the "just ask the model" row the agent must beat (DESIGN-WEEK2 7). Validity for typed numbers makes the contrast with the agent's re-run validity measurable rather than asserted.
 - **Alternatives:** give B0 tools (that is the agent); judge B0's numbers with an LLM (unvalidated judge, and code can do it).
 - **Revisit if:** B0's texts use derived numbers the table lacks (sums, ratios) often enough that validity understates it; then add those columns.
+
+## D-039 The eval statistics and the run budgets
+- **Decision:** B1+ runs once per case. B0, the agent and the ablation run 3 times each, auto-approved, in the order repeat → case → row, so a stop for money leaves every row on the same cases. Scores are averaged over a case's runs first; then a bootstrap over cases (2,000 resamples, seed 20261130) gives each score's mean and 95% interval. Agent against B1+, B0 and the ablation is a paired bootstrap of per-case differences. A difference is claimed only when its interval leaves out 0. Every investigation has its own budget (`MAX_USD_PER_RUN`, $0.15) inside one total (`--max-usd`). When the total refuses a call, the eval stops, leaves out the run that was cut short, and the report says so.
+- **Why:** the 3 runs of one case are not independent, so resampling runs would make intervals look tighter than they are. Pairing removes case difficulty from the comparison. Claims only beyond the interval keep the README honest (gameplan: no unproven claims).
+- **Alternatives:** resample runs (too narrow); a t-test (assumes normality on 0/1 scores over 30 cases); one run per case (cheaper, but run-to-run variation would go unseen).
+- **Revisit if:** the held-out set is much larger, or the cases group by template strongly enough to need a stratified bootstrap.
+
+## D-040 What the week-2 final review changed
+- **Decision:** one fix pass on the fresh reviewer's 3 critical and 11 important findings, each with a test that failed first:
+  - **Guard (amends D-034):** WITH only at the top of a query; each CTE sees only configured tables and earlier CTEs. No schema-qualified names. No file, SQL-string or settings functions, and no LATERAL over a function. At least one configured table must be read. LIMIT must be a whole number of rows.
+  - **Tools:** a database error is a refusal the model reads; every `dimension` must be one of the metric's.
+  - **Report (amends D-036):** placeholders fill numbers only, and once adjudicated only from evidence whose re-run matched. The abstention reason is code-written. The report and fallback say why a run stopped, and an abstention says "I don't know".
+  - **Failures:** any API error or schema failure is "model unavailable". Extra hypotheses or pairs are dropped. One failing run costs one run, and scores are written as the eval goes.
+  - **Overrides (amend D-036):** "no real change" is refused against a mismatch, a new definition or a moved total, and a supported "no change" needs quiet facts.
+  - **Confidence:** surviving causes are counted by type and object, not hypotheses.
+  - **Scoring (amends D-038, D-039):** B0 may state a mechanism and is routed by cause type first. Listed segments do not spoil a "no change" answer. Typed validity reads "points", stated signs and dates. The agent's validity is blank when nothing was cited. The ablation is checked against everything it was shown. Cached replies keep their cost, and latency counts only live runs.
+- **Why:** three findings broke Review Focus 1 and 2 outright (a tool crash, and two ways to read a file through SQL). The rest let uncomputed text or numbers into a report, or made the comparison unfair to the baselines (spec 1: the comparison must not flatter the agent).
+- **Alternatives:** defer the scoring fixes to week 3 (the week-2 numbers would then be wrong as published).
+- **Revisit if:** the second eval shows the stricter overrides or placeholders forcing abstentions on cases the agent had right.
