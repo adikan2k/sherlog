@@ -1422,3 +1422,58 @@ current and no v2 at all, because v2 did not exist yet.
 - The index is a file per world, built with the context; searching opens it read-only.
 - Cost noted in D-056: the new tool changes every prompt's tool list, so the next eval pays
   for fresh model calls once, and every case world rebuilds once.
+
+## Gate 35 — The calibrated share-shift test (week 3, D-057, F-007)
+
+**What it is for.** Some business changes never leave a segment's own band: a drop of 15%
+in a segment whose weekly numbers swing by 40% looks normal on its own. But its part of the
+total still moves, because the rest of the market did not drop with it. The share-shift test
+watches that part (the segment's share) and flags it when it moved further than that
+segment's share usually moves, at a threshold set on clean weeks.
+
+**File by file.**
+- `agent/share.py`:
+  - `shares(m, segments, week)`: each segment's part of its dimension's total. For a count
+    or a sum it is the part of the numerator (orders, revenue); for a ratio it is the part
+    of the denominator, which is the mix (late rate: the part of delivered orders).
+  - `share_moves(...)`: share this week minus the median share of the 4 weeks before. A
+    move the whole market makes (growth, a slow week) moves no share.
+  - `share_history(...)`: the same move for up to 20 past weeks, calendar-event weeks left
+    out, so the segment's normal share wobble can be measured.
+  - `flag_share_moves(findings, k)`: only the 3 segments whose share moved most, across
+    every dimension, are judged; each is flagged when its move is at least `k` spreads from
+    its usual. Judging only the top 3 is what keeps it quiet: judged on every segment, a
+    tiny segment that barely moved can be "far from its usual" and fire (31 to 88% of clean
+    weeks did).
+- `agent/record.py`: `SegmentFinding` gains `share_move`, `share_distance`,
+  `share_flagged`, and `any_flag` (its band, the contribution test or the share test).
+- `agent/scan.py`: computes the share move and its distance for every segment, then flags.
+  Every reader of "is this segment flagged?" (classify, verify, the verdict rules, B1+'s
+  answer) now reads `any_flag`.
+- `agent/summary.py`: a share-flagged segment is shown, with "its share of the total moved
+  ... SHARE-FLAGGED".
+- `evals/backtest.py` and `evals/cli.py`: `backtest --share` runs the test on every clean
+  week and picks, per metric, the smallest k at which every period has at most 10% of
+  clean weeks flagged. `semantic/olist/metrics.yaml`: orders 4.5, revenue 8.0, late rate
+  3.5, delivery days 3.5 (`evals/results/share_backtest_olist.md`).
+
+**Worked example.** dev-009, a mix shift: credit-card orders, which are late more often,
+grow as a part of delivered orders. Each payment type's late rate stays in its own band, so
+nothing was flagged before. Credit card's share of delivered orders moved 23.1 spreads from
+its usual moves; late rate's k is 3.5, so it is SHARE-FLAGGED. B1+ now answers "internal
+business change" there, and so do all three agent runs.
+
+**Result** (`evals/results/week3_share_test.md`; compared with the F-014 check, same code
+without the share test and search_docs):
+- B1+ cause type 20 -> 24 of 30 (dev-005, dev-009, dev-010, dev-011 gained, none lost),
+  where 18 -> 19, owner 19 -> 21. No false alarm on the quiet weeks.
+- Agent cause type 65 -> 66 of 90: +8 runs from the share test, -10 lost (5 to the step
+  limit, F-015; 3 in-band runs it won by luck before, F-007; 2 quiet-week runs, F-012).
+- The agent is now behind B1+: cause type -0.07 [-0.12, -0.02], where -0.06 [-0.11,
+  -0.01]. The test helps both rows equally, and the agent's old edge was the model's
+  untested in-band claims.
+
+**Calls made**
+- Top 3 share moves only: the probe showed every-segment judging is useless.
+- k from clean weeks only (10% per period), never from the cases.
+- Revenue's k is 8.0, so it rarely fires on revenue: revenue shares swing widely in 2017.
