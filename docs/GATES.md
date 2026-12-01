@@ -1759,12 +1759,23 @@ lower bar, set on clean data, so a correctly read trace can show that something 
   a lead dated after the change shows up fails; an external event is never the lead; and a
   passing lead blocks "no real change" (deferred minor M3).
 
-**Worked example.** dev-074 (revenue, week of 2018-01-29, credit card cut by 36%): the
-total fell 37%, inside its band (low edge -42%). The model cited CHG-0092 "Removed the
-discount banner for orders paid with instalment plans on cards" for payment_type =
-credit_card, dated 5 days before. Credit card scored 2.53 spreads (claim bar 4.0) and
-putting it back brings revenue within 3% of its baseline. With `lead_k` 2.0 it passes;
-the agent names the business change. B1+'s keyword rule never linked that entry.
+**Worked example** (numbers from the saved runs of `evals/results/week4_push_a.md`).
+dev-074 is revenue in the week of 2018-01-29, with credit card cut by 36%:
+- The total fell 36.8%, inside its band (low edge -42.3%), so nothing looked wrong.
+- In 2 of 3 runs the model cited CHG-0092 for payment_type = credit_card. The entry reads
+  "Removed the discount banner for orders paid with instalment plans on cards" and is
+  dated 2018-01-24, 5 days before the week.
+- Credit card's own move was 2.53 spreads and its contribution 3.20, so `lead_stat` is
+  3.20. That is under the claim bar (4.0) but over `lead_k` (2.0).
+- Putting credit card back leaves revenue 2.8% below its baseline, which closes far more
+  than half of the 36.8% gap.
+- The lead passes, and the agent names the business change, routed to its owner.
+- In the third run the model never cited the entry (it tried a pipeline bug, which the
+  checks ruled out), so there was no lead and the answer was "no real change". The agent
+  scored 2/3; in week 3 it scored 0/3.
+- `b1plus_lead` also got dev-074 right, so B1+'s keyword rule does link an entry to
+  credit card here. What held B1+ back was the bar, not the reading. (A draft of this
+  example said the rule never linked that entry, before it was measured; that was wrong.)
 
 **The numbers behind the bar** (`evals/results/lead_backtest_olist.md`): at k = 2.0 the
 segment-week rate is 1.8% to 4.3% in every period, for every metric.
@@ -1776,3 +1787,12 @@ segment-week rate is 1.8% to 4.3% in every period, for every metric.
 - **The grid is not extended below 2.0.** It is D-045's grid, and it stays fixed after a
   result has been seen.
 - **"Closes half" is checked per segment**, which is how the bar was calibrated.
+- **The one fix (after the first eval):** the lead's statistic leaves out the share move.
+  In dev-106 a red-herring lead passed on its share alone. A share can jump because other
+  segments moved, so it says little about the named one. This was chosen after seeing the
+  case, so the dev result is optimistic.
+
+**What the eval showed.** The agent's cause type is 0.88 against B1+'s 0.82, a gap of
++0.06 [+0.01, +0.12]. False alarms did not rise, so D-071 passes. But `b1plus_lead` (B1+
+with the same bar) also reaches 0.88, so on dev most of the gain comes from the bar, not
+the reading. That fired D-071's own "revisit if", and it is the owner's call.
