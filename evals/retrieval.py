@@ -74,7 +74,10 @@ def run(index: Path, queries: list[RetrievalQuery], k: int = 5) -> str:
     answered = [q for q in queries if q.relevant]
     lines += [
         "",
-        f"Recall@{k}: {sum(recalls) / len(recalls):.2f} over {len(answered)} queries with an "
-        f"answer; stale picks: {stale} of {len(answered)}; leaks: {leaked} of {len(queries)}.",
+        (
+            f"Recall@{k}: {sum(recalls) / len(recalls):.2f} over {len(answered)} queries with "
+            f"an answer; stale picks: {stale} of {len(answered)}; leaks: {leaked} of "
+            f"{len(queries)}."
+        ),
     ]
     return "\n".join(lines) + "\n"
