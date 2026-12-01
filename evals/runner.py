@@ -279,6 +279,43 @@ def _p95(xs: list[float]) -> float:
     return xs[min(len(xs) - 1, int(0.95 * len(xs)))] if xs else float("nan")
 
 
+BUSINESS_TEMPLATES = {"segment_drop", "two_dim_drop", "mix_shift", "two_causes"}
+
+
+def family(template: str, label_cause: str) -> str:
+    """A case's family for the by-family table (D-059): the business changes with and
+    without a written trace, red herrings, quiet weeks, and the bugs by cause type."""
+    if template.endswith("_traced"):
+        return "business, traced"
+    if template in BUSINESS_TEMPLATES:
+        return "business, no trace"
+    if template == "red_herring_trace":
+        return "red herring"
+    if template == "nothing_happened":
+        return "quiet week"
+    return label_cause
+
+
+def _family_table(rows: list[str], by_row: dict) -> list[str]:
+    """Cause type and where top 1, per row, as the mean over each family's cases."""
+    every = [s for r in rows for s in by_row[r]]
+    families = sorted({family(s.template, s.label_cause) for s in every})
+    head = ["family", "cases"]
+    head += [f"{r} cause" for r in rows] + [f"{r} where" for r in rows]
+    out = ["", "**By case family** (mean of each case's runs):", ""]
+    out += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for fam in families:
+        cells = [fam]
+        cases = {s.case_id for s in every if family(s.template, s.label_cause) == fam}
+        cells.append(str(len(cases)))
+        for attr in ("cause_type_ok", "where_top1"):
+            for r in rows:
+                means = per_case_means([s for s in by_row[r] if s.case_id in cases], attr)
+                cells.append(f"{statistics.mean(means.values()):.2f}" if means else "n/a")
+        out.append("| " + " | ".join(cells) + " |")
+    return out
+
+
 def eval_report(result: EvalResult) -> str:
     rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
     by_row = {r: [s for s in result.scores if s.row == r] for r in rows}
@@ -323,6 +360,8 @@ def eval_report(result: EvalResult) -> str:
             lines.append(
                 f"| {a} vs {b} | {name} | {mean:+.2f} [{low:+.2f}, {high:+.2f}] | {claim} |"
             )
+
+    lines += _family_table(rows, by_row)
 
     runs_note = (
         f"Model rows ran {result.runs} times per case; each case's runs are averaged before the "

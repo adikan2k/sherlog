@@ -248,3 +248,51 @@ def test_eval_cli_refuses_model_rows_without_api(monkeypatch, capsys):
         ["eval", "--dataset", "olist", "--split", "dev", "--rows", "agent", "--max-usd", "1"]
     )
     assert code == 2 and "SHERLOG_ALLOW_API" in capsys.readouterr().err
+
+
+def test_report_has_a_table_by_case_family():  # D-059
+    from evals.runner import EvalResult, family
+
+    assert family("segment_drop_traced", "internal_business_change") == "business, traced"
+    assert family("two_dim_drop", "internal_business_change") == "business, no trace"
+    assert family("red_herring_trace", "no_real_change") == "red herring"
+    assert family("nothing_happened", "no_real_change") == "quiet week"
+    assert family("missing_day", "pipeline_data_bug") == "pipeline_data_bug"
+
+    def score(case, template, row, ok):
+        return RunScore.model_validate(
+            {
+                **{f: None for f in RunScore.model_fields},
+                **dict.fromkeys(
+                    ["where_top3", "correlated_miss", "named_two", "label_was_second"], False
+                ),
+                **dict.fromkeys(["false_cause", "abstained"], False),
+                "b1_owners": [],
+                "case_id": case,
+                "template": template,
+                "label_cause": "internal_business_change",
+                "cause_type_ok": ok,
+                "where_top1": ok,
+                "owner_ok": ok,
+                "row": row,
+                "run_index": 0,
+                "usd": 0.0,
+                "seconds": 0.0,
+                "steps": 0,
+                "sql_count": 0,
+                "cached_calls": 0,
+                "escalated": False,
+            }
+        )
+
+    scores = [
+        score("c1", "segment_drop_traced", "b1plus", False),
+        score("c1", "segment_drop_traced", "agent", True),
+        score("c2", "segment_drop", "b1plus", True),
+        score("c2", "segment_drop", "agent", True),
+    ]
+    text = eval_report(
+        EvalResult(scores=scores, stopped=None, rows=["b1plus", "agent"], runs=1, spent=0)
+    )
+    assert "By case family" in text
+    assert "| business, traced | 1 | 0.00 | 1.00 |" in text
