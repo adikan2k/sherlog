@@ -1,159 +1,100 @@
 # Sherlog
 
-An on-call business analyst agent. When a business metric moves, it works out
-whether the number is wrong or the business changed, finds where it moved,
-proves it with SQL, and names the team that owns it. A person approves every
-report.
+**An on-call business analyst agent.** *Sherlock + log: a detective that works
+through an investigation log.*
 
-**Status: week 2 of 5.** The agent exists, with its guardrails, and it is
-measured honestly. **It does not yet beat the statistics-only baseline.**
-Week 3 is the fixing week; the diagnosis and the planned fixes are below.
+When a business number moves ("orders down 38% this week"), Sherlog investigates
+it on its own. It starts with the question every analyst asks first: **is the
+number wrong, or is the number right and the business changed?** It checks the
+data pipeline, the dashboard's query and the metric's definition before it looks
+for a business cause. Then it finds where the change happened, proves the cause
+with read-only SQL, and names **the team that owns it**. When the evidence is
+weak, it says "I don't know". A person approves every report before it goes out.
 
-## Week 2 result: the agent against three baselines, 30 planted cases
+## What makes it different
 
-| row | what it is | cause type right | where right | owner right | said "I don't know" |
-|---|---|---|---|---|---|
-| B1+ | statistics and rules, no model | 0.63 [0.47, 0.80] | 0.60 [0.43, 0.77] | 0.60 [0.43, 0.77] | 0.00 |
-| agent without its adjudicator | the agent, unchecked numbers allowed | 0.61 [0.46, 0.77] | 0.52 [0.36, 0.69] | 0.56 [0.39, 0.71] | 0.00 |
-| B0 | one model call over a weekly table | 0.48 [0.31, 0.66] | 0.49 [0.33, 0.64] | 0.39 [0.22, 0.56] | 0.00 |
-| **agent** | **the full agent** | **0.29 [0.14, 0.44]** | **0.29 [0.14, 0.44]** | **0.29 [0.14, 0.44]** | **0.47** |
+Most analytics agents ask a model to read the data and write an answer. Sherlog
+lets the model plan and explain, and lets code decide everything else.
 
-Means over cases with 95% bootstrap intervals; model rows ran 3 times per case.
-Model `gpt-6-luna`; about $0.005 and 47 seconds per agent investigation; $0.73 of
-API spend for the week. Full report: `evals/results/week2_eval.md` (the first run,
-before the final review's fixes, is kept unchanged in `week2_eval_first.md`).
+- **Numbers come from code.** The model never produces a figure that reaches the
+  report. It writes words around placeholders; code fills in every number.
+- **Every claim is re-run.** Before a report is written, an adjudicator executes
+  each cited query again and checks the result matches.
+- **Code decides what is proven.** The model can propose causes and rule them
+  out, but only a passing test can mark a cause as supported. The main test is
+  "put it back": restore the segment the cause names, and the metric should
+  return to normal. The cause must also start when the data says the change did.
+- **Owners are looked up, never guessed.** A catalog file says who owns each
+  metric, table, pipeline and dashboard.
+- **Read-only, fenced SQL.** The database is opened read-only, and every
+  generated query must parse as a single SELECT on allowed tables, with a row
+  limit and a timeout.
+- **Untrusted text stays data.** Alert text, change-log entries and retrieved
+  documents are never treated as instructions.
 
-- **The agent is behind B1+ by 0.34** on cause type, interval [−0.50, −0.19]. That is a real gap, not noise.
-- **What works:** every number the agent cited re-ran to the same value (evidence validity 1.00), and it made no false causes. On the 15 data-bug, dashboard, definition and quiet cases it scores 0.58.
-- **What fails:** on the 15 business changes it got 0 of 45 runs. It abstained on 26 because the model would not call a moved segment "supported" without a document explaining it (F-006). It said "no real change" on 19 because the change stayed inside its noise band (F-007, the same blind spot as B1's F-001).
-- **B0's 0.48 is mostly one answer:** it said "business change" on 84 of 90 runs. It is good at finding the segment, not at judging the cause.
-- **Week 3 fixes** (decided before any code, `docs/DECISIONS.md`): code, not the model, decides "supported" (D-041); a "put it back" test checks that restoring the claimed segment restores the metric (D-042); and, conditionally, a cheap first answer that escalates to the agent only when code's checks fail (D-043).
+## Cause types and who gets the report
 
-## Week 1 result: B1 on the first 15 planted cases
+| Cause type | Is the number wrong? | Example | Routed to |
+|---|---|---|---|
+| Pipeline / data bug | Yes | A missing day, rows loaded twice, a 100x unit jump | The table's or pipeline's owner |
+| Dashboard logic bug | Yes | A dropped filter, a join that double-counts | The dashboard's owner |
+| Definition change | No, it means something new | Revenue now excludes freight | The metric's owner |
+| Internal business change | No | A promotion ends, a large seller leaves | The team that owns that area |
+| External event | No | A strike, a holiday | Operations, for information |
+| No real change | No | Normal week-to-week noise | Nobody; the alert is closed |
 
-| | cases | cause type right | where right | owner right |
-|---|---|---|---|---|
-| segment drop | 5 | 2 | 2 | 2 |
-| two-dimension drop | 2 | 0 | 0 | 0 |
-| mix shift | 3 | 0 | 0 | 0 |
-| data bugs (missing day, duplicate load, ×100 units) | 3 | 3 | 3 | 3 |
-| nothing happened | 2 | 2 | 2 | 2 |
-| **total** | **15** | **7** | **7** | **7** |
-
-- No costly errors. No data bug was reported as a business change, and no business change as a data bug.
-- All eight misses are the same miss. The planted change was material (the week's total moved at least 10%), but B1's noise band called it normal weekly swing. See `docs/FAILURES.md`, F-001.
-- Counts, not percentages: 15 cases is too few for intervals. Full table in `evals/results/b1_dev_first.md`.
-
-## What is simulated
-
-Olist's public data has no change log, pipeline log or record of who owns what.
-This project makes them up (`context/olist/`), reproducibly from a seed, and
-every line carries `"simulated": true`. The owners, change log and pipeline log
-are **simulated**. Real-event causes are "consistent with", not "proven".
-
-## Running it (Windows PowerShell)
-
-Once per window, keep the virtual environment and databases outside OneDrive:
-
-```powershell
-. .\scripts\dev-env.ps1
-```
-
-Download the Olist dataset from Kaggle and unzip it into `data/raw/olist/`. Then:
-
-```powershell
-uv sync
-```
-
-```powershell
-uv run python -m agent.cli load --dataset olist
-```
-
-```powershell
-uv run python -m evals.cli context --dataset olist
-```
-
-Investigate one alert with statistics only:
-
-```powershell
-uv run python -m agent.cli run --dataset olist --metric orders --week 2018-05-21
-```
-
-Investigate it with the agent. This makes real API calls: put `OPENAI_API_KEY` in
-`.env`, and allow calls for this window only. It stops to ask you to approve, edit
-or reject the report:
-
-```powershell
-$env:SHERLOG_ALLOW_API = "1"
-```
-
-```powershell
-uv run python -m agent.cli investigate --dataset olist --metric orders --week 2018-05-21
-```
-
-Run the week-2 eval (all four rows, 3 runs each; replies are cached, so a re-run is cheap):
-
-```powershell
-uv run python -m evals.cli eval --dataset olist --split dev --runs 3 --max-usd 10 --out evals/results/week2_eval.md
-```
-
-The detector on clean data, and the real events:
-
-```powershell
-uv run python -m evals.cli backtest --dataset olist
-```
-
-```powershell
-uv run python -m evals.cli events --dataset olist
-```
-
-Regenerate the planted cases from their seed, and score B1:
-
-```powershell
-uv run python -m evals.cli generate --dataset olist --split dev
-```
-
-```powershell
-uv run python -m evals.cli score --dataset olist --split dev
-```
-
-Tests (no API key, no Olist files needed for the unit tests):
-
-```powershell
-uv run pytest -q
-```
-
-## How the agent works (week 2)
+## How an investigation runs
 
 ```
-alert -> B1+'s nine stages (the same functions as above, plus reconcile and a segment scan)
-      -> hypothesize   the model proposes up to 5 causes
-      -> test loop     it asks for code tools (or one guarded SELECT); 12 steps at most
-      -> adjudicate    code re-runs every cited query, checks coverage, computes confidence
-      -> classify      the model proposes a cause type; code overrides it when facts forbid
-      -> draft         the model writes words with placeholders; code writes every number
-      -> approve       the run pauses for a person: approve, edit or reject
-      -> deliver       a (simulated) Slack message to the owner; edits become new test cases
+alert
+  -> did it move?        a noise band built from earlier weeks, with known events left out
+  -> is the number ok?   change log, data checks, dashboard vs. definition, definition versions
+  -> where did it move?  a segment scan with calibrated tests (band, contribution, share shift)
+  -> what could it be?   relevant documents retrieved; the model proposes a few causes
+  -> test them           the model calls read-only tools; code runs the required tests
+  -> decide              code labels each cause supported or unclear, and re-runs every cited query
+  -> who acts?           the cause type and the affected object, looked up in the owners file
+  -> report              one page, every number next to its SQL; a person approves, edits or rejects
 ```
 
-The SQL fence parses every query: one SELECT, configured tables only, no file or
-settings functions, a row limit and a timeout, on a read-only connection.
+## How it is measured
 
-## How it works (week 1)
+The agent has to earn its place against simpler methods, scored on the same cases:
 
-```
-alert -> 1. did it move?      median of 4 weeks; normal band from up to 20 earlier weeks
-         2. what changed?     simulated change log, 14 days back
-         3. is the data ok?   pipeline log, completeness, duplicates, units
-         4. where?            Adtributor-style ranking; mix against within for rates
-         5. what kind?        four rules: data bug / cannot judge / no change / business change
-         6. who acts?         a lookup in owners.yaml, never a guess
-      -> one-page report + the saved record, every number next to its SQL
-```
+- **B0:** a single model call over a weekly table.
+- **B1+:** statistics and rules only, no model.
+- **Adtributor:** a classical root-cause attribution method from the research literature.
 
-Read `docs/GAMEPLAN.md` for the plan, `docs/DESIGN.md` for the agreed design,
-`docs/DECISIONS.md` for every decision, `docs/GATES.md` for a plain-English
-walkthrough of each module, and `docs/FAILURES.md` for what went wrong.
+The cases are planted into real data from a seed, so the right answer is known.
+They include deliberate traps: mix shifts, red herrings, data glitches, changed
+definitions, prompt-injection attempts, and weeks where nothing happened. Each
+model-based method runs several times per case, results carry bootstrap
+confidence intervals, and a held-out set is kept sealed until the end. Cause
+type, location and owner are scored separately, and so is whether every cited
+number re-runs to the same value.
+
+## Data
+
+The main dataset is [Olist's Brazilian e-commerce data](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce),
+a real marketplace with real events in it. A second dataset is planned, to check that
+the agent moves to new data by configuration alone.
+
+**What is simulated:** public data has no change log, pipeline log or record of
+who owns what. Sherlog generates these reproducibly from a seed, and every
+simulated line is marked as such. Causes tied to real-world events are reported
+as "consistent with", not "proven".
+
+## Built with
+
+Python 3.12, LangGraph, DuckDB, sqlglot, Pydantic, SQLite full-text search,
+OpenAI models, pytest and uv.
+
+## More
+
+- `docs/GAMEPLAN.md`: the plan and the reasoning behind it
+- `docs/PRIOR_ART.md`: what earlier projects did, and where this one differs
+- `docs/DECISIONS.md`: every design decision, with the alternatives considered
+- `docs/FAILURES.md`: what went wrong, how it was found, and the fix
 
 ## Licence
 
