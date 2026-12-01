@@ -129,7 +129,10 @@ def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
             and stat >= k
             and closes_half(f.restored_change, gap)
         ):
-            f = f.model_copy(update={"claim_flagged": True, "claim_source": lead.source})
+            # it has just passed closes_half, so it accounts for the move (D-072)
+            f = f.model_copy(
+                update={"claim_flagged": True, "claim_source": lead.source, "accounts": True}
+            )
             changed = True
         findings.append(f)
     if not changed:

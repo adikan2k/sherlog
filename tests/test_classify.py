@@ -94,3 +94,20 @@ def test_changelog_hit_alone_never_makes_a_data_bug(toy_ctx):
     )
     c = classify(investigation("moved", checks=[check(True)], changes=[hit]), toy_ctx)
     assert c.cause_type == "internal_business_change"
+
+
+def test_b1plus_calls_a_reshuffle_with_an_unchanged_total_no_change(broken):
+    # D-072: 20% of north's week-25 sales relabelled south. The total is unchanged; north
+    # and south both move, but putting either back moves the total away from its baseline.
+    from agent.runner import run_b1
+    from tests import toy
+
+    ctx = broken(
+        "UPDATE sales SET region = 'south' WHERE region = 'north' AND sale_id % 10 < 2 "
+        "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+    )
+    inv = run_b1(Alert(metric="sales", week_start=toy.WEEK25), ctx)
+    assert inv.baseline.status == "no_real_change"
+    north = next(f for f in inv.scan.findings if f.segment == "north")
+    assert north.flagged and north.accounts is False
+    assert inv.classification.cause_type == "no_real_change"

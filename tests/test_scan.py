@@ -74,3 +74,62 @@ def test_scan_evidence_reruns(broken):
 def test_order_is_deterministic(broken):
     ctx = broken(toy.DROP_NORTH_70)
     assert scan(ctx).findings == scan(ctx).findings
+
+
+# D-072: when the total is inside its band, a flag counts only if it accounts for the move
+
+
+def baseline_result(status, change):
+    from agent.record import BaselineResult
+
+    return BaselineResult(
+        status=status,
+        value=1.0,
+        baseline=1.0,
+        change=change,
+        change_as="relative",
+        centre=0.0,
+        spread=0.1,
+        low=-0.2,
+        high=0.2,
+        distance=0.0,
+        n_history=20,
+        evidence=[],
+    )
+
+
+def flagged_with(restored_change):
+    from tests.test_share import finding
+
+    return finding("a", 0.1, 2.0).model_copy(
+        update={"flagged": True, "restored_change": restored_change}
+    )
+
+
+def test_an_in_band_flag_that_does_not_account_is_ignored():
+    from agent.scan import account_for_move
+
+    out = account_for_move([flagged_with(0.05)], baseline_result("no_real_change", 0.001))
+    assert out[0].accounts is False and not out[0].any_flag
+
+
+def test_an_in_band_flag_that_accounts_still_counts():
+    from agent.scan import account_for_move
+
+    out = account_for_move([flagged_with(0.0004)], baseline_result("no_real_change", -0.03))
+    assert out[0].accounts is True and out[0].any_flag
+
+
+def test_outside_the_band_nothing_changes():
+    # Review Focus 5
+    from agent.scan import account_for_move
+
+    out = account_for_move([flagged_with(0.05)], baseline_result("moved", -0.4))
+    assert out[0].accounts is None and out[0].any_flag
+
+
+def test_without_a_put_back_number_the_flag_stands():
+    from agent.scan import account_for_move
+
+    out = account_for_move([flagged_with(None)], baseline_result("no_real_change", 0.0))
+    assert out[0].accounts is None and out[0].any_flag

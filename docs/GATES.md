@@ -1796,3 +1796,57 @@ segment-week rate is 1.8% to 4.3% in every period, for every metric.
 +0.06 [+0.01, +0.12]. False alarms did not rise, so D-071 passes. But `b1plus_lead` (B1+
 with the same bar) also reaches 0.88, so on dev most of the gain comes from the bar, not
 the reading. That fired D-071's own "revisit if", and it is the owner's call.
+
+
+## Gate 47 — A segment flag must account for the move (D-072)
+
+**What it is for.** On three quiet late-rate weeks (dev-069, dev-072, dev-108), both B1+ and the
+agent answered "business change". A small segment's late rate jumped out of its own band, but
+the total barely moved (0.0003 to 0.0006 points), and the total was inside its band. A flag
+like that has no move to explain. Now, when the total is inside its band, a flag counts only
+if putting that segment back closes at least half of the total's move. It is a code rule with
+no reading, so B1+ gets it too, and it is not counted as an agent gain.
+
+**File by file.**
+- `agent/record.py`: `SegmentFinding.accounts` is `True`, `False` or `None` (not judged).
+  `any_flag` is now "some test flagged it, and `accounts` is not `False`". Every rule that
+  counts a flag reads `any_flag`: B1+'s classification, the agent's "something happened" gate,
+  the no-change test, code's own hypotheses, the summary and the answer. So one line carries
+  the rule everywhere.
+- `agent/scan.py`: `account_for_move(findings, baseline)`. When the total's status is
+  "no_real_change" (inside its band), each finding gets `accounts =
+  closes_half(restored_change, baseline.change)`. When there is no put-back number, `accounts`
+  is `None`. Outside the band nothing changes. It runs last in `scan_stage`, after every flag
+  (band, contribution, share, B1+'s claim) is set, and before the sort, so flags that do not
+  count sink below the ones that do.
+- `agent/claims.py`: `flag_lead` sets `accounts=True` on the segments it flags. It has just
+  checked `closes_half` itself.
+- Tests: four in `tests/test_scan.py`:
+  - inside the band, a flag that does not account is ignored;
+  - one that accounts still counts;
+  - outside the band nothing changes;
+  - with no put-back number the flag stands.
+
+  One in `tests/test_classify.py`: 20% of north's week-25 sales are relabelled south, so the
+  total is unchanged. North is flagged but does not account, and B1+ answers "no real change".
+
+**Worked example** (numbers from the saved dev runs). In dev-069 the late rate is 5.55%
+against a baseline of 5.49%, so it rose by +0.06 points, inside its band of -2.5 to +4.5
+points. Two segments were flagged on their own bands:
+- MG: its late rate fell from 3.2% to 0.9%.
+- cool_stuff: its late rate fell from 7.2% to 3.8%.
+
+Putting MG back leaves the total +0.40 points from its baseline, and cool_stuff +0.29. Both
+are further away than the +0.06 that was observed, so neither closes half of it. Both flags
+stop counting, and the week is "no real change". dev-072 has four such flags (all further
+away), and dev-108 has one (cool_stuff: -0.52 against -0.05).
+
+**Calls made.**
+- **Where the rule sits:** in `any_flag`, rather than in each reader, so no reader can miss it.
+- **When the put-back number is missing:** the flag stands. The rule only removes flags it
+  can check.
+- **The same `PART` (0.5) as the lead test and the put-it-back tool:** no new threshold to
+  calibrate.
+- **A known risk (D-072's "revisit if"):** a business change made of two segments that each
+  close less than half of the move would lose both flags. The eval checks this. No business,
+  data, dashboard or definition case may get worse.

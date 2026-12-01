@@ -20,8 +20,8 @@ from agent.contribution import (
     judge_contribution,
 )
 from agent.metrics import MISSING, WeekValue, weekly_segments
-from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
-from agent.restore import single_restored_change
+from agent.record import BaselineResult, Evidence, Investigation, ScanResult, SegmentFinding
+from agent.restore import closes_half, single_restored_change
 from agent.share import flag_share_moves, share_history, share_moves
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 
@@ -108,6 +108,26 @@ def judge_segments(
     return findings
 
 
+def account_for_move(
+    findings: list[SegmentFinding], baseline: BaselineResult | None
+) -> list[SegmentFinding]:
+    """With the total inside its band, mark whether putting each segment back closes at
+    least half of the total's move; a flag that does not is not counted (D-072). Outside
+    the band, or with no put-back number, `accounts` stays None and nothing changes."""
+    if baseline is None or baseline.status != "no_real_change":
+        return findings
+    return [
+        f.model_copy(
+            update={
+                "accounts": None
+                if f.restored_change is None
+                else closes_half(f.restored_change, baseline.change)
+            }
+        )
+        for f in findings
+    ]
+
+
 def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     metric = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
@@ -138,5 +158,6 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     findings = flag_share_moves(findings, metric.share_k)
     inv = inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})
     findings = flag_linked(inv, ctx)  # B1+ reads the business entries it can (D-064)
+    findings = account_for_move(findings, inv.baseline)  # last: every flag is set (D-072)
     findings.sort(key=_sort_key)
     return inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})
