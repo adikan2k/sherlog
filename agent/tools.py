@@ -35,6 +35,7 @@ from agent.metrics import (
 from agent.reconcile import dashboard_series, reconcile_stage
 from agent.record import Evidence, Investigation, Pair, ToolCall
 from agent.restore import restore
+from agent.retrieve import search
 from agent.scan import SCAN_BAND_K
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX, median
 from agent.validate import CHECKS
@@ -97,6 +98,10 @@ class ChangelogArgs(_Args):
 
 class SqlArgs(_Args):
     select: str
+
+
+class SearchArgs(_Args):
+    query: str
 
 
 class PairArg(_Args):
@@ -325,6 +330,14 @@ def _put_it_back(inv, ctx, a: PairsArgs):
     return result.model_dump(), evidence
 
 
+def _search_docs(inv, ctx, a: SearchArgs):
+    if not ctx.index_path.is_file():
+        raise ToolError("no document index for this world; search_docs cannot run")
+    hits = search(ctx.index_path, a.query, as_of=inv.alert.week_start)
+    summary = {"hits": [h.model_dump(mode="json") for h in hits]}
+    return summary, Evidence(label="document search (corpus; incidents are simulated)", queries=[])
+
+
 def _run_sql(inv, ctx, a: SqlArgs):
     from agent.guard import guard_sql
 
@@ -388,6 +401,13 @@ TOOLS: dict[str, Tool] = {
             "total comes back: explains, explains_part, does_not_explain or cannot_run",
             PairsArgs,
             _put_it_back,
+        ),
+        Tool(
+            "search_docs",
+            "search the documents (metric definitions by version, table notes, calendar "
+            "events, past incidents) for the alert week; stale ones are flagged",
+            SearchArgs,
+            _search_docs,
         ),
         Tool(
             "run_sql",

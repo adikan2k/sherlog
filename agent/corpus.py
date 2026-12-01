@@ -15,6 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agent.config import DatasetConfig, resolve
+from agent.paths import repo_root
 
 Kind = Literal["definition", "table_note", "event", "incident"]
 
@@ -48,6 +49,12 @@ def _parse(path: Path) -> Doc:
 def load_corpus(folder: Path) -> list[Doc]:
     """Every document in `folder` (README.md aside), in file-name order."""
     return [_parse(p) for p in sorted(folder.glob("*.md")) if p.name != "README.md"]
+
+
+def corpus_docs(config: DatasetConfig) -> list[Doc]:
+    """A world's whole corpus: the dataset's files (none for a dataset without a folder)
+    and the definitions of this config's metric versions."""
+    return load_corpus(repo_root() / "corpus" / config.dataset) + definition_docs(config)
 
 
 def definition_docs(config: DatasetConfig) -> list[Doc]:

@@ -1378,3 +1378,47 @@ v2 from 5 March with `SUM(price)`. Nothing else has to know about the case.
   table notes have no dates.
 - The incidents were written without looking at the dev cases' weeks, so none is tuned to
   a case.
+
+## Gate 34 — Keyword retrieval and the search_docs tool (week 3, Task 10, D-056)
+
+**What it is for.** The agent can now read the corpus: ask "which definition of revenue
+applied that week?" or "has this happened before?" and get documents back, each flagged
+when it is out of date, with nothing from after the alert week.
+
+**File by file.**
+- `agent/retrieve.py`: `build_index(docs, path)` writes an SQLite file with two tables:
+  `docs` (id, kind, title, dates) and `docs_fts`, an FTS5 full-text table over title and
+  body with Porter stemming ("loads" finds "load"). `search(path, query, as_of, k)`:
+  1. `fts_query` turns the words into `"word1" OR "word2"`: each word quoted, so `AND`,
+     `NEAR(...)`, `rev*` or a stray quote are just words. No words at all is a ToolError.
+  2. It keeps documents in force by the alert week's Sunday; anything written or starting
+     later is not shown.
+  3. A document whose validity ended before the week's Monday is `stale`. Current ones
+     come first, then stale ones, each in BM25 order; the top k are returned with a
+     snippet of the matching text.
+- `agent/corpus.py`: `corpus_docs(config)`, a world's whole corpus (the dataset's files
+  plus this config's definitions).
+- `agent/context.py`: `RunContext.index_path`, the world's `docs.sqlite`.
+- `agent/tools.py`: the `search_docs(query)` tool. Its hits are its summary, so they reach
+  the model through `tool_result`, inside `<data>`, like every tool result. No index
+  means a ToolError the model can read.
+- `evals/simulate.py`: `build_context` writes the index, from `index_config` when given.
+- `evals/build.py`: a case's patched config is now copied before its context is built, so
+  its index holds its own definitions; the setup digest covers the corpus files and the
+  two modules, so editing a document rebuilds every case world.
+
+**Worked example.** A case world where revenue gets version 2 (freight excluded) from 5
+March 2018, alert week 2 April 2018, query "revenue definition version": v2 is current and
+comes back among the first hits; v1 ended on 4 March, so it is flagged stale and ranked
+after every current document. The same query for the week of 1 January 2018 shows v1 as
+current and no v2 at all, because v2 did not exist yet.
+
+**Calls made**
+- OR between words, not the brief's AND: with AND, a natural question returns nothing when
+  any one word is absent from every document.
+- Future documents hidden, not flagged: a flag would still show what happened later.
+- A stale document ranks after every current one even if it matches better; a broad query
+  may then show no stale document in its top 5, which is the point.
+- The index is a file per world, built with the context; searching opens it read-only.
+- Cost noted in D-056: the new tool changes every prompt's tool list, so the next eval pays
+  for fresh model calls once, and every case world rebuilds once.

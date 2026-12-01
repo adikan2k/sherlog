@@ -20,6 +20,8 @@ from pathlib import Path
 import duckdb
 
 from agent.config import DatasetConfig
+from agent.corpus import corpus_docs
+from agent.retrieve import INDEX_FILE, build_index
 
 KINDS = ["pipeline_deploy", "schema_change", "definition_change", "dashboard_edit"]
 KIND_WEIGHTS = [4, 3, 1, 2]
@@ -151,13 +153,18 @@ def build_context(
     seed: int,
     extra_changes: Sequence[dict] = (),
     pipeline_edits: Sequence[dict] = (),
+    index_config: DatasetConfig | None = None,
 ) -> None:
-    """Write owners.yaml, changelog.jsonl and pipeline_runs.jsonl into out_dir.
+    """Write owners.yaml, changelog.jsonl, pipeline_runs.jsonl and the document index
+    (docs.sqlite) into out_dir.
 
     extra_changes are a planted case's own change-log entries. Each pipeline
     edit is {"pipeline", "run_date", "set": {field: value}} and changes one run.
+    index_config is the world's own config when it differs from `config` (a case's
+    planted definition version): its definitions are the ones indexed (D-056).
     """
     out_dir.mkdir(parents=True, exist_ok=True)
+    build_index(corpus_docs(index_config or config), out_dir / INDEX_FILE)
     shutil.copy(src_dir / "owners.yaml", out_dir / "owners.yaml")
     if (src_dir / "events.yaml").is_file():  # the real event calendar (D-044)
         shutil.copy(src_dir / "events.yaml", out_dir / "events.yaml")

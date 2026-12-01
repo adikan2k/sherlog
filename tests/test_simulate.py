@@ -91,6 +91,30 @@ def test_build_context_writes_three_files(toy_db, toy_config, tmp_path):
     assert len(read_jsonl(tmp_path / "pipeline_runs.jsonl")) > 100
 
 
+def test_build_context_writes_the_document_index(toy_db, toy_config, tmp_path):
+    # a case world's own config (here with a sales v2) decides which definitions it indexes
+    from datetime import date
+
+    from agent.config import MetricVersion
+    from agent.retrieve import search
+
+    sales = toy_config.metrics["sales"]
+    v2 = MetricVersion(version=2, valid_from=date(2024, 6, 24), numerator="SUM(amount) * 2")
+    world = toy_config.model_copy(
+        update={
+            "metrics": {**toy_config.metrics, "sales": sales.model_copy(update={"versions": [v2]})}
+        }
+    )
+    with duckdb.connect(str(toy_db), read_only=True) as con:
+        build_context(con, toy_config, TOY_DIR / "context", tmp_path, seed=1, index_config=world)
+    hits = search(tmp_path / "docs.sqlite", "sales definition", as_of=date(2024, 6, 24))
+    ids = [h.doc_id for h in hits]
+    # v2 is current and first; v1 ended the day before, so it is stale and comes after
+    # every current document (the toy's other metric also mentions sales)
+    assert ids[0] == "definition-sales-v2" and ids[-1] == "definition-sales-v1"
+    assert hits[-1].stale and not hits[0].stale
+
+
 def test_pipeline_edit_is_applied(toy_db, toy_config, tmp_path):
     edit = {"pipeline": "load_sales", "run_date": WED.isoformat(), "set": {"status": "failed"}}
     with duckdb.connect(str(toy_db), read_only=True) as con:

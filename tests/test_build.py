@@ -44,6 +44,7 @@ def test_build_writes_database_context_and_done(toy_config, toy_db, tmp_path):
         "owners.yaml",
         "changelog.jsonl",
         "pipeline_runs.jsonl",
+        "docs.sqlite",  # the world's document index (D-056)
     }
     assert (built.db_path.parent / "DONE").is_file()
 

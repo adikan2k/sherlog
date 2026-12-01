@@ -35,6 +35,7 @@ def test_the_tool_list():
         "definition_versions",
         "changelog",
         "put_it_back",
+        "search_docs",
         "run_sql",
     }
 

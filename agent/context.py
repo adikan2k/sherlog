@@ -26,6 +26,11 @@ class RunContext:
     events: list[Event] = field(default_factory=list)  # real calendar events (D-044)
 
     @property
+    def index_path(self) -> Path:
+        """The world's document index, written when its context was built (D-056)."""
+        return self.context_dir / "docs.sqlite"
+
+    @property
     def skip_weeks(self) -> frozenset[date]:
         """Weeks the bands leave out of their history: event weeks and the week after."""
         return frozenset(event_weeks(self.events))

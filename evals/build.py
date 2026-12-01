@@ -19,7 +19,7 @@ import duckdb
 import yaml
 
 from agent import paths
-from agent.config import DatasetConfig
+from agent.config import DatasetConfig, load_config
 from evals.recipes import Case, EvalConfig, Labels
 from evals.simulate import build_context
 from evals.templates import TEMPLATES
@@ -100,8 +100,16 @@ def setup_digest(
         for sql in sorted(dashboards_src.glob("*.sql")):
             digest.update(sql.name.encode())
             digest.update(sql.read_bytes())
+    corpus = paths.repo_root() / "corpus" / config.dataset  # the world's documents (D-056)
+    for doc in sorted(corpus.glob("*.md")) if corpus.is_dir() else []:
+        digest.update(doc.name.encode())
+        digest.update(doc.read_bytes())
+    import agent.corpus
+    import agent.retrieve
+
     template_file = inspect.getsourcefile(templates[template_name].apply)
-    for source in (template_file, evals.templates.base.__file__, evals.simulate.__file__):
+    sources = (template_file, evals.templates.base.__file__, evals.simulate.__file__)
+    for source in (*sources, agent.corpus.__file__, agent.retrieve.__file__):
         digest.update(Path(source).read_bytes())
     return digest.hexdigest()
 
@@ -161,6 +169,8 @@ def materialise(
             weeks=lambda metric: simple_weeks(config, eval_config),
         )
         applied = template.apply(con, case.alert, case.params, env)
+        # the case's own config first: its definitions are the ones indexed (D-056)
+        _copy_config(config_src, dashboards_src, built, applied.config_patch)
         build_context(
             con,
             config,
@@ -169,8 +179,8 @@ def materialise(
             seed=eval_config.context_seed,
             extra_changes=applied.extra_changes,
             pipeline_edits=applied.pipeline_edits,
+            index_config=load_config(built.config_dir),
         )
-    _copy_config(config_src, dashboards_src, built, applied.config_patch)
     return built, applied
 
 
