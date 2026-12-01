@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"2024-06-24 undocumented internal business change affecting north region and web channel sales\"}", "hypothesis_ids": ["h1", "h2"], "reason": null, "cites": []}, "usage": {"input_tokens": 1452, "cached_tokens": 0, "output_tokens": 111, "usd": 0.00020070000000000003, "cached": false}}

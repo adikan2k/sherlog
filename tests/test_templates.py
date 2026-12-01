@@ -77,7 +77,8 @@ def test_all_templates_are_registered():
     }
 
 
-@pytest.mark.parametrize("name", sorted(TEMPLATES))
+# real_event cases are written by hand and never drawn (D-069)
+@pytest.mark.parametrize("name", sorted(set(TEMPLATES) - {"real_event"}))
 def test_every_template_draws_from_its_seed(name, toy_config, toy_db):
     with duckdb.connect(str(toy_db), read_only=True) as base:
         draws = []

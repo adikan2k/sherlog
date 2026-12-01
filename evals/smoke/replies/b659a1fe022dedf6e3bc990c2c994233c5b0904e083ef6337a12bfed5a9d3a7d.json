@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"business:region\",\"days\":14}", "hypothesis_ids": ["h1"], "reason": "Check whether the logged east promotion change coincides with the alert window.", "cites": []}, "usage": {"input_tokens": 3793, "cached_tokens": 0, "output_tokens": 365, "usd": 0.0005618, "cached": false}}

@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"sales loader load_sales 2024-06-24 week failed 2024-06-26 deployment\"}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 2157, "cached_tokens": 0, "output_tokens": 205, "usd": 0.00031820000000000004, "cached": false}}

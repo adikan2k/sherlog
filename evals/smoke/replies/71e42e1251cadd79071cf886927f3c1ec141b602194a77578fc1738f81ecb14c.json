@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "put_it_back", "args_json": "{\"pairs\":[{\"dimension\":\"region\",\"segment\":\"north\"},{\"dimension\":\"region\",\"segment\":\"east\"}]}", "hypothesis_ids": ["h2"], "reason": null, "cites": []}, "usage": {"input_tokens": 3115, "cached_tokens": 0, "output_tokens": 374, "usd": 0.0004985, "cached": false}}

@@ -1,0 +1,26 @@
+# Written by hand (D-069): a real week, nothing planted. The label is "consistent with",
+# not "proven" (CLAUDE.md). The March 2018 delivery crisis: the late rate of March purchases reached 19%; the postal strike is the red herring (incident-2018-03-postal-strike-note).
+id: real-003
+dataset: olist
+split: dev
+template: real_event
+seed: hand
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2018-03-19'
+params:
+  labels:
+    cause_type: external_event
+    owner: [delivery-analytics]
+    why: delivery_crisis
+labels:
+  cause_type: external_event
+  owner: [delivery-analytics]
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: delivery_crisis

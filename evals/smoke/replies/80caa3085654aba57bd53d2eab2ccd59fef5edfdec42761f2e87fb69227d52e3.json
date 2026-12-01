@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"channel\",\"segment\":\"app\"}", "hypothesis_ids": ["h3"], "reason": "Check the app segment's weekly history against its own baseline.", "cites": []}, "usage": {"input_tokens": 3844, "cached_tokens": 0, "output_tokens": 247, "usd": 0.0005079, "cached": false}}

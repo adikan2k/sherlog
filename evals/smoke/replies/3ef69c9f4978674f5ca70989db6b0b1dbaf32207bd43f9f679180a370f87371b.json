@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sale_facts\"}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 1477, "cached_tokens": 0, "output_tokens": 302, "usd": 0.00029870000000000005, "cached": false}}

@@ -1,0 +1,26 @@
+# Written by hand (D-069): a real week, nothing planted. The label is "consistent with",
+# not "proven" (CLAUDE.md). The truckers' strike: orders fell 47% against the 4-week median, more outside Sao Paulo (evals/results/events_olist.md).
+id: real-002
+dataset: olist
+split: dev
+template: real_event
+seed: hand
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-05-21'
+params:
+  labels:
+    cause_type: external_event
+    owner: [commercial-analytics]
+    why: truckers_strike
+labels:
+  cause_type: external_event
+  owner: [commercial-analytics]
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: truckers_strike

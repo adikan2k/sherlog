@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"region\",\"segment\":\"north\"}", "hypothesis_ids": [], "reason": "Check whether the north decline is a sustained segment-level break or a one-week anomaly.", "cites": []}, "usage": {"input_tokens": 2550, "cached_tokens": 0, "output_tokens": 225, "usd": 0.0003675, "cached": false}}

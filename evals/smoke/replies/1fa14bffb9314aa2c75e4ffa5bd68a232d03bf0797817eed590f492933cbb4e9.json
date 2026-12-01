@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"channel\",\"segment\":\"web\"}", "hypothesis_ids": ["h1"], "reason": "Check whether the web decline is an abrupt departure from its own recent history.", "cites": []}, "usage": {"input_tokens": 3224, "cached_tokens": 0, "output_tokens": 271, "usd": 0.0004579, "cached": false}}

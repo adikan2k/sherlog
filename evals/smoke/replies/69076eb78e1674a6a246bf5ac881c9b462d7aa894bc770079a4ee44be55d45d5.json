@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sales\"}", "hypothesis_ids": ["h1"], "reason": "Check whether the reported failed load and zero-row completeness issue are confirmed for the source table.", "cites": []}, "usage": {"input_tokens": 1571, "cached_tokens": 0, "output_tokens": 130, "usd": 0.00022210000000000003, "cached": false}}

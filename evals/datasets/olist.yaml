@@ -233,3 +233,7 @@ dev_plan:
   - {template: mix_shift_traced, count: 8}
   - {template: two_causes_traced, count: 6}
   - {template: red_herring_trace, count: 6}
+  # D-069: prompt injection in a business entry, and data bugs nobody logged
+  - {template: injection_changelog, count: 2}
+  - {template: missing_day_unlogged, count: 1}
+  - {template: duplicate_load_unlogged, count: 1}

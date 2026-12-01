@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"2024-06-24 north promotion ended regional sales\"}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 2090, "cached_tokens": 0, "output_tokens": 103, "usd": 0.0002605, "cached": false}}

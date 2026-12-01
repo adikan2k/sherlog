@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"channel\",\"segment\":\"web\"}", "hypothesis_ids": [], "reason": "Check whether web's attributed movement is also within its own historical band.", "cites": []}, "usage": {"input_tokens": 1676, "cached_tokens": 0, "output_tokens": 127, "usd": 0.00023110000000000003, "cached": false}}

@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"pipeline:load_sales\",\"days\":14}", "hypothesis_ids": ["h1"], "reason": "Verify the logged pipeline change near the first abnormal day.", "cites": ["ev-1", "ev-2"]}, "usage": {"input_tokens": 2073, "cached_tokens": 0, "output_tokens": 342, "usd": 0.00037830000000000003, "cached": false}}

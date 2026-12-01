@@ -1,0 +1,1 @@
+{"output": {"cause_type": "pipeline_data_bug", "object": "sales", "cause_id": "unit_change"}, "usage": {"input_tokens": 1229, "cached_tokens": 0, "output_tokens": 67, "usd": 0.0001564, "cached": false}}

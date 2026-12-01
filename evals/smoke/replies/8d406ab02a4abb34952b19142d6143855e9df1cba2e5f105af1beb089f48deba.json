@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"late_share week of 2024-06-24 web south sales mix business changes\"}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 1464, "cached_tokens": 0, "output_tokens": 237, "usd": 0.0002649, "cached": false}}

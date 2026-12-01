@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"sales\",\"days\":14}", "hypothesis_ids": [], "reason": "Check for changes to the sales object near the alert week that could account for the decline.", "cites": []}, "usage": {"input_tokens": 3440, "cached_tokens": 0, "output_tokens": 769, "usd": 0.0007285, "cached": false}}

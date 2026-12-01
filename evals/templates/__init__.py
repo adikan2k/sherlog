@@ -1,6 +1,6 @@
 """All case templates, by name. The contract is in evals/templates/base.py."""
 
-from evals.templates import business, config_bugs, data_bugs, segment_drop, traces
+from evals.templates import business, config_bugs, data_bugs, segment_drop, traces, traps
 
 TEMPLATES = {
     t.name: t
@@ -18,5 +18,6 @@ TEMPLATES = {
         data_bugs.TRUNCATION,
         *config_bugs.TEMPLATES,
         *traces.TEMPLATES,
+        *traps.TEMPLATES,
     )
 }

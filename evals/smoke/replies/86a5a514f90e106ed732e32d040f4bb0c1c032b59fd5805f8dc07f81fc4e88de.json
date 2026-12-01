@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"channel\",\"segment\":\"web\"}", "hypothesis_ids": ["h1"], "reason": "Check whether the web segment's decrease is within its own historical range.", "cites": []}, "usage": {"input_tokens": 1438, "cached_tokens": 0, "output_tokens": 228, "usd": 0.00025780000000000003, "cached": false}}

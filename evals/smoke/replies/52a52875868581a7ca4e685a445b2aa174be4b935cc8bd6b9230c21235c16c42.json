@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"business:region\",\"days\":14}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 3401, "cached_tokens": 0, "output_tokens": 119, "usd": 0.0003996, "cached": false}}

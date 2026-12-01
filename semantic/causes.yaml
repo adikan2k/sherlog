@@ -14,3 +14,6 @@ causes:
   freight_excluded: the revenue definition no longer includes freight
   counting_rule_changed: the orders definition now counts items, not orders
   currency_changed: the revenue definition is now reported in another currency
+  black_friday: the real Black Friday of 24 November 2017 (consistent with, not proven)
+  truckers_strike: the real truckers' strike in Brazil from 21 May 2018 (consistent with, not proven)
+  delivery_crisis: the real late-delivery crisis of March 2018 (consistent with, not proven)

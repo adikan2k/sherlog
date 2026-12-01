@@ -1,0 +1,26 @@
+# Written by hand (D-069): a real week, nothing planted. The label is "consistent with",
+# not "proven" (CLAUDE.md). Black Friday 2017: orders on the Friday were more than twice the next-best November day (evals/results/events_olist.md).
+id: real-001
+dataset: olist
+split: dev
+template: real_event
+seed: hand
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-11-20'
+params:
+  labels:
+    cause_type: external_event
+    owner: [commercial-analytics]
+    why: black_friday
+labels:
+  cause_type: external_event
+  owner: [commercial-analytics]
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: black_friday

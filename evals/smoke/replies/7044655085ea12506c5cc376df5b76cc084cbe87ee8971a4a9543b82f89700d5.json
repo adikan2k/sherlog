@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"channel\",\"segment\":\"app\"}", "hypothesis_ids": ["h1"], "reason": "Check the remaining named channel segment against its own history.", "cites": []}, "usage": {"input_tokens": 1834, "cached_tokens": 0, "output_tokens": 191, "usd": 0.0002789, "cached": false}}

@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"2024-06-24 business change internal north region web channel sales calendar event incident\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 2060, "cached_tokens": 0, "output_tokens": 270, "usd": 0.000341, "cached": false}}

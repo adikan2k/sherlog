@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"business:region\",\"days\":14}", "hypothesis_ids": ["h1"], "reason": "Verify the reported north promotion change and its timing against the simulated change log.", "cites": []}, "usage": {"input_tokens": 2504, "cached_tokens": 0, "output_tokens": 124, "usd": 0.0003124, "cached": false}}

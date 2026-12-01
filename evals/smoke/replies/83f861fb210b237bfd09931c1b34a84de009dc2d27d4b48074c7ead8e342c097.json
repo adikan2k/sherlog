@@ -1,1 +1,0 @@
-{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"calendar events business changes sales week 2024-06-24 north web\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 2703, "cached_tokens": 0, "output_tokens": 290, "usd": 0.0004153, "cached": false}}

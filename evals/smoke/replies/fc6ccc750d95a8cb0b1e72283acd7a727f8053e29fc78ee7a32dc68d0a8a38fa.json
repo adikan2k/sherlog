@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "timing", "args_json": "{\"dimension\":\"region\",\"segment\":\"north\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 2354, "cached_tokens": 0, "output_tokens": 160, "usd": 0.00031539999999999997, "cached": false}}

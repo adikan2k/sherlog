@@ -1,0 +1,1 @@
+{"output": {"text": "Sales moved by {ev:baseline.change}, remaining within its normal range of {ev:baseline.low} to {ev:baseline.high}; the evidence supports no real change. Data checks passed, so the team can close the alert without further investigation."}, "usage": {"input_tokens": 797, "cached_tokens": 0, "output_tokens": 330, "usd": 0.0002447, "cached": false}}

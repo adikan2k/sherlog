@@ -1,0 +1,1 @@
+{"output": {"cause_type": "pipeline_data_bug", "object": "sales", "cause_id": "missing_load"}, "usage": {"input_tokens": 1205, "cached_tokens": 0, "output_tokens": 243, "usd": 0.000242, "cached": false}}

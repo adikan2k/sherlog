@@ -1,0 +1,1 @@
+{"output": {"cause_type": "pipeline_data_bug", "object": "sales", "cause_id": "duplicate_load"}, "usage": {"input_tokens": 1195, "cached_tokens": 0, "output_tokens": 82, "usd": 0.0001605, "cached": false}}

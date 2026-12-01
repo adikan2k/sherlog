@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":\"load_sales\",\"days\":7}", "hypothesis_ids": ["h1"], "reason": "Check whether the logged rerun coincides with the duplicate-heavy alert date.", "cites": ["ev-1", "ev-3", "ev-7"]}, "usage": {"input_tokens": 2730, "cached_tokens": 0, "output_tokens": 285, "usd": 0.0004155, "cached": false}}
