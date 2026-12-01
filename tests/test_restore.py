@@ -130,3 +130,59 @@ def test_a_claim_covering_the_whole_total_never_fully_explains(dropped):
     ctx, inv = dropped
     r, _ = restore(ctx, inv, [WEB, Pair(dimension="channel", segment="app")])
     assert r.rest_change is None and r.verdict != "explains"
+
+
+# D-071: the scan's own put-back number, shared by the lead test and the flag rule (D-072)
+
+
+def test_closes_half():
+    from agent.restore import closes_half
+
+    assert closes_half(-0.04, -0.10) and closes_half(0.0, 0.0)
+    assert not closes_half(-0.06, -0.10) and not closes_half(0.001, 0.0)
+    assert not closes_half(None, -0.1) and not closes_half(-0.01, None)
+
+
+def finding_of(inv, segment):
+    return next(f for f in inv.scan.findings if f.segment == segment)
+
+
+def test_single_restored_change_matches_the_put_it_back_tool(dropped):
+    # the scan's arithmetic and restore()'s SQL agree for one segment
+    ctx, inv = dropped
+    result, _ = restore(ctx, inv, [NORTH])
+    assert finding_of(inv, "north").restored_change == pytest.approx(result.restored_change)
+
+
+def test_single_restored_change_handles_a_segment_gone_in_the_alert_week(broken):
+    ctx = broken(
+        "DELETE FROM sales WHERE region = 'north' "
+        "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
+    )
+    north = finding_of(b1(ctx), "north")
+    assert north.restored_change is not None and abs(north.restored_change) < 0.05
+
+
+def test_single_restored_change_is_none_without_baseline_rows(toy_config):
+    from agent.restore import single_restored_change
+
+    week = toy.WEEK25
+    base = [week - timedelta(weeks=i) for i in range(1, 5)]
+    segments = {
+        "a": {w: WeekValue(num=10.0, den=None, value=10.0) for w in [*base, week]},
+        "x": {week: WeekValue(num=5.0, den=None, value=5.0)},
+    }
+    m = toy_config.metrics["sales"]
+    assert single_restored_change(m, segments, "x", week, 10.0) is None
+    assert single_restored_change(m, segments, "a", week, 10.0) == pytest.approx(0.5)
+    assert single_restored_change(m, segments, "a", week, None) is None
+
+
+def test_single_restored_change_is_none_when_the_denominator_is_zero(toy_config):
+    from agent.restore import single_restored_change
+
+    week = toy.WEEK25
+    base = [week - timedelta(weeks=i) for i in range(1, 5)]
+    segments = {"a": {w: WeekValue(num=0.0, den=0.0, value=None) for w in [*base, week]}}
+    m = toy_config.metrics["late_share"]
+    assert single_restored_change(m, segments, "a", week, 0.1) is None

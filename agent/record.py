@@ -149,6 +149,7 @@ class SegmentFinding(BaseModel):
     share_flagged: bool = False  # the calibrated share-shift test fired
     claim_flagged: bool = False  # a business entry names it and it passed the claim test (D-064)
     claim_source: str | None = None  # the change-log id of that entry
+    restored_change: float | None = None  # the total's change with this segment put back (D-071)
 
     @property
     def any_flag(self) -> bool:
