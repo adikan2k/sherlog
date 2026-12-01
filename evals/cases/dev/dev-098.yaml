@@ -1,0 +1,38 @@
+id: dev-098
+dataset: olist
+split: dev
+template: two_causes_traced
+seed: 20261130:dev:98:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-09-25'
+params:
+  drops:
+  - dimension: payment_type
+    segment: boleto
+    fraction: 0.68
+  - dimension: seller_state
+    segment: RJ
+    fraction: 0.41
+  trace:
+    form: names
+    action: Paused paid search ads for
+    variant: 0
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  - marketplace
+  where:
+  - dimension: payment_type
+    segment: boleto
+  - dimension: seller_state
+    segment: RJ
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

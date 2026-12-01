@@ -1,0 +1,28 @@
+id: dev-108
+dataset: olist
+split: dev
+template: red_herring_trace
+seed: 20261130:dev:108:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-11-06'
+params:
+  named:
+    dimension: price_band
+    segment: 50-100
+  trace:
+    form: names
+    action: Paused paid search ads for
+    variant: 0
+    days_before: 4
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

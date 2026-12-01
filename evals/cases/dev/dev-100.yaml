@@ -1,0 +1,40 @@
+id: dev-100
+dataset: olist
+split: dev
+template: two_causes_traced
+seed: 20261130:dev:100:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-10-02'
+params:
+  drops:
+  - dimension: seller_state
+    segment: PR
+    fraction: 0.6
+  - dimension: price_band
+    segment: 0-50
+    fraction: 0.46
+  trace:
+    form: paraphrase
+    action: Switched the delivery partner for
+    variant: 0
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - pricing
+  where:
+  - dimension: seller_state
+    segment: PR
+  - dimension: price_band
+    segment: 0-50
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -37,7 +37,7 @@ from evals.simulate import build_context
 from evals.templates import TEMPLATES
 from evals.templates.base import DrawEnv, DrawError, simple_weeks
 
-MAX_REDRAWS = 20
+MAX_REDRAWS = 40  # two-dimension cells rarely move the total 10% (D-063 ruling)
 MATERIAL_CHANGE = 0.10  # a planted business change moves the week's total at least 10%
 
 

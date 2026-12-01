@@ -1,0 +1,38 @@
+id: dev-101
+dataset: olist
+split: dev
+template: two_causes_traced
+seed: 20261130:dev:101:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-01-22'
+params:
+  drops:
+  - dimension: seller_state
+    segment: SP
+    fraction: 0.34
+  - dimension: payment_type
+    segment: boleto
+    fraction: 0.54
+  trace:
+    form: names
+    action: Raised shipping fees for
+    variant: 0
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - payments
+  where:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: boleto
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

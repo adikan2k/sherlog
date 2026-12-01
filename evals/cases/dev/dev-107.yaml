@@ -1,0 +1,28 @@
+id: dev-107
+dataset: olist
+split: dev
+template: red_herring_trace
+seed: 20261130:dev:107:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-06-05'
+params:
+  named:
+    dimension: customer_state
+    segment: SP
+  trace:
+    form: names
+    action: Tightened fraud checks on
+    variant: 1
+    days_before: 5
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

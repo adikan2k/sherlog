@@ -1,0 +1,38 @@
+id: dev-084
+dataset: olist
+split: dev
+template: two_dim_traced
+seed: 20261130:dev:84:15
+redraws: 15
+alert:
+  metric: orders
+  week_start: '2018-01-29'
+params:
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: price_band
+  segment_b: 50-100
+  fraction: 0.77
+  trace:
+    form: paraphrase
+    action: Raised shipping fees for
+    variant: 1
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - pricing
+  where:
+  - dimension: seller_state
+    segment: SP
+  - dimension: price_band
+    segment: 50-100
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

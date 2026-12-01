@@ -6,14 +6,17 @@ fails. On clean data every flag is a false alarm, except in weeks of real
 events, which are listed separately.
 """
 
+from collections.abc import Sequence
 from datetime import date, timedelta
 
 from pydantic import BaseModel
 
 from agent.baseline import judge_week
+from agent.changes import CHANGE_WINDOW_DAYS_BEFORE
+from agent.claims import claim_stat
 from agent.context import RunContext
 from agent.metrics import weekly_segments, weekly_series
-from agent.record import Alert, Investigation
+from agent.record import Alert, Investigation, Pair
 from agent.scan import judge_segments
 from agent.share import top_share_distance
 from agent.validate import validate_stage
@@ -31,6 +34,9 @@ class BacktestRow(BaseModel):
     band_excluded: int = 0  # history weeks the calendar left out of the band (D-044)
     max_contrib: float | None = None  # the largest segment contribution distance (D-045)
     max_share: float | None = None  # the largest judged share-move distance (D-057)
+    max_claim: float | None = None  # the largest claim_stat of a segment a business entry
+    # in the window names (D-064); None when no entry is in the window
+    worst_claim: float | None = None  # the largest claim_stat in those entries' dimensions
 
     @property
     def flagged(self) -> bool:
@@ -92,7 +98,14 @@ def _period(eval_config: EvalConfig, week: date) -> str:
     return "all"
 
 
-def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True) -> BacktestResult:
+def backtest(
+    ctx: RunContext,
+    eval_config: EvalConfig,
+    with_checks: bool = True,
+    business: Sequence[tuple[date, Pair]] = (),
+) -> BacktestResult:
+    """`business`: when and which segment each harmless background business entry names
+    (D-064); a week's claim columns read the entries in its change-log window."""
     config = ctx.config
     rows = []
     for name, metric in config.metrics.items():
@@ -131,6 +144,20 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                         if f.contrib_distance is not None:
                             distances.append(f.contrib_distance)
                         judged.append(f)
+            near = [
+                pair
+                for day, pair in business
+                if week - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE)
+                <= day
+                <= week + timedelta(days=6)
+            ]
+            max_claim = worst_claim = None
+            if near and judged:
+                named = {(p.dimension, p.segment) for p in near}
+                dims = {p.dimension for p in near}
+                stats = {(f.dimension, f.segment): claim_stat(f) or 0.0 for f in judged}
+                max_claim = max((stats.get(k, 0.0) for k in named), default=0.0)
+                worst_claim = max((v for (d, _), v in stats.items() if d in dims), default=0.0)
             rows.append(
                 BacktestRow(
                     metric=name,
@@ -143,6 +170,8 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     scan_flagged=scan_flagged,
                     max_contrib=max(distances) if distances else None,
                     max_share=top_share_distance(judged),
+                    max_claim=max_claim,
+                    worst_claim=worst_claim,
                 )
             )
             week += timedelta(weeks=1)
@@ -161,13 +190,19 @@ def choose_k_contrib(
 
 
 def choose_k(
-    result: BacktestResult, column: str, grid: list[float] = K_GRID
+    result: BacktestResult,
+    column: str,
+    grid: list[float] = K_GRID,
+    among_present: bool = False,
 ) -> tuple[dict[str, float | None], str]:
     """Per metric, the smallest k on the grid at which every period's clean-week flag
     rate (the week's `column` at least k) is within budget (None: no k fits, the test
-    is off), and the table behind it. Used for contrib_k (D-045) and share_k (D-057)."""
+    is off), and the table behind it. Used for contrib_k (D-045) and share_k (D-057).
+    `among_present`: count only the weeks where the column has a value (claim_k, D-064)."""
     groups: dict[str, dict[str, list[BacktestRow]]] = {}
     for r in result.rows:
+        if among_present and getattr(r, column) is None:
+            continue
         if r.status != "too_little_history" and r.excluded_reason is None:
             groups.setdefault(r.metric, {}).setdefault(r.period, []).append(r)
     lines = [

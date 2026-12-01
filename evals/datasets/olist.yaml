@@ -227,3 +227,9 @@ dev_plan:
   - {template: counting_rule_changed, count: 1}
   - {template: currency_changed, count: 1}
   - {template: nothing_happened, count: 8}
+  # D-063: business changes that leave a written trace, and red-herring traces
+  - {template: segment_drop_traced, count: 10}
+  - {template: two_dim_traced, count: 6}
+  - {template: mix_shift_traced, count: 8}
+  - {template: two_causes_traced, count: 6}
+  - {template: red_herring_trace, count: 6}

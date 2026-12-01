@@ -127,10 +127,16 @@ def _draw_background(config: DatasetConfig, owners: dict, seed: int, n: int = 60
         trace = draw_trace(rng, HARMLESS)
         day = config.data_start + timedelta(days=rng.randrange(days))
         summary = describe([(dimension, segment)], trace, config)
-        out.append((entry(day, dimension, summary, 0, owners), trace["form"]))
+        out.append((entry(day, dimension, summary, 0, owners), trace["form"], (dimension, segment)))
     return out
 
 
 def background_business(config: DatasetConfig, owners: dict, seed: int, n: int = 60) -> list[dict]:
     """n harmless business entries for the background log (D-063)."""
-    return [e for e, _ in _draw_background(config, owners, seed, n)]
+    return [e for e, _, _ in _draw_background(config, owners, seed, n)]
+
+
+def background_named(config: DatasetConfig, owners: dict, seed: int, n: int = 60):
+    """(date, dimension, segment) each harmless business entry names: the claim test's
+    backtest reads them (D-064)."""
+    return [(e["date"], *pair) for e, _, pair in _draw_background(config, owners, seed, n)]

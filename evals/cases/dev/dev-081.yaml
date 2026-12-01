@@ -1,0 +1,33 @@
+id: dev-081
+dataset: olist
+split: dev
+template: segment_drop_traced
+seed: 20261130:dev:81:3
+redraws: 3
+alert:
+  metric: orders
+  week_start: '2017-09-04'
+params:
+  dimension: payment_type
+  segment: boleto
+  fraction: 0.54
+  trace:
+    form: paraphrase
+    action: Tightened fraud checks on
+    variant: 1
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: boleto
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

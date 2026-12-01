@@ -1,0 +1,35 @@
+id: dev-073
+dataset: olist
+split: dev
+template: segment_drop_traced
+seed: 20261130:dev:73:2
+redraws: 2
+alert:
+  metric: orders
+  week_start: '2017-06-05'
+params:
+  dimension: price_band
+  segment: 0-50
+  fraction: 0.44
+  trace:
+    form: names
+    action: Tightened fraud checks on
+    variant: 1
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 0-50
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

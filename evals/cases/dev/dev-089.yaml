@@ -1,0 +1,34 @@
+id: dev-089
+dataset: olist
+split: dev
+template: mix_shift_traced
+seed: 20261130:dev:89:6
+redraws: 6
+alert:
+  metric: late_rate
+  week_start: '2017-06-26'
+params:
+  dimension: seller_state
+  segments:
+  - SP
+  fraction: 0.84
+  trace:
+    form: paraphrase
+    action: Paused paid search ads for
+    variant: 1
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

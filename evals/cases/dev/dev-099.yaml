@@ -1,0 +1,40 @@
+id: dev-099
+dataset: olist
+split: dev
+template: two_causes_traced
+seed: 20261130:dev:99:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  drops:
+  - dimension: seller_state
+    segment: PR
+    fraction: 0.71
+  - dimension: price_band
+    segment: 100-200
+    fraction: 0.41
+  trace:
+    form: names
+    action: Paused paid search ads for
+    variant: 1
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - pricing
+  where:
+  - dimension: seller_state
+    segment: PR
+  - dimension: price_band
+    segment: 100-200
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

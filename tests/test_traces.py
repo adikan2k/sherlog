@@ -138,6 +138,6 @@ def test_background_gains_harmless_business_entries_and_keeps_the_old_ones():
     assert len(extra) == 60 and all(e["kind"] == "business_change" for e in extra)
     assert all(any(e["summary"].startswith(h) for h in HARMLESS) for e in extra)
     assert extra == background_business(config, owners, seed=7)  # reproducible
-    assert {form for _, form in drawn} == {"names", "paraphrase"}
+    assert {form for _, form, _ in drawn} == {"names", "paraphrase"}
     assert all("form" not in e for e in extra)  # the log never says which form it is
     assert len(old) == 80

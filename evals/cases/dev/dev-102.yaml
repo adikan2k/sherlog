@@ -1,0 +1,40 @@
+id: dev-102
+dataset: olist
+split: dev
+template: two_causes_traced
+seed: 20261130:dev:102:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-04-23'
+params:
+  drops:
+  - dimension: payment_type
+    segment: credit_card
+    fraction: 0.44
+  - dimension: price_band
+    segment: 100-200
+    fraction: 0.74
+  trace:
+    form: paraphrase
+    action: Removed the discount banner for
+    variant: 0
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  - pricing
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: price_band
+    segment: 100-200
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

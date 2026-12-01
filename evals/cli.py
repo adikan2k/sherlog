@@ -17,6 +17,7 @@ Exit code 0 means it worked; exit code 2 means it could not, with one line on st
 import argparse
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
 import duckdb
@@ -27,13 +28,14 @@ from agent.changes import BUSINESS
 from agent.config import load_config
 from agent.context import open_context
 from agent.env import load_env
+from agent.record import Pair
 from agent.report import render_report, save_run
 from agent.runner import run_b1
 from evals.backtest import backtest, choose_k, choose_k_contrib
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
-from evals.phrases import background_business
+from evals.phrases import background_business, background_named
 from evals.recipes import load_case, load_eval_config, save_case
 from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
 from evals.score import score_case, scoreboard
@@ -157,6 +159,8 @@ def _backtest_command(args: argparse.Namespace) -> int:
         title = "Contribution test on clean data"
         print(f"written to {_write_result(args.dataset, 'contribution_backtest', title, body)}")
         return 0
+    if getattr(args, "claim", False):
+        return _claim_backtest(args, eval_config)
     if getattr(args, "share", False):
         chosen, table = choose_k(result, "max_share")
         note = (
@@ -172,6 +176,32 @@ def _backtest_command(args: argparse.Namespace) -> int:
     print(
         f"written to {_write_result(args.dataset, 'backtest', 'Backtest on clean data', summary)}"
     )
+    return 0
+
+
+def _claim_backtest(args: argparse.Namespace, eval_config) -> int:
+    """claim_k per metric (D-064): clean weeks with a harmless business entry in the window."""
+    config = load_config(paths.dataset_dir(args.dataset))
+    src = paths.context_src_dir(args.dataset)
+    owners = yaml.safe_load((src / "owners.yaml").read_text(encoding="utf-8"))
+    named = [
+        (date.fromisoformat(day), Pair(dimension=d, segment=s))
+        for day, d, s in background_named(config, owners, seed=eval_config.context_seed)
+    ]
+    with _open_base(args.dataset) as ctx:
+        result = backtest(ctx, eval_config, with_checks=False, business=named)
+    chosen, table = choose_k(result, "max_claim", among_present=True)
+    worst, worst_table = choose_k(result, "worst_claim", among_present=True)
+    body = (
+        f"Weeks counted: clean weeks with at least one harmless business entry in the "
+        f"window.{chr(10)}{chr(10)}{table}{chr(10)}Chosen claim_k per metric (the entry read "
+        f"right; None = off): {chosen}{chr(10)}{chr(10)}Worst case, for comparison (any "
+        f"segment of the named dimension):{chr(10)}{chr(10)}{worst_table}{chr(10)}"
+        f"Worst-case k: {worst}{chr(10)}"
+    )
+    print(body)
+    title = "Claim test on clean data"
+    print(f"written to {_write_result(args.dataset, 'claim_backtest', title, body)}")
     return 0
 
 
@@ -355,6 +385,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--share",
                 action="store_true",
                 help="calibrate the share-shift test's k on clean data (D-057)",
+            )
+            command.add_argument(
+                "--claim",
+                action="store_true",
+                help="calibrate the claim test's k on clean data (D-064)",
             )
         command.set_defaults(handler=handler)
 

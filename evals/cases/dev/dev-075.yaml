@@ -1,0 +1,33 @@
+id: dev-075
+dataset: olist
+split: dev
+template: segment_drop_traced
+seed: 20261130:dev:75:4
+redraws: 4
+alert:
+  metric: revenue
+  week_start: '2017-05-29'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.51
+  trace:
+    form: names
+    action: Ended the free-shipping promotion for
+    variant: 0
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

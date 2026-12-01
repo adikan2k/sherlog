@@ -1,0 +1,33 @@
+id: dev-079
+dataset: olist
+split: dev
+template: segment_drop_traced
+seed: 20261130:dev:79:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-08-07'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.5
+  trace:
+    form: paraphrase
+    action: Removed the discount banner for
+    variant: 0
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

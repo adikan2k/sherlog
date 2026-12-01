@@ -140,3 +140,27 @@ def test_share_k_is_chosen_like_contrib_k():
     assert k == {"m": 2.0}  # 10% at 2.0 is within budget
     rows[0] = rows[0].model_copy(update={"max_share": 4.5})
     assert choose_k(BacktestResult(rows=rows), "max_share", grid=[2.0, 4.0, 5.0])[0] == {"m": 5.0}
+
+
+def test_claim_k_counts_only_weeks_with_a_named_segment():  # D-064
+    from evals.backtest import BacktestResult, choose_k
+
+    rows = [row("m", i, "p", 1.0).model_copy(update={"max_claim": None}) for i in range(10)]
+    rows[0] = rows[0].model_copy(update={"max_claim": 4.5})
+    rows[1] = rows[1].model_copy(update={"max_claim": 1.0})
+    # over all 10 weeks, 4.5 is 10% (k=2 fits); over the 2 weeks with an entry it is 50%
+    assert choose_k(BacktestResult(rows=rows), "max_claim", grid=[2.0, 5.0])[0] == {"m": 2.0}
+    got = choose_k(BacktestResult(rows=rows), "max_claim", grid=[2.0, 5.0], among_present=True)
+    assert got[0] == {"m": 5.0}
+
+
+def test_backtest_records_the_claim_statistic_of_named_segments(broken):  # D-064
+    from datetime import timedelta
+
+    from agent.record import Pair
+
+    named = [(toy.WEEK25 - timedelta(days=3), Pair(dimension="region", segment="north"))]
+    rows = backtest(broken(toy.DROP_NORTH_70), EVAL, business=named).rows
+    at = {(r.metric, r.week): r for r in rows}
+    assert at[("sales", toy.WEEK25)].max_claim > 3  # the planted drop, named
+    assert at[("sales", toy.WEEK25 - timedelta(weeks=4))].max_claim is None  # no entry near

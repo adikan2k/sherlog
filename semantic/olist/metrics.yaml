@@ -24,6 +24,8 @@ metrics:
     contrib_k: 5.0
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 4.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 3.5
 
   revenue:
     # Item price plus freight, in reais.
@@ -40,6 +42,8 @@ metrics:
     contrib_k: null
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 8.0
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 4.0
 
   late_rate:
     # Of delivered orders, the share delivered after the estimated date (comparing
@@ -59,6 +63,8 @@ metrics:
     contrib_k: 5.0
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 3.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 3.0
 
   avg_delivery_days:
     # Mean days, with fractions, from purchase to delivery, for delivered orders.
@@ -76,3 +82,5 @@ metrics:
     contrib_k: 4.5
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 3.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 2.5

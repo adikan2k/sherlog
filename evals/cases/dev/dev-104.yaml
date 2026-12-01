@@ -1,0 +1,28 @@
+id: dev-104
+dataset: olist
+split: dev
+template: red_herring_trace
+seed: 20261130:dev:104:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2018-02-05'
+params:
+  named:
+    dimension: payment_type
+    segment: boleto
+  trace:
+    form: names
+    action: Tightened fraud checks on
+    variant: 0
+    days_before: 0
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none
