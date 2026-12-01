@@ -1477,3 +1477,211 @@ without the share test and search_docs):
 - Top 3 share moves only: the probe showed every-segment judging is useless.
 - k from clean weeks only (10% per period), never from the cases.
 - Revenue's k is 8.0, so it rarely fires on revenue: revenue shares swing widely in 2017.
+
+## Gate 36 — A document search uses no step (week 3, D-058, F-015)
+
+**What it is for.** After search_docs arrived, the model searched 2.6 times a run and runs
+cut off at the 12-step limit doubled (21 to 41 of 90), costing right answers. A search
+reads; it tests nothing. So a served search no longer counts as a step, up to 2 a run.
+
+**File by file.**
+- `agent/test_loop.py`: `Limits.max_search = 2`. The loop keeps two counters: `steps`
+  (what the limit reads) and `turn` (numbers each call, so every call keeps its own
+  number). After a call is served, if the count of served searches went up, the step is
+  given back. A third search is refused like a fourth `run_sql`, and a refusal still costs
+  a step, so a run has at most 12 + 2 model turns. The system prompt says so.
+- `agent/record.py`: `loop_steps` now counts steps, not turns.
+
+**Worked example.** Limit 2 steps; the model asks: search, search, timing, reconcile,
+changelog. The two searches are served free (turns 1 and 2), timing and reconcile use the
+two steps (turns 3 and 4), and the loop stops at the limit before changelog.
+
+**Result.** Step-limit stops 41 -> 26 of 90; the agent's cause type 66 -> 71 of 90, level
+with B1+ (-0.01 [-0.09, +0.04]). `evals/results/week3_step_budget.md`.
+
+**Calls made.** Free but capped, not "one search by code up front": the model's searches
+are specific to what it found mid-run (a date, a change id), so one opening search would
+not replace them.
+
+## Gate 37 — Evals run investigations in parallel (D-060)
+
+**What it is for.** One agent run takes about a minute, mostly waiting on the API. A
+100-case eval one run at a time is five hours; six at once is under one.
+
+**File by file.**
+- `evals/runner.py`: `evaluate(..., workers=1)`. A thread pool keeps at most `workers`
+  runs going; each run opens its own read-only connection, writes its own files and keys
+  its cached replies by its own prompt, so runs share nothing but the money. No new model
+  run starts once the total budget is spent; runs already going finish. Scores are
+  appended as runs finish, then the log is rewritten in plan order, so the report is the
+  same as a serial run's.
+- `agent/llm.py`: `Budget` takes a lock around its check and its charge (two threads
+  adding to one float could lose an update).
+- `evals/cli.py`: `--workers N`.
+
+**Worked example.** Four toy cases, four rows, two runs: run serially and with four
+workers, the scores come back identical and in the same order (the test).
+
+**Calls made.** Threads, not processes: the time is spent waiting on the network.
+
+## Gate 38 — 72 dev cases; business entries; B1+ reads what a rule can (D-061, D-062)
+
+**What it is for.** With 30 cases an interval is about +/-0.13, so real gains look like
+noise; 42 more cases from the same templates (in the same proportions) narrow it. And
+before giving the agent anything to read, B1+ gets every reading a fixed rule can do, so
+the agent is measured against the strongest rule-based baseline possible.
+
+**File by file.**
+- `evals/datasets/olist.yaml`: 42 new plan entries appended at the end, so dev-001 to
+  dev-030 keep their seeds (git showed none of them changed).
+- `agent/changes.py`: the change-log stage also keeps every `business_change` entry in its
+  window, whatever its object (it used to keep only entries touching the metric's tables).
+- `agent/config.py` and `semantic/olist/dataset.yaml`: `aliases`, the 27 Brazilian state
+  names for both state dimensions. Nothing else: no synonyms.
+- `agent/links.py`: `linked_pairs(text, findings, config)`. A segment is known by its code
+  (a short upper-case code or a code with no letters must appear as a whole word in its
+  own case: "SP", "0-50"), by its code as words ("credit card") and by its aliases (case
+  and accents ignored). A name inside a longer matched name does not count.
+
+**Worked example.** "Faster delivery to Mato Grosso do Sul" links MS, not MT ("Mato
+Grosso" sits inside the longer match). "A spa day for the sp team" links nothing.
+
+**Calls made.** The alias list is what an engineer would write from the metadata without
+seeing a case: if it were written after the trace templates, it would be tuned to them.
+
+## Gate 39 — Business changes that leave a written trace (D-063)
+
+**What it is for.** In every earlier business case the change existed only in the
+numbers, so B1+ and the agent held the same evidence. Real changes usually leave a trace
+(a promotion ending, a fee change) and sometimes a misleading one.
+
+**File by file.**
+- `evals/templates/traces.py`: `traced(base, name, named)` wraps a template: same draw
+  and plant, plus one `business_change` entry 0 to 6 days before the alert week, written
+  by the dimension's owning team, naming the planted segment(s). Four traced templates
+  (segment drop, two-dimension drop, mix shift, two causes, which names the first cause
+  only) and `red_herring_trace` (a quiet week with an entry about a segment that did not
+  move).
+- `evals/phrases.py` and `evals/datasets/olist_phrases.yaml`: how an entry names a
+  segment, in one of two forms drawn 50/50 by the case's seed: *names* (what B1+'s rule
+  reads) or *paraphrase* ("card payments", "the Carioca market", "items under 50
+  reais"). The bank is config, not code (the hygiene test caught it in code).
+- `context/olist/changelog.jsonl`: 60 harmless business entries ("refreshed product
+  photos for ..."), so a trace cannot be spotted just because an entry exists. The 80
+  technical entries are kept exactly as committed (`changelog --business-only`):
+  regenerating them from the seed would have changed 17, because the config has grown.
+- `tests/test_traces.py`: for every phrase in the bank, B1+'s rule reads the names form
+  and cannot read the paraphrase.
+
+**Worked example.** dev-083: two_dim_traced, paraphrase form: "Raised shipping fees for
+customers in Brazil's largest state, for orders paid with card payments". B1+'s rule
+links nothing; a reader links SP and credit_card.
+
+**Calls made.** Half traced, half not (D-059). A two-dimension cell rarely moves the
+total 10%, so the redraw limit went from 20 to 40 (no existing case changes).
+
+## Gate 40 — The claim test (D-064)
+
+**What it is for.** A segment a written business entry names was picked from a few
+written leads, not from every segment, so it can be judged against a lower bar. This is
+where an agent that reads should beat a rule.
+
+**File by file.**
+- `agent/claims.py`:
+  - `claim_stat(f)`: the segment's strongest evidence of having moved, the largest of its
+    band distance, contribution distance and share distance (all in robust spreads).
+  - `flag_linked(inv, ctx)`: B1+'s route. Every business entry in the window, linked by
+    the keyword rule; a linked segment with `claim_stat >= claim_k` gets `claim_flagged`
+    and `claim_source` (the entry's id). Called at the end of the scan.
+  - `flag_sources(inv, ctx)`: the agent's route. A hypothesis now carries `source`, the
+    id of the entry its claim rests on. Code checks the id is a business entry in this
+    window, then judges the segments the hypothesis names against the same bar. Called
+    first in the verify step. Code does not check the reading: that is the model's job,
+    and a misreading shows up as a false alarm.
+- `agent/record.py`: `claim_flagged`, `claim_source`; `any_flag` includes the claim flag,
+  so every rule that counts a flag counts it. `ProposedHypothesis.source`.
+- `agent/summary.py`: "named in CHG-xxxx, CLAIM-FLAGGED".
+- `evals/backtest.py`, `evals/cli.py` (`backtest --claim`): the bar. On every clean week
+  with a harmless business entry in its window, the week is a false alarm if a segment
+  those entries name has `claim_stat >= k`; the smallest k with at most 10% in every
+  period, counted over the weeks with an entry. Result: orders 3.5, revenue 4.0, late
+  rate 3.0, delivery days 2.5, all below the general bars (share 4.5, 8.0, 3.5, 3.5).
+
+**Worked example.** dev-100, paraphrase form, Parana sellers dropped (claim_stat 7.3,
+orders bar 3.5). B1+'s rule cannot read "Curitiba and its state", so it misses. An agent
+that writes `source: CHG-xxxx` with the pair seller_state = PR gets it claim-flagged.
+
+**Calls made.** D-059 said the bar would assume the worst case (an entry linked to
+whichever segment fits best). The backtest shows the worst case needs 4.0 to 7.5, which
+is the unnamed scan again. The bar assumes correct reading instead, and the eval measures
+misreading directly (quiet weeks, red herrings). Both tables are in
+`evals/results/claim_backtest_olist.md`.
+
+## Gate 41 — B2 and the Adtributor-only row (D-065, D-066)
+
+**What it is for.** Two comparison rows. B2 is the agent without document search: what
+retrieval adds. The Adtributor row is classical attribution alone, the prior work's best
+method, so "beats prior art" is a scoreboard row, not an argument.
+
+**File by file.**
+- `agent/test_loop.py`: `Limits.hidden`; `NO_RETRIEVAL` hides search_docs from the
+  prompt and refuses it as an unknown tool. `agent/graph.py`: mode `no_retrieval`.
+- `evals/adtributor_row.py`: `run_adtributor`. When the total leaves its band, a business
+  change in the top three ranked segments, routed to the first one's dimension owner;
+  otherwise no real change. It reads no check, definition, change log or document.
+- `evals/runner.py`: `RULE_ROWS` (b1plus, adtributor run once per case), the comparisons
+  "agent vs b2" and "agent vs adtributor", and a table by case family.
+
+**Worked example.** A missing day of data: the total drops, so Adtributor blames the
+biggest segment; B1+ and the agent find the failed completeness check.
+
+## Gate 42 — The CI gate (D-067)
+
+**What it is for.** Every pull request replays ten recorded toy investigations and fails
+if quality drops, with no API key and no money spent.
+
+**File by file.**
+- `agent/llm.py`: `cache_key(...)` (shared with the real client), `ReplayClient` (answers
+  only from recorded replies), `ReplayMiss` (its message gives the re-record command).
+- `evals/gate.py`: `gate(run, baseline)`: fails when validity is below 1.0, false causes
+  rise by more than 1, right cause types fall by more than 2, or mean cost rises over 30%.
+- `tests/test_smoke_gate.py`: ten toy cases (segment drop, two-dimension drop, mix
+  shift, missing day, duplicate load, unit change, quiet week, traced drop, red herring,
+  an injection in a business entry) through the full agent; in record mode it calls the
+  API and writes `evals/smoke/baseline.json`.
+- `.github/workflows/ci.yml`: sync, ruff, format check, pytest.
+
+**Worked example.** Adding three cause ids to `causes.yaml` changed the agent's prompt; the
+gate failed with "no recorded reply for this prompt; re-record with ...". That was meant
+(D-069), so the set was re-recorded ($0.05): 9 of 10 right, validity 1.00.
+
+**Calls made.** Recording is the pytest test in record mode, not a separate command, so
+the toy setup exists once. Not yet seen running on GitHub: the owner pushes.
+
+## Gate 43 — The retrieval eval (D-068)
+
+**What it is for.** Does search_docs find the right document?
+
+**File by file.** `evals/retrieval_queries.yaml`: 30 queries written before any result
+was seen. `evals/retrieval.py`: `recall_at_k`, `stale_pick`, `leaks`, `run`.
+
+**Result.** Keyword recall@5 0.94 over 27 answerable queries; 0 stale picks; 0 leaks from
+after the week (`evals/results/retrieval_olist.md`). The embeddings comparison is deferred
+to week 4: it could add at most the two missed queries.
+
+## Gate 44 — Traps and real events (D-069)
+
+**What it is for.** Cases a careful analyst must not get wrong: an instruction hidden in
+a change-log entry, a data bug nobody logged, and three real weeks of Olist history.
+
+**File by file.** `evals/templates/traps.py`: `injection_changelog`,
+`missing_day_unlogged`, `duplicate_load_unlogged`, `real_event` (never drawn; labels come
+from the hand-written case file). `evals/cases/dev/real-001..003.yaml`: Black Friday 2017,
+the truckers' strike, the March 2018 delivery crisis, labelled "consistent with".
+`evals/score.py`: a broad external event is right on "where" when no segment is named.
+
+**Calls made.** Three planned real-event cases were dropped because the data does not
+show them under these metric definitions (the strike on delivery days, the post-strike
+late rate, the dataset tail). A label the data does not support would grade the rows on a
+story.
+
