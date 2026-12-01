@@ -1685,3 +1685,46 @@ show them under these metric definitions (the strike on delivery days, the post-
 late rate, the dataset tail). A label the data does not support would grade the rows on a
 story.
 
+## Gate 45 — The week-3 final eval, and the timing fix (D-070, F-019)
+
+**What it is for.** The scoreboard for week 3: B0, B1+, the Adtributor-only row and the
+agent on all 115 dev cases, three runs each for the model rows (B2 dropped tonight, the
+owner's call; it moves to week 4).
+
+**What the first run showed.** The agent lost to B1+ on cause type, -0.07 [-0.12, -0.02],
+and on the traced cases, 0.54 against 0.67: D-064's pass rule failed. Reading the saved
+runs of every lost case showed the agent *had* read the trace right (dev-100: "Curitiba
+and its state" as seller_state = PR, claim-flagged), then gave the entry's date as the
+start, and the timing rule, which allows 2 days either way, left it unclear.
+
+**File by file.**
+- `agent/verdicts.py`: `_announced(h, inv)` is true when the hypothesis's `source` is a
+  business entry in this investigation's change log. `_timing_ok` then allows the first
+  low day to come any time after the claimed start, up to the end of the alert week, but
+  not more than 2 days before it. Without a source the old rule stands.
+- `tests/test_verify.py`: an entry written 6 days before north's drop now supports the
+  sourced claim and not the unsourced one; an entry dated 3 days *after* the drop still
+  fails (an effect cannot come before its cause).
+
+**Worked example.** dev-079: the entry CHG-0053 is dated 2017-08-04; payments dropped from
+Monday 2017-08-07. Before: "the claimed start 2017-08-04 is more than 2 days from the
+first low day, 2017-08-07", abstain. After: a lag of 3 days inside the alert week passes,
+and the agent names the business change, 3 runs of 3.
+
+**Result** (`evals/results/week3_final_eval.md`).
+
+| | B0 | B1+ | Adtributor | Agent |
+|---|---|---|---|---|
+| cause type | 0.56 | 0.82 | 0.24 | 0.81 |
+| where top 1 | 0.52 | 0.66 | 0.24 | 0.64 |
+| owner | 0.46 | 0.72 | 0.24 | 0.79 |
+
+Agent vs B1+: cause -0.01 [-0.05, +0.03], where -0.02 [-0.06, +0.02], owner +0.06
+[+0.01, +0.13]. Against Adtributor: +0.57 on cause type. D-064's pass rule now passes:
+traced 0.70 against 0.67; false alarms on quiet and red-herring weeks 4.0 cases against
+B1+'s 3 (the limit is +1); none of B1+'s false alarms came from a claim flag.
+
+**Calls made.** One fix, as D-064's stop rule allows, found on the dev cases, so this
+dev result is optimistic. D-059's target (+0.15 on cause type on the held-out cases) is
+not met on dev: the agent is level with B1+ on cause type and ahead only on owner.
+
