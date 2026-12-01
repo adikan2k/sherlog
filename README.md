@@ -155,6 +155,7 @@ Read `docs/GAMEPLAN.md` for the plan, `docs/DESIGN.md` for the agreed design,
 `docs/DECISIONS.md` for every decision, `docs/GATES.md` for a plain-English
 walkthrough of each module, and `docs/FAILURES.md` for what went wrong.
 
-## Data licence
+## Licence
 
+The code is MIT-licensed; see `LICENSE`. The datasets are not covered by it:
 Olist data is CC BY-NC-SA 4.0 and is not committed. See `LICENSE-DATA.md`.
