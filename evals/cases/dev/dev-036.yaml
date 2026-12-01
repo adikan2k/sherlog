@@ -1,0 +1,33 @@
+id: dev-036
+dataset: olist
+split: dev
+template: two_dim_drop
+seed: 20261130:dev:36:9
+redraws: 9
+alert:
+  metric: orders
+  week_start: '2017-07-31'
+params:
+  dimension_a: price_band
+  segment_a: 50-100
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.75
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  - marketplace
+  where:
+  - dimension: price_band
+    segment: 50-100
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

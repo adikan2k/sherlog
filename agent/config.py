@@ -111,6 +111,8 @@ class DatasetConfig(BaseModel):
     views: dict[str, str] = {}  # view name -> SELECT statement
     pipelines: dict[str, PipelineConfig] = {}
     metrics: dict[str, MetricConfig] = {}
+    # dimension -> segment -> other names it is written as (D-062: the state names)
+    aliases: dict[str, dict[str, list[str]]] = {}
 
     @model_validator(mode="after")
     def _check_references(self):

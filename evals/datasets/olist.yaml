@@ -210,3 +210,20 @@ dev_plan:
   - {template: counting_rule_changed, count: 1}
   - {template: currency_changed, count: 1}
   - {template: nothing_happened, count: 4}
+  # D-061: 42 more, appended so dev-001 to dev-030 keep their seeds
+  - {template: segment_drop, count: 5}
+  - {template: two_dim_drop, count: 3}
+  - {template: mix_shift, count: 4}
+  - {template: two_causes, count: 3}
+  - {template: missing_day, count: 2}
+  - {template: duplicate_load, count: 2}
+  - {template: unit_change, count: 2}
+  - {template: partial_day, count: 2}
+  - {template: timezone_shift, count: 2}
+  - {template: truncation, count: 2}
+  - {template: double_count_join, count: 2}
+  - {template: wrong_date_column, count: 2}
+  - {template: freight_excluded, count: 1}
+  - {template: counting_rule_changed, count: 1}
+  - {template: currency_changed, count: 1}
+  - {template: nothing_happened, count: 8}

@@ -1,0 +1,23 @@
+id: dev-051
+dataset: olist
+split: dev
+template: unit_change
+seed: 20261130:dev:51:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-01-29'
+params:
+  target: 0
+  day: '2018-02-04'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - catalog-data
+  where: []
+  correlated: []
+  where_table: order_items
+  where_check: units
+  where_object: null
+  mechanism: null
+  why: unit_change

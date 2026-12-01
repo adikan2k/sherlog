@@ -16,6 +16,7 @@ from agent.context import RunContext
 from agent.record import ChangeHit, Investigation
 
 CHANGE_WINDOW_DAYS_BEFORE = 14
+BUSINESS = "business_change"  # a promotion, a price or shipping change, a launch (D-062)
 
 
 def load_changelog(context_dir: Path) -> list[ChangeHit]:
@@ -39,10 +40,10 @@ def changes_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     first = inv.alert.week_start - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE)
     last = inv.alert.week_start + timedelta(days=6)
 
-    hits = [
+    hits = [  # a business entry may concern any segment, so it is kept whatever its object
         entry
         for entry in load_changelog(ctx.context_dir)
-        if entry.object in watched and first <= entry.date <= last
+        if (entry.object in watched or entry.kind == BUSINESS) and first <= entry.date <= last
     ]
     hits.sort(key=lambda h: (h.date, h.id), reverse=True)
     return inv.model_copy(update={"changes": hits})

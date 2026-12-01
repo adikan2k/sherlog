@@ -68,5 +68,14 @@ def test_hits_are_newest_first(toy_ctx, tmp_path):
     assert [h.id for h in run(toy_ctx, tmp_path, entries)] == ["new", "old"]
 
 
+def test_business_entry_is_kept_whatever_its_object(toy_ctx, tmp_path):  # D-062
+    entries = [
+        entry("b", "2024-06-20", "business:promotions", kind="business_change"),
+        entry("late", "2024-07-02", "business:promotions", kind="business_change"),
+        entry("other", "2024-06-20", "business:promotions"),  # not a business entry
+    ]
+    assert [h.id for h in run(toy_ctx, tmp_path, entries)] == ["b"]
+
+
 def test_no_changelog_file_means_no_hits(toy_ctx, tmp_path):
     assert load_changelog(tmp_path / "nowhere") == []

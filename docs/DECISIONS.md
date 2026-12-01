@@ -544,3 +544,21 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **What it costs:** nothing in replies (the cache key has no order in it); a little more budget overshoot (above); the API's rate limits, which the client already retries with backoff.
 - **Revisit if:** rate-limit retries show up in most runs, or a run's result depends on what ran beside it (two evals of the same code must match, F-013, F-014).
 
+## D-061 The dev set grows from 30 to 72 cases, then to about 108 with the traced cases (week 3; D-059's R2)
+- **Decision:** 42 new dev cases from the existing templates, appended to the end of `dev_plan` in `evals/datasets/olist.yaml` (a case's seed follows its place in the plan, so dev-001 to dev-030 do not change): business changes +15 (segment_drop 5, two_dim_drop 3, mix_shift 4, two_causes 3), data bugs +12 (each of the six, 2), dashboard bugs +4 (each of the two, 2), definition changes +3 (each, 1), quiet weeks +8. R4 then adds 30 business changes that leave a written trace and 6 red-herring traces, so the set ends near 108, with half of its 60 business changes traced.
+- **Why:** with 30 cases a 95% interval on a score is about +/-0.13 wide on each side, so the agent's real gains and losses look like noise (D-059). With about 100, about +/-0.07. The new cases keep the old mix's proportions, so the bigger set measures the same thing more precisely, not a different thing.
+- **What is not done:** no case is chosen or dropped after seeing a result. Every new case passes its template's own self-check, as the old ones did. The held-out set is still generated only at the freeze, in proportion.
+- **Alternatives:** more runs per case instead of more cases: narrows the run-to-run noise, not the case-to-case noise, which is the larger part of each interval.
+- **What it costs:** an agent eval of 108 cases, 3 runs, is about $2 on luna; with 6 workers (D-060) under an hour.
+- **Revisit if:** a template fails its self-check too often on new seeds (then its draw rules are too narrow), or the new cases' scores differ sharply from the old 30's (then the old 30 were unrepresentative, which is itself a finding to report).
+
+## D-062 Business entries in the change log, and B1+'s rule that links an entry to the segments it names (week 3; D-059's R3)
+- **Decision:** three parts, built before any trace template exists.
+  1. **The change-log stage keeps business entries.** An entry of kind `business_change` (a promotion, a price or shipping change, a launch, a partner switch) is kept when it falls in the stage's window (14 days before the alert week to its Sunday), whatever its object. Until now the stage kept only entries that touch the metric, its tables or their pipelines, so a business entry could never reach either row.
+  2. **Names for segments, from the dataset's own metadata.** A segment is known by its code (`SP`, `credit_card`, `health_beauty`) and by the code written as words (`credit card`, `health beauty`). A dimension can also list aliases in `dataset.yaml` (`aliases:`); for Olist these are the 27 Brazilian state names, for `customer_state` and `seller_state`. Nothing else: no synonyms, no paraphrases. That is what a competent engineer would write from the metadata without seeing a case.
+  3. **`agent/links.py`: `linked_pairs(text, findings, config)`.** The segments of this alert's scan that an entry's text names: a short upper-case code (a state) must appear as a whole word in its own case; every other name matches as whole words, ignoring case and accents. A name inside a longer matched name does not count (`Mato Grosso` inside `Mato Grosso do Sul`). A state name names both state dimensions.
+- **What uses it:** the claim test (R5, its own decision) uses B1+'s links. Nothing changes in either row's answer until then.
+- **Why:** D-059. The agent should win only on what a fixed rule cannot read, so B1+ first gets every reading a fixed rule can do.
+- **Alternatives:** a hand-written synonym list for B1+: written by someone who knows the trace templates, it would be tuned to them. Fuzzy matching: matches "Pará" inside "Paraná" and every short code inside ordinary words.
+- **Revisit if:** the background log's business entries (R4) name segments in forms this misses that are still plainly codes or names.
+

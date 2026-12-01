@@ -1,0 +1,23 @@
+id: dev-056
+dataset: olist
+split: dev
+template: truncation
+seed: 20261130:dev:56:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-04-24'
+params:
+  target: 0
+  day: '2017-04-28'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - catalog-data
+  where: []
+  correlated: []
+  where_table: order_items
+  where_check: precision
+  where_object: null
+  mechanism: null
+  why: truncation

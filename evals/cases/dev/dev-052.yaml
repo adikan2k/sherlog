@@ -1,0 +1,23 @@
+id: dev-052
+dataset: olist
+split: dev
+template: partial_day
+seed: 20261130:dev:52:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-04-30'
+params:
+  target: 0
+  day: '2018-05-02'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: time_of_day
+  where_object: null
+  mechanism: null
+  why: partial_load

@@ -1,0 +1,23 @@
+id: dev-062
+dataset: olist
+split: dev
+template: freight_excluded
+seed: 20261130:dev:62:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-08-07'
+params:
+  target: 0
+  switch: '2017-08-07'
+labels:
+  cause_type: definition_change
+  owner:
+  - commercial-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: revenue
+  mechanism: null
+  why: freight_excluded

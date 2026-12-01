@@ -1,0 +1,37 @@
+id: dev-043
+dataset: olist
+split: dev
+template: two_causes
+seed: 20261130:dev:43:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2017-12-04'
+params:
+  drops:
+  - dimension: product_category
+    segment: toys
+    fraction: 0.68
+  - dimension: price_band
+    segment: 200+
+    fraction: 0.42
+labels:
+  cause_type: internal_business_change
+  owner:
+  - category-management
+  - pricing
+  where:
+  - dimension: product_category
+    segment: toys
+  - dimension: price_band
+    segment: 200+
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

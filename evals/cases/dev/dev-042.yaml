@@ -1,0 +1,34 @@
+id: dev-042
+dataset: olist
+split: dev
+template: mix_shift
+seed: 20261130:dev:42:5
+redraws: 5
+alert:
+  metric: late_rate
+  week_start: '2017-09-11'
+params:
+  dimension: price_band
+  segments:
+  - 100-200
+  - 200+
+  fraction: 0.8
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 100-200
+  - dimension: price_band
+    segment: 200+
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

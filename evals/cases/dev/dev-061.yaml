@@ -1,0 +1,23 @@
+id: dev-061
+dataset: olist
+split: dev
+template: wrong_date_column
+seed: 20261130:dev:61:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-06-26'
+params:
+  target: 0
+  switch: '2017-06-26'
+labels:
+  cause_type: dashboard_logic_bug
+  owner:
+  - bi-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: orders_weekly
+  mechanism: null
+  why: wrong_date_column
