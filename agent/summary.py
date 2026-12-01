@@ -123,6 +123,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
                 if f.share_flagged
                 else ""
             )
+            + (f"; named in {f.claim_source}, CLAIM-FLAGGED" if f.claim_flagged else "")
             for f in findings
         ]
 

@@ -10,6 +10,7 @@ total. B1+ and the agent both see these findings.
 from datetime import date, timedelta
 
 from agent.baseline import judge_week
+from agent.claims import flag_linked
 from agent.config import MetricConfig
 from agent.context import RunContext
 from agent.contribution import (
@@ -131,5 +132,7 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             )
         )
     findings = flag_share_moves(findings, metric.share_k)
+    inv = inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})
+    findings = flag_linked(inv, ctx)  # B1+ reads the business entries it can (D-064)
     findings.sort(key=_sort_key)
     return inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})

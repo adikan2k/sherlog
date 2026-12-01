@@ -32,8 +32,9 @@ def system_prompt() -> str:
         "definition change, otherwise null); the segments it is about as "
         'dimension/segment pairs; a cause id from the list below ("unknown" when no '
         "document explains a business change); a one-line claim; the tools you would use "
-        "to test it; and starts_on, the day you think the change began (YYYY-MM-DD), or "
-        "null if you cannot tell.\n"
+        "to test it; starts_on, the day you think the change began (YYYY-MM-DD), or "
+        "null if you cannot tell; and source, the id of the business_change entry in the "
+        "change log your claim rests on (it may name the segment in other words), or null.\n"
         "Name every FLAGGED or CONTRIBUTION-FLAGGED segment in some hypothesis, even one "
         "you expect to rule out (a segment can move only because another one did). Code "
         "tests each hypothesis and decides it; you do not.\n"

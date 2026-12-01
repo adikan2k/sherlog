@@ -30,6 +30,7 @@ def hyp(id_="h1", pairs=(NORTH,), cause="internal_business_change", obj=None, st
         claim=f"claim {id_}",
         test_plan=["segment_history"],
         starts_on=starts_on,
+        source=None,
     )
 
 
@@ -43,4 +44,5 @@ def proposed(pairs, claim, cause="internal_business_change", starts_on=None):
         claim=claim,
         test_plan=["segment_history"],
         starts_on=starts_on,
+        source=None,
     )

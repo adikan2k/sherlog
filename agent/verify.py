@@ -15,6 +15,7 @@ import json
 from dataclasses import dataclass
 from datetime import timedelta
 
+from agent.claims import flag_sources
 from agent.config import versions_in
 from agent.context import RunContext
 from agent.record import CauseType, Hypothesis, Investigation, Pair
@@ -61,6 +62,7 @@ def _code_hypothesis(
         claim=claim,
         test_plan=[],
         starts_on=None,
+        source=None,
     )
 
 
@@ -104,6 +106,7 @@ def _key(tool: str, args: dict) -> tuple[str, str]:
 def verify(
     inv: Investigation, ctx: RunContext, limits: VerifyLimits = VerifyLimits()
 ) -> Investigation:
+    inv = flag_sources(inv, ctx)  # the model's written leads lower their segments' bar (D-064)
     done = {_key(c.tool, c.args): c.evidence_id for c in inv.tool_calls if c.evidence_id}
     used = 0
     first_code = len(inv.hypotheses)

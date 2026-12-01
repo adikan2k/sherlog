@@ -205,6 +205,7 @@ def test_i4_extra_hypotheses_and_pairs_are_dropped_not_fatal():
         claim="c",
         test_plan=[],
         starts_on=None,
+        source=None,
     )
     assert len(HypothesisSet(hypotheses=[p] * 7).hypotheses) == 5
     pairs = [Pair(dimension="d", segment=str(i)) for i in range(4)]

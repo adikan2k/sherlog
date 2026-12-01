@@ -147,11 +147,13 @@ class SegmentFinding(BaseModel):
     share_move: float | None = None  # its share of the total now, minus its usual (D-057)
     share_distance: float | None = None  # how unusual that share move is for this segment
     share_flagged: bool = False  # the calibrated share-shift test fired
+    claim_flagged: bool = False  # a business entry names it and it passed the claim test (D-064)
+    claim_source: str | None = None  # the change-log id of that entry
 
     @property
     def any_flag(self) -> bool:
-        """Its band, the contribution test or the share-shift test says it moved."""
-        return self.flagged or self.contrib_flagged or self.share_flagged
+        """Its band, the contribution, share-shift or claim test says it moved."""
+        return self.flagged or self.contrib_flagged or self.share_flagged or self.claim_flagged
 
 
 class ScanResult(BaseModel):
@@ -218,6 +220,7 @@ class ProposedHypothesis(BaseModel):
     claim: str
     test_plan: list[str]  # the tools it means to use
     starts_on: date | None  # the day it claims the change began (the timing rule, D-047)
+    source: str | None  # the change-log id the claim rests on, or None (the claim test, D-064)
 
     @field_validator("pairs")
     @classmethod

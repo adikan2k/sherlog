@@ -1,0 +1,136 @@
+"""How simulated business entries name a segment (decision D-063). Eval-side only: the
+agent never reads this file, only the entries made from it. The words themselves are the
+dataset's (evals/datasets/<dataset>_phrases.yaml); this module only puts them together.
+
+Two forms. *Names* is what B1+'s rule reads (D-062): a state's name, a code written as
+words, a price band's code. *Paraphrase* is what a person might write instead; B1+'s rule
+cannot read it, and a test checks that for every phrase here. A segment with no
+paraphrase is written by name.
+"""
+
+import functools
+import random
+from datetime import timedelta
+
+import yaml
+
+from agent.config import DatasetConfig
+from agent.paths import repo_root
+
+# Changes that would cut a segment's business (traces and red herrings).
+CUTS = [
+    "Ended the free-shipping promotion for",
+    "Raised shipping fees for",
+    "Paused paid search ads for",
+    "Switched the delivery partner for",
+    "Removed the discount banner for",
+    "Tightened fraud checks on",
+]
+# Changes that move no number (the background log's business entries).
+HARMLESS = [
+    "Refreshed product photos for",
+    "Ran a customer survey among",
+    "Updated the help page for",
+    "Assigned a new account manager for",
+    "Renewed the partner contract, terms unchanged, for",
+    "Started planning next quarter's campaign for",
+]
+
+
+@functools.cache
+def _bank(dataset: str) -> dict:
+    """The dataset's phrase file (evals/datasets/<dataset>_phrases.yaml); empty if none."""
+    path = repo_root() / "evals" / "datasets" / f"{dataset}_phrases.yaml"
+    if not path.is_file():
+        return {"words": {}, "kinds": {}, "paraphrases": {}}
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def paraphrases(dataset: str) -> dict[tuple[str, str], list[str]]:
+    """(kind, segment) -> paraphrases; a kind is a dimension, or a name several share."""
+    return {
+        (kind, str(segment)): words
+        for kind, segments in _bank(dataset)["paraphrases"].items()
+        for segment, words in segments.items()
+    }
+
+
+def dimensions_of(dataset: str, kind: str, dimensions: list[str]) -> list[str]:
+    """The dimensions a paraphrase kind serves."""
+    kinds = _bank(dataset)["kinds"]
+    return [d for d in dimensions if kinds.get(d, d) == kind]
+
+
+def _name(dimension: str, segment: str, config: DatasetConfig) -> str:
+    aliases = config.aliases.get(dimension, {}).get(segment)
+    if aliases:
+        return aliases[0]
+    if not any(c.isalpha() for c in segment):  # a code with no letters: as is
+        return f"the {segment} band"
+    return segment.replace("_", " ")
+
+
+def phrase(dimension: str, segment: str, form: str, variant: int, config: DatasetConfig) -> str:
+    """The words an entry uses for one segment, with who or what it concerns."""
+    bank = _bank(config.dataset)
+    kind = bank["kinds"].get(dimension, dimension)
+    options = paraphrases(config.dataset).get((kind, segment))
+    words = (
+        options[variant % len(options)]
+        if form == "paraphrase" and options
+        else _name(dimension, segment, config)
+    )
+    return bank["words"].get(dimension, "{}").format(words)
+
+
+def describe(pairs: list[tuple[str, str]], trace: dict, config: DatasetConfig) -> str:
+    """One entry's summary: the action, then the segment(s) it concerns."""
+    words = [phrase(d, s, trace["form"], trace["variant"], config) for d, s in pairs]
+    joined = " and ".join(words) if len({d for d, _ in pairs}) == 1 else ", for ".join(words)
+    return f"{trace['action']} {joined}"
+
+
+def draw_trace(rng: random.Random, actions: list[str] = CUTS) -> dict:
+    """The trace's form, action, wording and date, drawn from the case's seed."""
+    return {
+        "form": rng.choice(["names", "paraphrase"]),
+        "action": rng.choice(actions),
+        "variant": rng.randrange(2),
+        "days_before": rng.randint(0, 6),
+    }
+
+
+def entry(week_start, dimension: str, summary: str, days_before: int, owners: dict) -> dict:
+    return {
+        "date": (week_start - timedelta(days=days_before)).isoformat(),
+        "kind": "business_change",
+        "object": f"business:{dimension}",
+        "summary": summary,
+        "team": owners["dimensions"][dimension],
+        "simulated": True,
+    }
+
+
+def _draw_background(config: DatasetConfig, owners: dict, seed: int, n: int = 60):
+    """n harmless business entries over the data period, with the form each was drawn in."""
+    rng = random.Random(f"{seed}:business")
+    dims = sorted({d for m in config.metrics.values() for d in m.dimensions})
+    keys = [
+        (d, segment)
+        for kind, segment in sorted(paraphrases(config.dataset))
+        for d in dimensions_of(config.dataset, kind, dims)
+    ]
+    days = (config.data_end + timedelta(days=6) - config.data_start).days + 1
+    out = []
+    for _ in range(n):
+        dimension, segment = rng.choice(keys)
+        trace = draw_trace(rng, HARMLESS)
+        day = config.data_start + timedelta(days=rng.randrange(days))
+        summary = describe([(dimension, segment)], trace, config)
+        out.append((entry(day, dimension, summary, 0, owners), trace["form"]))
+    return out
+
+
+def background_business(config: DatasetConfig, owners: dict, seed: int, n: int = 60) -> list[dict]:
+    """n harmless business entries for the background log (D-063)."""
+    return [e for e, _ in _draw_background(config, owners, seed, n)]

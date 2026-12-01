@@ -23,6 +23,7 @@ import duckdb
 import yaml
 
 from agent import paths
+from agent.changes import BUSINESS
 from agent.config import load_config
 from agent.context import open_context
 from agent.env import load_env
@@ -32,10 +33,11 @@ from evals.backtest import backtest, choose_k, choose_k_contrib
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
+from evals.phrases import background_business
 from evals.recipes import load_case, load_eval_config, save_case
 from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
 from evals.score import score_case, scoreboard
-from evals.simulate import background_changelog, build_context, write_jsonl
+from evals.simulate import background_changelog, build_context, read_jsonl, write_jsonl
 
 
 def eval_config_path(dataset: str) -> Path:
@@ -51,7 +53,15 @@ def _changelog(args: argparse.Namespace) -> int:
     config = load_config(paths.dataset_dir(args.dataset))
     src = paths.context_src_dir(args.dataset)
     owners = yaml.safe_load((src / "owners.yaml").read_text(encoding="utf-8"))
-    entries = background_changelog(config, owners, seed=args.seed)
+    if args.business_only:  # keep the committed technical entries as they are (D-063)
+        entries = [e for e in read_jsonl(src / "changelog.jsonl") if e["kind"] != BUSINESS]
+    else:
+        entries = background_changelog(config, owners, seed=args.seed)
+    if "dimensions" in owners:  # harmless business entries name segments (D-063)
+        entries = [{k: v for k, v in e.items() if k != "id"} for e in entries]
+        entries += background_business(config, owners, seed=args.seed)
+        entries.sort(key=lambda e: (e["date"], e["kind"], e["object"], e["summary"]))
+        entries = [{"id": f"CHG-{i:04d}", **e} for i, e in enumerate(entries, start=1)]
     write_jsonl(src / "changelog.jsonl", entries)
     print(f"wrote {len(entries)} background entries to {src / 'changelog.jsonl'}")
     return 0
@@ -309,6 +319,11 @@ def main(argv: list[str] | None = None) -> int:
     changelog = commands.add_parser("changelog", help="regenerate the background change log")
     changelog.add_argument("--dataset", required=True)
     changelog.add_argument("--seed", type=int, required=True)
+    changelog.add_argument(
+        "--business-only",
+        action="store_true",
+        help="keep the committed technical entries; (re)write only the business ones (D-063)",
+    )
     changelog.set_defaults(handler=_changelog)
 
     context = commands.add_parser("context", help="build the context for the untouched data")

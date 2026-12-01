@@ -82,6 +82,7 @@ def run_cascade(
         claim="the segments B0 nominated",
         test_plan=["put_it_back"],
         starts_on=None,
+        source=None,
         cites=[call.evidence_id] if call.evidence_id else [],
     )
     claim = decide(claim, inv, ctx)  # something happened, and putting them back explains it

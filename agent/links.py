@@ -2,8 +2,8 @@
 
 A segment is known by its code (SP, credit_card), by the code written as words
 (credit card) and by any alias its dimension lists in dataset.yaml (the state names).
-A short upper-case code must appear as a whole word in its own case, so "SP" is found
-and "spa" or "sp" are not; every other name matches as whole words, ignoring case and
+A short upper-case code, or a code with no letters (a price band, "200+"), must appear
+as a whole word in its own case, so "SP" is found and "spa" or "sp" are not; every other name matches as whole words, ignoring case and
 accents. A name inside a longer matched name does not count. Nothing here guesses:
 a paraphrase is left to the model, and code then tests what the model claims.
 """
@@ -24,6 +24,8 @@ def _fold(text: str) -> str:
 def _names(dimension: str, segment: str, config: DatasetConfig) -> list[tuple[str, bool]]:
     """(name, exact) pairs: exact names match in their own case, the rest folded."""
     out = []
+    if not any(c.isalpha() for c in segment):  # a code with no letters (a price band): as is
+        return [(segment, True)]
     if re.fullmatch(r"[A-Z]{2,3}", segment):
         out.append((segment, True))
     words = segment.replace("_", " ").strip()
