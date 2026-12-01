@@ -98,6 +98,40 @@ class LLMClient(Protocol):
     def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T: ...
 
 
+def cache_key(model: str, schema: type[BaseModel], system: str, user: str, run_index: int) -> str:
+    """The name a reply is cached under: everything that shapes it, nothing else."""
+    payload = json.dumps(
+        [model, system, user, schema.model_json_schema(), run_index], sort_keys=True
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+class ReplayMiss(RuntimeError):
+    """A prompt with no recorded reply: the gate fails rather than call the API (D-067)."""
+
+
+class ReplayClient:
+    """Answers only from recorded replies (the CI gate, D-067); never calls the API."""
+
+    def __init__(self, model: str, cache_dir: Path, run_index: int):
+        self.model, self.cache_dir, self.run_index = model, cache_dir, run_index
+        self.usage: list[Usage] = []
+
+    def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T:
+        path = (
+            self.cache_dir / f"{cache_key(self.model, schema, system, user, self.run_index)}.json"
+        )
+        if not path.is_file():
+            raise ReplayMiss(
+                f"step {step}: no recorded reply for this prompt; if the change is meant, "
+                "re-record with: SHERLOG_RECORD_SMOKE=1 SHERLOG_ALLOW_API=1 "
+                "uv run pytest tests/test_smoke_gate.py"
+            )
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        self.usage.append(Usage(**{**cached["usage"], "cached": True}))
+        return schema.model_validate(cached["output"])
+
+
 class OpenAIClient:
     def __init__(
         self,
@@ -131,10 +165,7 @@ class OpenAIClient:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
     def _key(self, schema: type[BaseModel], system: str, user: str) -> str:
-        payload = json.dumps(
-            [self.model, system, user, schema.model_json_schema(), self.run_index], sort_keys=True
-        )
-        return hashlib.sha256(payload.encode()).hexdigest()
+        return cache_key(self.model, schema, system, user, self.run_index)
 
     def _estimate(self, system: str, user: str) -> float:
         return cost(self.prices, (len(system) + len(user)) // 4, 0, 1000)
