@@ -25,6 +25,7 @@ from agent.paths import data_dir
 from agent.record import Investigation
 from agent.runner import run_b1
 from agent.trace import Tracer
+from evals.adtributor_row import run_adtributor
 from evals.b0 import run_b0
 from evals.cascade import run_cascade
 from evals.recipes import Case
@@ -32,12 +33,14 @@ from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
+RULE_ROWS = ("b1plus", "adtributor")  # no model: run once per case
 MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2")
 COMPARE = [
     ("agent", "b1plus"),
     ("agent", "b0"),
     ("agent", "ablation"),
     ("agent", "b2"),
+    ("agent", "adtributor"),
     ("escalating", "agent"),
     ("escalating", "b1plus"),
 ]
@@ -106,6 +109,8 @@ def _validity(row: str, inv: Investigation) -> float | None:
 def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> Investigation:
     case = job.case
     with job.open() as ctx:
+        if row == "adtributor":
+            return run_adtributor(case.alert, ctx)
         if row == "b1plus":
             return run_b1(case.alert, ctx)
         if row == "b0":
@@ -153,7 +158,7 @@ def evaluate(
     log = runs_dir / "scores.jsonl"  # written as the eval goes, so a crash keeps what was done
     log.parent.mkdir(parents=True, exist_ok=True)
     log.unlink(missing_ok=True)
-    plan = [(0, job, "b1plus") for job in jobs] if "b1plus" in rows else []
+    plan = [(0, job, row) for row in RULE_ROWS if row in rows for job in jobs]
     plan += [
         (r, job, row) for r in range(runs) for job in jobs for row in rows if row in MODEL_ROWS
     ]
@@ -162,7 +167,7 @@ def evaluate(
     def one(run_index: int, job: Job, row: str) -> RunScore | str:
         """Run and score one investigation; a string says the total budget ran out in it."""
         llm = big = None
-        if row != "b1plus":
+        if row not in RULE_ROWS:
             run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
             llm = make_llm(row, run_index, run_budget)
             if row == "escalating":  # one run budget covers both models
@@ -211,7 +216,7 @@ def evaluate(
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         running: dict = {}
         for i, (run_index, job, row) in enumerate(plan):
-            if stopped is None and row != "b1plus" and spent():
+            if stopped is None and row not in RULE_ROWS and spent():
                 stopped = f"stopped: the ${budget.max_usd:.2f} budget was reached"
             if stopped is not None:
                 break
@@ -340,7 +345,7 @@ def eval_report(result: EvalResult) -> str:
         cells = [r, str(len({s.case_id for s in ss})), str(len(ss))]
         cells += [_ci(list(per_case_means(ss, attr).values())) for _, attr in SCORED]
         # latency only from runs that made every call live (final review I9)
-        secs = [s.seconds for s in ss if s.cached_calls == 0 or s.row == "b1plus"]
+        secs = [s.seconds for s in ss if s.cached_calls == 0 or s.row in RULE_ROWS]
         cells += [
             f"{statistics.mean(s.usd for s in ss):.4f}",
             f"{statistics.median(secs):.1f}" if secs else "n/a (cached)",

@@ -592,3 +592,9 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Decision:** an eval row `b2` runs the full agent with `search_docs` hidden: the test loop's prompt does not list it and a request for it is refused as an unknown tool (`Limits.hidden`, `NO_RETRIEVAL`). Everything else is the agent's, including the change log in the summary. The report pairs it with the agent ("agent vs b2").
 - **Why:** the gameplan's baselines list B2; it is the only clean measure of what document retrieval adds, separate from the change log and the code tests.
 - **Alternatives:** remove the corpus index from the case world: the tool would still be offered and fail at run time, which measures a broken tool, not its absence.
+
+## D-066 The head-to-head's classic row: Adtributor-style attribution alone (week 3; D-059's R7)
+- **Decision:** an eval row `adtributor` (no model, run once per case, like B1+): when the total leaves its normal band, the answer is a business change in the top three ranked segments, routed to the first one's dimension owner; otherwise "no real change". It uses the same band and the same Adtributor-style ranking B1+ computes (D-019), and nothing else: no data check, definition, dashboard, change log or document.
+- **Why:** PRIOR_ART.md names classical attribution (Adtributor, Squeeze, RiskLoc) as the strongest prior method, and the one Sherlog must beat. Running it on the same cases turns that argument into a scoreboard row. B0 (one prompt) is the LLM-only prior pattern and is already a row.
+- **Alternatives:** run a prior-art project's own code (whydunit, WhyChain): a new dependency, and their inputs differ from these cases; the owner has not approved one. A full Squeeze or RiskLoc: multi-dimensional search the cases do not need to make the point.
+- **Revisit if:** a prior-art system can be run on these cases without a new dependency.
