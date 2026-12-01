@@ -74,8 +74,8 @@ def _definition_ok(h: Hypothesis, inv: Investigation, ctx: RunContext) -> str | 
 def _no_change_ok(inv: Investigation) -> str | None:
     if inv.baseline is not None and inv.baseline.status == "moved":
         return "the total moved outside its band"
-    if any(f.flagged for f in (inv.scan.findings if inv.scan else [])):
-        return "a segment is outside its own band"
+    if any(f.any_flag for f in (inv.scan.findings if inv.scan else [])):
+        return "a segment is outside its band or flagged by a calibrated test"
     if any(not c.passed for c in inv.checks):
         return "a data check failed"
     if inv.reconcile is not None and inv.reconcile.mismatch:

@@ -97,6 +97,14 @@ def restore(
 ) -> tuple[RestoreResult, Evidence]:
     week = inv.alert.week_start
     m = resolve(ctx.config.metrics[inv.alert.metric], week)
+    unknown = [p.dimension for p in pairs if p.dimension not in m.dimensions]
+    if unknown:  # a dimension is written into the SQL, so only the metric's own may pass
+        names = ", ".join(sorted(set(unknown)))
+        return _cannot(inv, f"unknown dimension {names}"), Evidence(
+            label="put back: refused, unknown dimension",
+            queries=[],
+            function="agent.restore.restore",
+        )
     first = week - WEEK * BASELINE_WEEKS
     seg_sql = (
         f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "

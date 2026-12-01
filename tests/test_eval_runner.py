@@ -232,9 +232,9 @@ def test_parallel_budget_stops_cleanly(jobs, broken, tmp_path):  # D-060
     ]
     result = evaluate(
         many, ROWS, 3, make_llm(usd=1.0), Budget(5.0), tmp_path, workers=4
-    )  # $1 a call against $5: the money runs out with runs in flight
+    )  # $1 a call against $5; this fake charges without refusing, so only the check
+    # before each run starts is exercised (the refusing case: the test below, review I5)
     assert result.stopped is not None and "budget" in result.stopped
-    # runs already going when the money ran out finish whole; none is cut short
     assert all(s.steps == 2 for s in result.scores if s.row == "agent")
     assert len([s for s in result.scores if s.row != "b1plus"]) < 4 * 3 * 3
 
@@ -296,3 +296,46 @@ def test_report_has_a_table_by_case_family():  # D-059
     )
     assert "By case family" in text
     assert "| business, traced | 1 | 0.00 | 1.00 |" in text
+
+
+class RefusingFake(FakeClient):
+    """Checks the budget before each call, as the real client does, and refuses."""
+
+    def __init__(self, script, budget, usd):
+        super().__init__(script)
+        self.budget, self.usd = budget, usd
+
+    def complete(self, schema, system, user, *, step):
+        from agent.llm import BudgetExceeded
+
+        if self.budget.would_exceed(self.usd):
+            self.budget.exhausted = True
+            raise BudgetExceeded("no money")
+        self.budget.charge(self.usd)
+        return super().complete(schema, system, user, step=step)
+
+
+def test_parallel_budget_keeps_finished_runs_and_reports_every_dropped_one(
+    jobs, broken, tmp_path
+):  # review I4, I5
+    import dataclasses
+
+    ctx = broken(toy.DROP_NORTH_70)
+    many = [
+        Job(
+            case=jobs[0].case.model_copy(update={"id": f"toy-00{i}"}),
+            open=lambda: nullcontext(dataclasses.replace(ctx, con=ctx.con.cursor())),
+        )
+        for i in range(4)
+    ]
+
+    def make(row, run_index, budget):
+        return RefusingFake(agent_script(), budget, 1.0)
+
+    # two at a time, $1 a call, about 6 calls a run: the first two finish, later ones are cut
+    result = evaluate(many, ["agent"], 3, make, Budget(15.0), tmp_path, workers=2)
+    assert result.stopped is not None and "left out" in result.stopped
+    # a kept run is whole: none of its calls was refused
+    assert result.scores and all(s.steps == 2 and s.cause_type_ok for s in result.scores)
+    dropped = int(result.stopped.split(" run(s) cut short")[0].rsplit(" ", 1)[-1])
+    assert dropped >= 1

@@ -15,6 +15,7 @@ from agent.baseline import judge_week
 from agent.changes import CHANGE_WINDOW_DAYS_BEFORE
 from agent.claims import claim_stat
 from agent.context import RunContext
+from agent.links import linked_pairs
 from agent.metrics import weekly_segments, weekly_series
 from agent.record import Alert, Investigation, Pair
 from agent.scan import judge_segments
@@ -102,10 +103,12 @@ def backtest(
     ctx: RunContext,
     eval_config: EvalConfig,
     with_checks: bool = True,
-    business: Sequence[tuple[date, Pair]] = (),
+    business: Sequence[tuple[date, str, Pair]] = (),
 ) -> BacktestResult:
-    """`business`: when and which segment each harmless background business entry names
-    (D-064); a week's claim columns read the entries in its change-log window."""
+    """`business`: each harmless background business entry's date, text and the segment it
+    was written about (D-064). A week's claim columns read the entries in its change-log
+    window and count both that segment and every segment B1+'s rule links from the text,
+    since both get the lower bar at run time (review I2)."""
     config = ctx.config
     rows = []
     for name, metric in config.metrics.items():
@@ -144,17 +147,17 @@ def backtest(
                         if f.contrib_distance is not None:
                             distances.append(f.contrib_distance)
                         judged.append(f)
-            near = [
-                pair
-                for day, pair in business
-                if week - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE)
-                <= day
-                <= week + timedelta(days=6)
-            ]
+            window = (week - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE), week + timedelta(days=6))
+            near = [(text, pair) for day, text, pair in business if window[0] <= day <= window[1]]
             max_claim = worst_claim = None
             if near and judged:
-                named = {(p.dimension, p.segment) for p in near}
-                dims = {p.dimension for p in near}
+                named = {(p.dimension, p.segment) for _, p in near}
+                named |= {
+                    (p.dimension, p.segment)
+                    for text, _ in near
+                    for p in linked_pairs(text, judged, config)
+                }
+                dims = {d for d, _ in named}
                 stats = {(f.dimension, f.segment): claim_stat(f) or 0.0 for f in judged}
                 max_claim = max((stats.get(k, 0.0) for k in named), default=0.0)
                 worst_claim = max((v for (d, _), v in stats.items() if d in dims), default=0.0)

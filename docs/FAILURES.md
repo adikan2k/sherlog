@@ -157,3 +157,22 @@ once a fix is approved.
 - **Root cause:** a search is one of the 12 loop steps, like a SQL query, and the model searches early (often its first call) on cases where no document changes the answer. None of the dev cases needs a document yet: the retrieval cases come in Task 12.
 - **Fix:** not yet. Options: code runs one search from the alert before the loop and shows the top hits, so the model rarely needs to search; or searches take no step but are capped.
 - **Before / after:** 21 -> 41 of 90 runs at the step limit with search_docs; after D-058 (a served search uses no step, 2 a run), 26 of 90 (`evals/results/week3_step_budget.md`). Searches served 234 -> 150. The agent's cause type 66 -> 71 of 90 (7 runs gained: dev-008, dev-010, dev-014, dev-022 x2, dev-024, dev-030; 2 lost: dev-027 runs 0 and 1, a quiet week answered as a business change). Against B1+: -0.07 [-0.12, -0.02] -> -0.01 [-0.09, +0.04], level. Owner 0.68 -> 0.73, why 0.62 -> 0.68.
+
+### F-016 A model-written dimension name reached raw SQL
+- **Date:** 2026-12-01 (week 3, the final whole-branch review, finding C1)
+- **What broke:** a hypothesis's pairs went into `restore()` from the classify and cascade paths with no check, and `restore()` writes the dimension into SQL. Only the put_it_back tool checked it. The reviewer showed a dimension such as `CAST((SELECT content FROM read_text('<file>')) AS INTEGER)` runs on the read-only connection and puts a local file's text into the error message. It needs an event week and a mixed hypothesis, so it was unlikely, but it broke two hard rules (every model-written query through the guard; read-only and nothing leaks).
+- **How it was found:** the fresh reviewer, with a probe test.
+- **Fix:** `restore()` refuses a pair outside the metric's dimensions before any SQL is written (its evidence then has no query), and `hypothesize` drops such pairs when the hypotheses are made. Two tests.
+- **Before / after:** before, the probe read a file; after, `cannot_run: unknown dimension`.
+
+### F-017 The claim test's bar did not match what was tested
+- **Date:** 2026-12-01 (week 3, the final review, findings I1 and I2)
+- **What broke:** (1) the agent's route accepted any hypothesis citing a business entry, including ruled-out and non-business ones, for up to 15 segments per entry; the bar was calibrated for one. (2) B1+'s rule links a state name to both state dimensions, but the backtest scored only the segment the generator wrote about, so B1+ tested two segments at a bar set for one.
+- **Fix:** the agent's route takes only live business-change hypotheses and at most 2 segments per entry (the most a case entry names); the backtest counts the generator's segment and every segment B1+'s rule links. New bars: orders 3.5, revenue 4.0, delivery days 3.0 (was 2.5); late rate 4.5, above its share bar, so by D-064's stop rule the claim test is off for late rate. Findings are re-sorted after the agent's claim flags (M1).
+- **Before / after:** measured in the week-3 final eval; no eval ran on the old bars.
+
+### F-018 Parallel runs raced on one cached reply
+- **Date:** 2026-12-01 (week 3, the final review, finding I3)
+- **What broke:** the agent and B2 rows share their first prompt. With workers, both missed the cache at once: two paid calls, different hypotheses for the two rows (noise in "agent vs B2"), the last write winning the cache (a later replay could get the other row's reply), and a third thread could read a half-written file.
+- **Fix:** one lock per cached prompt around check, call and write, and an atomic write (`os.replace`). A test: three threads, one prompt, one paid call. Also (I4) a run finished before the money ran out is kept, every run cut short is named, and (I5) a test now refuses calls the way the real client does.
+- **Before / after:** the cancelled final eval had made no model call when it was stopped.

@@ -52,8 +52,15 @@ def hypothesize(inv: Investigation, ctx: RunContext, llm: LLMClient) -> Investig
         return inv.model_copy(update={"stop_reason": "budget reached"})
     except ModelUnavailable:
         return inv.model_copy(update={"stop_reason": "model unavailable"})
-    hypotheses = [
-        Hypothesis(**{**p.model_dump(include=set(ProposedHypothesis.model_fields)), "id": f"h{i}"})
+    dims = set(ctx.config.metrics[inv.alert.metric].dimensions)
+    hypotheses = [  # a pair outside the metric's dimensions is dropped (review C1)
+        Hypothesis(
+            **{
+                **p.model_dump(include=set(ProposedHypothesis.model_fields)),
+                "id": f"h{i}",
+                "pairs": [pair for pair in p.pairs if pair.dimension in dims],
+            }
+        )
         for i, p in enumerate(reply.hypotheses, start=1)
     ]
     return inv.model_copy(update={"hypotheses": hypotheses})

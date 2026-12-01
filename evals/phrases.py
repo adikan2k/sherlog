@@ -137,6 +137,8 @@ def background_business(config: DatasetConfig, owners: dict, seed: int, n: int =
 
 
 def background_named(config: DatasetConfig, owners: dict, seed: int, n: int = 60):
-    """(date, dimension, segment) each harmless business entry names: the claim test's
+    """(date, text, dimension, segment) of each harmless business entry: the claim test's
     backtest reads them (D-064)."""
-    return [(e["date"], *pair) for e, _, pair in _draw_background(config, owners, seed, n)]
+    return [
+        (e["date"], e["summary"], *pair) for e, _, pair in _draw_background(config, owners, seed, n)
+    ]

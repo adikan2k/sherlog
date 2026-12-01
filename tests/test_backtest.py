@@ -159,8 +159,29 @@ def test_backtest_records_the_claim_statistic_of_named_segments(broken):  # D-06
 
     from agent.record import Pair
 
-    named = [(toy.WEEK25 - timedelta(days=3), Pair(dimension="region", segment="north"))]
+    named = [
+        (toy.WEEK25 - timedelta(days=3), "a survey", Pair(dimension="region", segment="north"))
+    ]
     rows = backtest(broken(toy.DROP_NORTH_70), EVAL, business=named).rows
     at = {(r.metric, r.week): r for r in rows}
     assert at[("sales", toy.WEEK25)].max_claim > 3  # the planted drop, named
     assert at[("sales", toy.WEEK25 - timedelta(weeks=4))].max_claim is None  # no entry near
+
+
+def test_the_claim_backtest_counts_what_b1plus_links_too(broken):  # review I2
+    from datetime import timedelta
+
+    from agent.record import Pair
+
+    # the entry was written about south (which did not move), but its text names north,
+    # so B1+'s rule tests north too: the calibration must see that
+    named = [
+        (
+            toy.WEEK25 - timedelta(days=3),
+            "Paused ads up north",
+            Pair(dimension="region", segment="south"),
+        )
+    ]
+    rows = backtest(broken(toy.DROP_NORTH_70), EVAL, business=named).rows
+    at = {(r.metric, r.week): r for r in rows}
+    assert at[("sales", toy.WEEK25)].max_claim > 3

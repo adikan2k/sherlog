@@ -165,8 +165,9 @@ def evaluate(
     lock = threading.Lock()
 
     def one(run_index: int, job: Job, row: str) -> RunScore | str:
-        """Run and score one investigation; a string says the total budget ran out in it."""
-        llm = big = None
+        """Run and score one investigation; a string says the total budget refused one of
+        its own calls, so it was cut short and is left out (review I4)."""
+        llm = big = run_budget = None
         if row not in RULE_ROWS:
             run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
             llm = make_llm(row, run_index, run_budget)
@@ -184,11 +185,8 @@ def evaluate(
         except Exception as err:  # noqa: BLE001 -- one unforeseen failure costs one run, not the eval
             error = f"{type(err).__name__}: {err}"
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
-        if budget.exhausted:
-            return (
-                f"stopped: the ${budget.max_usd:.2f} budget was reached during "
-                f"{job.case.id} {row} run {run_index}, which is left out"
-            )
+        if run_budget is not None and run_budget.refused_by_parent:
+            return f"{job.case.id} {row} run {run_index}"
         if inv is None:  # this run's own cap refused its only call (B0)
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
         score = RunScore(
@@ -212,6 +210,7 @@ def evaluate(
         return budget.exhausted or budget.spent >= budget.max_usd
 
     done: dict[int, RunScore] = {}
+    dropped: list[str] = []
     # at most `workers` runs at once; no new model run starts once the total is spent (D-060)
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         running: dict = {}
@@ -226,16 +225,23 @@ def evaluate(
                 for future in finished:
                     out = future.result()
                     if isinstance(out, str):
-                        stopped = stopped or out
+                        dropped.append(out)
                     else:
                         done[running[future]] = out
                     del running[future]
         for future, i in running.items():  # the runs still going when the budget ran out
             out = future.result()
             if isinstance(out, str):
-                stopped = stopped or out
+                dropped.append(out)
             else:
                 done[i] = out
+    if dropped or stopped:  # every run cut short is named, not only the first (review I4)
+        stopped = (
+            f"stopped: the ${budget.max_usd:.2f} budget was reached; {len(dropped)} run(s) "
+            f"cut short were left out"
+            + (f" ({', '.join(sorted(dropped))})" if dropped else "")
+            + "; later runs were not started"
+        )
     scores = [done[i] for i in sorted(done)]  # plan order, however they finished
     log.write_text("".join(s.model_dump_json() + chr(10) for s in scores), encoding="utf-8")
     return EvalResult(scores=scores, stopped=stopped, rows=rows, runs=runs, spent=budget.spent)

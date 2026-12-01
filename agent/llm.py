@@ -61,11 +61,13 @@ class Budget:
         self.parent = parent
         self.spent = 0.0
         self.exhausted = False  # set when a call was refused for money
+        self.refused_by_parent = False  # the total, not this budget, refused a call (review I4)
         self._lock = threading.Lock()  # runs in parallel share the total (D-060)
 
     def would_exceed(self, usd: float) -> bool:
         if self.parent is not None and self.parent.would_exceed(usd):
             self.parent.exhausted = True
+            self.refused_by_parent = True
             return True
         with self._lock:
             return self.spent + usd > self.max_usd
@@ -96,6 +98,16 @@ class LLMClient(Protocol):
     usage: list[Usage]
 
     def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T: ...
+
+
+_LOCKS: dict[str, threading.Lock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _key_lock(key: str) -> threading.Lock:
+    """One lock per cached prompt, shared by every client in the process."""
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(key, threading.Lock())
 
 
 def cache_key(model: str, schema: type[BaseModel], system: str, user: str, run_index: int) -> str:
@@ -172,6 +184,12 @@ class OpenAIClient:
 
     def complete(self, schema: type[T], system: str, user: str, *, step: str) -> T:
         path = self.cache_dir / f"{self._key(schema, system, user)}.json"
+        # one call per prompt even when runs share it in parallel (review I3): the second
+        # thread waits, then reads the first one's reply from the cache
+        with _key_lock(str(path)):
+            return self._complete(path, schema, system, user, step)
+
+    def _complete(self, path: Path, schema: type[T], system: str, user: str, step: str) -> T:
         if path.is_file():
             cached = json.loads(path.read_text(encoding="utf-8"))
             self.usage.append(Usage(**{**cached["usage"], "cached": True}))
@@ -219,10 +237,12 @@ class OpenAIClient:
         )
         self.budget.charge(usd)
         self.usage.append(usage)
-        path.write_text(
+        partial = path.with_suffix(f".{threading.get_ident()}.tmp")
+        partial.write_text(
             json.dumps({"output": parsed.model_dump(mode="json"), "usage": usage.model_dump()}),
             encoding="utf-8",
         )
+        os.replace(partial, path)  # a reader never sees half a file (review I3)
         return parsed
 
 

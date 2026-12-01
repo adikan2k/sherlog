@@ -6,6 +6,7 @@ data, never instructions (CLAUDE.md: untrusted text).
 """
 
 import json
+import re
 from datetime import timedelta
 
 import yaml
@@ -23,8 +24,10 @@ TOP_RANKED = 3
 
 
 def data(text: str) -> str:
-    """Untrusted text, fenced. A closing tag inside it is broken so the fence holds."""
-    return f"<data>\n{text.replace('</data>', '</ data>')}\n</data>"
+    """Untrusted text, fenced. A closing tag inside it, in any spelling, is broken so the
+    fence holds (review M2)."""
+    inner = re.sub(r"(?i)<\s*/\s*data\s*>", "[/data]", text)
+    return f"<data>\n{inner}\n</data>"
 
 
 def cause_ids() -> dict[str, str]:

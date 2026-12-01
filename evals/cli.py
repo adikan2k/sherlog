@@ -185,8 +185,8 @@ def _claim_backtest(args: argparse.Namespace, eval_config) -> int:
     src = paths.context_src_dir(args.dataset)
     owners = yaml.safe_load((src / "owners.yaml").read_text(encoding="utf-8"))
     named = [
-        (date.fromisoformat(day), Pair(dimension=d, segment=s))
-        for day, d, s in background_named(config, owners, seed=eval_config.context_seed)
+        (date.fromisoformat(day), text, Pair(dimension=d, segment=s))
+        for day, text, d, s in background_named(config, owners, seed=eval_config.context_seed)
     ]
     with _open_base(args.dataset) as ctx:
         result = backtest(ctx, eval_config, with_checks=False, business=named)

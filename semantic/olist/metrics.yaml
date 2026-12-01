@@ -64,7 +64,7 @@ metrics:
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 3.5
     # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
-    claim_k: 3.0
+    claim_k: null  # off: the backtest's 4.5 is above share_k (D-064 stop rule, review I2)
 
   avg_delivery_days:
     # Mean days, with fractions, from purchase to delivery, for delivered orders.
@@ -83,4 +83,4 @@ metrics:
     # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
     share_k: 3.5
     # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
-    claim_k: 2.5
+    claim_k: 3.0
