@@ -18,6 +18,7 @@ from agent.context import RunContext
 from agent.links import linked_pairs
 from agent.metrics import weekly_segments, weekly_series
 from agent.record import Alert, Investigation, Pair
+from agent.restore import closes_half
 from agent.scan import judge_segments
 from agent.share import top_share_distance
 from agent.validate import validate_stage
@@ -38,6 +39,8 @@ class BacktestRow(BaseModel):
     max_claim: float | None = None  # the largest claim_stat of a segment a business entry
     # in the window names (D-064); None when no entry is in the window
     worst_claim: float | None = None  # the largest claim_stat in those entries' dimensions
+    segment: str | None = None  # "dimension=segment" on a lead backtest row (D-071)
+    lead_stat: float | None = None  # its claim_stat if putting it back closes half the move
 
     @property
     def flagged(self) -> bool:
@@ -177,6 +180,53 @@ def backtest(
                     worst_claim=worst_claim,
                 )
             )
+            week += timedelta(weeks=1)
+    return BacktestResult(rows=rows)
+
+
+def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
+    """One row per metric, judgeable week and judged segment (D-071): each segment is
+    treated as if a written entry named it, and scores its claim_stat when putting it
+    back closes at least half of the total's move, else 0. The rate is per segment-week,
+    because the agent follows one lead."""
+    config = ctx.config
+    rows = []
+    for name, metric in config.metrics.items():
+        series, _ = weekly_series(ctx.con, metric, config.data_start, config.data_end)
+        values = {w: v.value for w, v in series.items()}
+        by_dimension = {
+            d: weekly_segments(ctx.con, metric, d, config.data_start, config.data_end)[0]
+            for d in metric.dimensions
+        }
+        week = config.data_start
+        while week <= config.data_end:
+            verdict = judge_week(
+                values, week, metric.change_as, config.data_start, skip_weeks=ctx.skip_weeks
+            )
+            if verdict.status != "too_little_history":
+                for d, segments in by_dimension.items():
+                    for f in judge_segments(
+                        d,
+                        segments,
+                        week,
+                        metric,
+                        config.data_start,
+                        verdict.baseline,
+                        ctx.skip_weeks,
+                    ):
+                        closes = closes_half(f.restored_change, verdict.change)
+                        rows.append(
+                            BacktestRow(
+                                metric=name,
+                                week=week,
+                                status=verdict.status,
+                                failed_checks=[],
+                                period=_period(eval_config, week),
+                                excluded_reason=eval_config.excluded(week),
+                                segment=f"{f.dimension}={f.segment}",
+                                lead_stat=(claim_stat(f) or 0.0) if closes else 0.0,
+                            )
+                        )
             week += timedelta(weeks=1)
     return BacktestResult(rows=rows)
 

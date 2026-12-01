@@ -62,6 +62,7 @@ class MetricConfig(BaseModel):
     )
     share_k: float | None = None  # the share-shift test's threshold, set the same way (D-057)
     claim_k: float | None = None  # the bar for a segment a business entry names (D-064)
+    lead_k: float | None = None  # the bar for the agent's one written lead (D-071)
 
     @model_validator(mode="after")
     def _check_shape(self):

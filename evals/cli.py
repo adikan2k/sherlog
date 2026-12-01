@@ -31,7 +31,7 @@ from agent.env import load_env
 from agent.record import Pair
 from agent.report import render_report, save_run
 from agent.runner import run_b1
-from evals.backtest import backtest, choose_k, choose_k_contrib
+from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
@@ -161,6 +161,8 @@ def _backtest_command(args: argparse.Namespace) -> int:
         return 0
     if getattr(args, "claim", False):
         return _claim_backtest(args, eval_config)
+    if getattr(args, "lead", False):
+        return _lead_backtest(args, eval_config)
     if getattr(args, "share", False):
         chosen, table = choose_k(result, "max_share")
         note = (
@@ -202,6 +204,33 @@ def _claim_backtest(args: argparse.Namespace, eval_config) -> int:
     print(body)
     title = "Claim test on clean data"
     print(f"written to {_write_result(args.dataset, 'claim_backtest', title, body)}")
+    return 0
+
+
+def _lead_backtest(args: argparse.Namespace, eval_config) -> int:
+    """lead_k per metric (D-071): every judged segment of every clean week, as if named."""
+    with _open_base(args.dataset) as ctx:
+        result = lead_backtest(ctx, eval_config)
+    chosen, table = choose_k(result, "lead_stat")
+    weeks: dict[tuple[str, str], set] = {}
+    for r in result.rows:
+        if r.excluded_reason is None:
+            weeks.setdefault((r.metric, r.period), set()).add(r.week)
+    counts = chr(10).join(
+        f"| {metric} | {period} | {len(ws)} |" for (metric, period), ws in sorted(weeks.items())
+    )
+    body = (
+        f"Rows counted: every judged segment (5% share or more) of every clean week, as if a "
+        f"written entry named it; a row is a false alarm when its claim_stat reaches k and "
+        f"putting it back closes at least half of the total's move.{chr(10)}{chr(10)}"
+        f"{table}{chr(10)}Weeks behind each period's segment rows (M5: a plateau period "
+        f"is short):{chr(10)}{chr(10)}| metric | period | weeks |{chr(10)}|---|---|---|"
+        f"{chr(10)}{counts}{chr(10)}{chr(10)}Chosen lead_k per metric (None = off; switched "
+        f"on only below the metric's claim_k, D-071): {chosen}{chr(10)}"
+    )
+    print(body)
+    title = "Lead test on clean data"
+    print(f"written to {_write_result(args.dataset, 'lead_backtest', title, body)}")
     return 0
 
 
@@ -390,6 +419,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--claim",
                 action="store_true",
                 help="calibrate the claim test's k on clean data (D-064)",
+            )
+            command.add_argument(
+                "--lead",
+                action="store_true",
+                help="calibrate the lead test's k on clean data (D-071)",
             )
         command.set_defaults(handler=handler)
 

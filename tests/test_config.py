@@ -89,3 +89,13 @@ def test_data_start_must_be_monday():
 def test_a_dataset_without_metrics_file_loads(tmp_path):
     (tmp_path / "dataset.yaml").write_text((TOY_DIR / "dataset.yaml").read_text())
     assert load_config(tmp_path).metrics == {}
+
+
+def test_metric_config_reads_lead_k(toy_config):  # D-071
+    from agent.config import MetricConfig
+
+    data = toy_config.metrics["sales"].model_dump()
+    assert MetricConfig.model_validate(data | {"lead_k": 2.5}).lead_k == 2.5
+    assert (
+        MetricConfig.model_validate({k: v for k, v in data.items() if k != "lead_k"}).lead_k is None
+    )
