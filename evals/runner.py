@@ -9,9 +9,11 @@ short, and the report says so.
 """
 
 import statistics
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
@@ -138,10 +140,10 @@ def evaluate(
     runs_dir: Path,
     per_run_usd: float | None = None,
     make_escalation: Callable[[int, Budget], LLMClient] | None = None,
+    workers: int = 1,
 ) -> EvalResult:
     if "escalating" in rows and make_escalation is None:
         raise ValueError("the escalating row needs a model to escalate to (D-053)")
-    scores: list[RunScore] = []
     stopped = None
     log = runs_dir / "scores.jsonl"  # written as the eval goes, so a crash keeps what was done
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -150,12 +152,12 @@ def evaluate(
     plan += [
         (r, job, row) for r in range(runs) for job in jobs for row in rows if row in MODEL_ROWS
     ]
-    for run_index, job, row in plan:
+    lock = threading.Lock()
+
+    def one(run_index: int, job: Job, row: str) -> RunScore | str:
+        """Run and score one investigation; a string says the total budget ran out in it."""
         llm = big = None
         if row != "b1plus":
-            if budget.exhausted or budget.spent >= budget.max_usd:
-                stopped = f"stopped: the ${budget.max_usd:.2f} budget was reached"
-                break
             run_budget = Budget(per_run_usd or budget.max_usd, parent=budget)
             llm = make_llm(row, run_index, run_budget)
             if row == "escalating":  # one run budget covers both models
@@ -173,11 +175,10 @@ def evaluate(
             error = f"{type(err).__name__}: {err}"
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
         if budget.exhausted:
-            stopped = (
+            return (
                 f"stopped: the ${budget.max_usd:.2f} budget was reached during "
                 f"{job.case.id} {row} run {run_index}, which is left out"
             )
-            break
         if inv is None:  # this run's own cap refused its only call (B0)
             inv = Investigation(dataset=job.case.dataset, alert=job.case.alert)
         score = RunScore(
@@ -193,9 +194,40 @@ def evaluate(
             error=error,
             escalated=inv.escalated,
         )
-        scores.append(score)
-        with open(log, "a", encoding="utf-8") as f:
+        with lock, open(log, "a", encoding="utf-8") as f:
             f.write(score.model_dump_json() + chr(10))
+        return score
+
+    def spent() -> bool:
+        return budget.exhausted or budget.spent >= budget.max_usd
+
+    done: dict[int, RunScore] = {}
+    # at most `workers` runs at once; no new model run starts once the total is spent (D-060)
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        running: dict = {}
+        for i, (run_index, job, row) in enumerate(plan):
+            if stopped is None and row != "b1plus" and spent():
+                stopped = f"stopped: the ${budget.max_usd:.2f} budget was reached"
+            if stopped is not None:
+                break
+            running[pool.submit(one, run_index, job, row)] = i
+            while len(running) >= max(1, workers) or (running and i == len(plan) - 1):
+                finished, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in finished:
+                    out = future.result()
+                    if isinstance(out, str):
+                        stopped = stopped or out
+                    else:
+                        done[running[future]] = out
+                    del running[future]
+        for future, i in running.items():  # the runs still going when the budget ran out
+            out = future.result()
+            if isinstance(out, str):
+                stopped = stopped or out
+            else:
+                done[i] = out
+    scores = [done[i] for i in sorted(done)]  # plan order, however they finished
+    log.write_text("".join(s.model_dump_json() + chr(10) for s in scores), encoding="utf-8")
     return EvalResult(scores=scores, stopped=stopped, rows=rows, runs=runs, spent=budget.spent)
 
 
@@ -218,6 +250,7 @@ def run_eval(
     model: str,
     runs_dir: Path | None = None,
     escalate_model: str | None = None,
+    workers: int = 1,
 ) -> EvalResult:
     """The real eval: OpenAI calls (cached), one total budget, one budget per run."""
     big = openai_factory(escalate_model) if escalate_model else None
@@ -230,6 +263,7 @@ def run_eval(
         runs_dir or data_dir() / "runs" / "eval",
         per_run_usd,
         (lambda r, b: big("escalating", r, b)) if big else None,
+        workers,
     )
 
 

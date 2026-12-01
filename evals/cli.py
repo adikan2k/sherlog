@@ -281,7 +281,14 @@ def _eval_command(args: argparse.Namespace) -> int:
         return 2
     per_run = args.per_run_usd or float(os.environ.get("MAX_USD_PER_RUN", "0.15"))
     result = run_eval(
-        jobs, rows, args.runs, args.max_usd, per_run, args.model, escalate_model=args.escalate_model
+        jobs,
+        rows,
+        args.runs,
+        args.max_usd,
+        per_run,
+        args.model,
+        escalate_model=args.escalate_model,
+        workers=args.workers,
     )
     title = f"# Week-2 eval: {args.dataset}, {args.split} cases, model {args.model}"
     if args.escalate_model:
@@ -357,6 +364,7 @@ def main(argv: list[str] | None = None) -> int:
         "--per-run-usd", type=float, help="per investigation (default: MAX_USD_PER_RUN)"
     )
     ev.add_argument("--model", default="gpt-6-luna")
+    ev.add_argument("--workers", type=int, default=1, help="investigations run at once (D-060)")
     ev.add_argument(
         "--escalate-model", help="the escalating row's model after a step-limit stop (D-053)"
     )

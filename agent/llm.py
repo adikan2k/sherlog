@@ -15,6 +15,7 @@ Tests use FakeClient, which plays back scripted replies and never touches the ne
 import hashlib
 import json
 import os
+import threading
 from pathlib import Path
 from typing import Protocol, TypeVar
 
@@ -60,15 +61,18 @@ class Budget:
         self.parent = parent
         self.spent = 0.0
         self.exhausted = False  # set when a call was refused for money
+        self._lock = threading.Lock()  # runs in parallel share the total (D-060)
 
     def would_exceed(self, usd: float) -> bool:
         if self.parent is not None and self.parent.would_exceed(usd):
             self.parent.exhausted = True
             return True
-        return self.spent + usd > self.max_usd
+        with self._lock:
+            return self.spent + usd > self.max_usd
 
     def charge(self, usd: float) -> None:
-        self.spent += usd
+        with self._lock:
+            self.spent += usd
         if self.parent is not None:
             self.parent.charge(usd)
 

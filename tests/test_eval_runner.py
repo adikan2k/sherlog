@@ -1,5 +1,6 @@
 """The eval runner and its statistics, on the toy north drop with scripted models (D-039)."""
 
+import json
 from contextlib import nullcontext
 
 import pytest
@@ -173,6 +174,69 @@ def test_budget_stops_the_eval_cleanly(jobs, tmp_path):
     assert result.stopped is not None and "budget" in result.stopped
     assert {(s.row, s.run_index) for s in result.scores} == {("b1plus", 0), ("b0", 0), ("agent", 0)}
     assert "stopped" in eval_report(result).lower()
+
+
+def test_parallel_eval_matches_serial(broken, tmp_path):  # D-060
+    import dataclasses
+
+    ctx = broken(toy.DROP_NORTH_70)
+    case = Case(
+        id="toy-000",
+        dataset="toy",
+        split="dev",
+        template="segment_drop",
+        seed="s",
+        alert=Alert(metric="sales", week_start=toy.WEEK25),
+        params={},
+        labels=Labels(
+            cause_type="internal_business_change",
+            owner=["regional-sales"],
+            where=[NORTH],
+            why="unknown",
+        ),
+    )
+    # four cases on one world; each run gets its own cursor, as each real run opens its own
+    many = [
+        Job(
+            case=case.model_copy(update={"id": f"toy-00{i}"}),
+            open=lambda: nullcontext(dataclasses.replace(ctx, con=ctx.con.cursor())),
+        )
+        for i in range(4)
+    ]
+
+    def keys(result):
+        return [
+            (s.case_id, s.row, s.run_index, s.cause_type_ok, s.steps, s.validity)
+            for s in result.scores
+        ]
+
+    serial = evaluate(many, ROWS, 2, make_llm(), Budget(10.0), tmp_path / "a")
+    parallel = evaluate(many, ROWS, 2, make_llm(), Budget(10.0), tmp_path / "b", workers=4)
+    assert keys(parallel) == keys(serial)  # same scores, in the same (plan) order
+    logged = [json.loads(line) for line in (tmp_path / "b" / "scores.jsonl").open()]
+    assert [(r["case_id"], r["row"], r["run_index"]) for r in logged] == [
+        k[:3] for k in keys(serial)
+    ]
+
+
+def test_parallel_budget_stops_cleanly(jobs, broken, tmp_path):  # D-060
+    import dataclasses
+
+    ctx = broken(toy.DROP_NORTH_70)
+    many = [
+        Job(
+            case=jobs[0].case.model_copy(update={"id": f"toy-00{i}"}),
+            open=lambda: nullcontext(dataclasses.replace(ctx, con=ctx.con.cursor())),
+        )
+        for i in range(4)
+    ]
+    result = evaluate(
+        many, ROWS, 3, make_llm(usd=1.0), Budget(5.0), tmp_path, workers=4
+    )  # $1 a call against $5: the money runs out with runs in flight
+    assert result.stopped is not None and "budget" in result.stopped
+    # runs already going when the money ran out finish whole; none is cut short
+    assert all(s.steps == 2 for s in result.scores if s.row == "agent")
+    assert len([s for s in result.scores if s.row != "b1plus"]) < 4 * 3 * 3
 
 
 def test_eval_cli_refuses_model_rows_without_api(monkeypatch, capsys):
