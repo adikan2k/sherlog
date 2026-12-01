@@ -126,3 +126,24 @@ def test_no_change_is_not_supported_when_the_lead_passes(broken, monkeypatch):
     out = run(ctx, quiet_looking(ctx, monkeypatch, entry()), [sourced("h1")])
     quiet = [h for h in out.hypotheses if h.cause_type == "no_real_change"]
     assert quiet and all(h.label != "supported" for h in quiet)
+
+
+def test_lead_stat_ignores_the_share_move():
+    # D-071's one fix (dev-106): a share can jump because other segments moved
+    from agent.claims import lead_stat
+    from tests.test_share import finding as share_finding
+
+    f = share_finding("a", 0.1, 2.0).model_copy(
+        update={"distance": 1.5, "contrib_distance": 1.4, "share_distance": 2.7}
+    )
+    assert lead_stat(f) == 1.5
+
+
+def test_a_lead_carried_only_by_its_share_move_fails(broken, monkeypatch):
+    ctx = broken(toy.DROP_NORTH_70)
+    inv = quiet_looking(ctx, monkeypatch, entry(), lead_k=2.0)
+    weak = {"distance": 1.5, "contrib_distance": 1.4, "share_distance": 9.0}
+    findings = [f.model_copy(update=weak) if f.segment == "north" else f for f in inv.scan.findings]
+    inv = inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})
+    out = run(ctx, inv, [sourced("h1")])
+    assert not finding(out, "north").claim_flagged and label(out, "h1").label == "unclear"

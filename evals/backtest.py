@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from agent.baseline import judge_week
 from agent.changes import CHANGE_WINDOW_DAYS_BEFORE
-from agent.claims import claim_stat
+from agent.claims import claim_stat, lead_stat
 from agent.context import RunContext
 from agent.links import linked_pairs
 from agent.metrics import weekly_segments, weekly_series
@@ -186,7 +186,7 @@ def backtest(
 
 def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
     """One row per metric, judgeable week and judged segment (D-071): each segment is
-    treated as if a written entry named it, and scores its claim_stat when putting it
+    treated as if a written entry named it, and scores its lead_stat when putting it
     back closes at least half of the total's move, else 0. The rate is per segment-week,
     because the agent follows one lead."""
     config = ctx.config
@@ -224,7 +224,7 @@ def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
                                 period=_period(eval_config, week),
                                 excluded_reason=eval_config.excluded(week),
                                 segment=f"{f.dimension}={f.segment}",
-                                lead_stat=(claim_stat(f) or 0.0) if closes else 0.0,
+                                lead_stat=(lead_stat(f) or 0.0) if closes else 0.0,
                             )
                         )
             week += timedelta(weeks=1)

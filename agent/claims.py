@@ -23,6 +23,14 @@ def claim_stat(f: SegmentFinding) -> float | None:
     return max(values) if values else None
 
 
+def lead_stat(f: SegmentFinding) -> float | None:
+    """The lead test's statistic (D-071's one fix): the segment's own move and its
+    contribution to the total, not its share move, which can jump because other segments
+    moved (dev-106)."""
+    values = [v for v in (f.distance, f.contrib_distance) if v is not None]
+    return max(values) if values else None
+
+
 def _flag(
     findings: list[SegmentFinding], named: list[tuple[Pair, str]], k: float | None
 ) -> list[SegmentFinding]:
@@ -113,7 +121,7 @@ def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
     wanted = {(p.dimension, p.segment) for p in lead.pairs[:PAIRS_PER_ENTRY]}
     changed, findings = False, []
     for f in inv.scan.findings:
-        stat = claim_stat(f)
+        stat = lead_stat(f)
         if (
             (f.dimension, f.segment) in wanted
             and not f.claim_flagged
@@ -145,7 +153,7 @@ def flag_linked_lead(inv: Investigation, ctx: RunContext) -> list[SegmentFinding
     out = []
     for f in findings:
         entry_id = source.get((f.dimension, f.segment))
-        stat = claim_stat(f)
+        stat = lead_stat(f)
         if (
             entry_id
             and not f.claim_flagged
