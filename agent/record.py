@@ -270,7 +270,7 @@ class Investigation(BaseModel):
     evidence: dict[str, Evidence] = {}  # what the agent's tools found, by id
     tool_calls: list[ToolCall] = []
     hypotheses: list[Hypothesis] = []
-    loop_steps: int = 0  # model turns the test loop used
+    loop_steps: int = 0  # steps the test loop used (served searches use none, D-058)
     stop_reason: str | None = None  # why the test loop ended
     adjudication: Adjudication | None = None
     review: Review | None = None

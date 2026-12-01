@@ -134,6 +134,42 @@ def test_step_limit_ends_loop(dropped):
     assert out.stop_reason == "step limit" and out.loop_steps == 2
 
 
+def test_searches_use_no_step(dropped):  # D-058, F-015
+    ctx, inv = dropped
+    calls = [
+        step("call_tool", "search_docs", {"query": "sales"}),
+        step("call_tool", "search_docs", {"query": "north region"}),
+        step("call_tool", "timing", {}),
+        step("call_tool", "reconcile", {}),
+        step("call_tool", "changelog", {}),
+    ]
+    out = test_loop(
+        with_hypotheses(inv, hyp()), ctx, FakeClient({"test_loop": calls}), Limits(max_steps=2)
+    )
+    assert [c.tool for c in out.tool_calls] == ["search_docs", "search_docs", "timing", "reconcile"]
+    assert all(c.error is None for c in out.tool_calls)
+    assert [c.step for c in out.tool_calls] == [1, 2, 3, 4]  # numbered by model turn
+    assert out.stop_reason == "step limit" and out.loop_steps == 2
+
+
+def test_third_search_refused_and_counted(dropped):  # D-058
+    ctx, inv = dropped
+    searches = [step("call_tool", "search_docs", {"query": q}) for q in ("a", "b", "c")]
+    out = test_loop(
+        with_hypotheses(inv, hyp()), ctx, FakeClient({"test_loop": [*searches, step("finish")]})
+    )
+    assert [c.error is None for c in out.tool_calls] == [True, True, False]
+    assert "search_docs limit of 2" in out.tool_calls[2].error
+    assert out.loop_steps == 2  # the refused search and the finish
+
+
+def test_prompt_says_searches_use_no_step(dropped):  # D-058
+    from agent.test_loop import system_prompt
+
+    ctx, _ = dropped
+    assert "search_docs: 2 calls, which use no step" in system_prompt(ctx, Limits())
+
+
 def test_budget_exceeded_ends_loop_cleanly(dropped):  # Review Focus 3
     ctx, inv = dropped
     fake = FakeClient({"test_loop": [step("call_tool", "timing", {}), BudgetExceeded("no money")]})

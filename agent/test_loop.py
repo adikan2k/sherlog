@@ -3,7 +3,8 @@ hypothesis, until it finishes or a limit is reached (DESIGN-WEEK2 6.4, decision 
 
 The model never runs anything itself. A request that cannot be served (an unknown tool,
 arguments that fail validation, an identical repeat, a limit reached) is refused with a
-reason the model reads on its next step, and still uses up a step.
+reason the model reads on its next step, and still uses up a step. A served document
+search uses no step, up to `max_search` a run (D-058): it reads, it tests nothing.
 """
 
 import json
@@ -27,6 +28,7 @@ class Limits:
     max_steps: int = 12
     max_tool_calls: int = 15
     max_sql: int = 3
+    max_search: int = 2  # served searches that use no step (D-058)
     seconds: float = 120.0
 
 
@@ -57,7 +59,8 @@ def system_prompt(ctx: RunContext, limits: Limits) -> str:
         f"Tools:\n{tools}\n"
         f"Tables and views run_sql may read:\n{schema_text(ctx)}\n"
         f"Limits: {limits.max_steps} steps, {limits.max_tool_calls} tool calls, "
-        f"{limits.max_sql} run_sql calls. A repeated identical call is refused.\n"
+        f"{limits.max_sql} run_sql calls; search_docs: {limits.max_search} calls, which use "
+        "no step. A repeated identical call is refused.\n"
         "Use run_sql only when no tool fits. Code tests and decides every hypothesis you "
         "leave open; rule one out only with evidence. " + DATA_RULE
     )
@@ -110,6 +113,10 @@ def _serve(inv, ctx, nxt: NextStep, step: int, seen: set, limits: Limits):
     if name == "run_sql" and sum(c.tool == "run_sql" for c in inv.tool_calls) >= limits.max_sql:
         inv, call = _refuse(inv, step, name, args, f"run_sql limit of {limits.max_sql} reached")
         return inv, f"step {step} {name}: refused: {call.error}", False
+    if name == "search_docs" and _searches(inv) >= limits.max_search:
+        reason = f"search_docs limit of {limits.max_search} reached"
+        inv, call = _refuse(inv, step, name, args, reason)
+        return inv, f"step {step} {name}: refused: {call.error}", False
 
     inv, call, summary = call_tool(inv, ctx, name, args, step)
     if call.error:
@@ -119,6 +126,11 @@ def _serve(inv, ctx, nxt: NextStep, step: int, seen: set, limits: Limits):
         f"step {step} {name} {json.dumps(args)} -> {call.evidence_id}:\n{tool_result(summary)}",
         False,
     )
+
+
+def _searches(inv: Investigation) -> int:
+    """Document searches the loop has served so far."""
+    return sum(c.tool == "search_docs" and c.error is None for c in inv.tool_calls)
 
 
 def _rule_out(inv: Investigation, nxt: NextStep, step: int) -> tuple[Investigation, str]:
@@ -150,7 +162,7 @@ def test_loop(
     system, summary = system_prompt(ctx, limits), summarize(inv, ctx)
     results: list[str] = []
     seen: set = set()
-    steps, stop = 0, None
+    steps, turn, stop = 0, 0, None  # steps count against the limit; turns number the calls
     while stop is None:
         if steps >= limits.max_steps:
             stop = "step limit"
@@ -171,15 +183,18 @@ def test_loop(
         except ModelUnavailable:
             stop = "model unavailable"
             break
-        steps += 1
+        steps, turn = steps + 1, turn + 1
         if nxt.action == "finish":
             stop = "finished"
         elif nxt.action == "rule_out":
-            inv, line = _rule_out(inv, nxt, steps)
+            inv, line = _rule_out(inv, nxt, turn)
             results.append(line)
         else:
-            inv, line, at_limit = _serve(inv, ctx, nxt, steps, seen, limits)
+            searched = _searches(inv)
+            inv, line, at_limit = _serve(inv, ctx, nxt, turn, seen, limits)
             results.append(line)
+            if _searches(inv) > searched:  # a served search uses no step (D-058)
+                steps -= 1
             if at_limit:
                 stop = "tool-call limit"
     return inv.model_copy(update={"loop_steps": steps, "stop_reason": stop})
