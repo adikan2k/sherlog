@@ -85,12 +85,12 @@ def _no_change_ok(inv: Investigation) -> str | None:
 
 def something_happened(inv: Investigation, pairs: list[Pair]) -> bool:
     """Was there a move to explain? The total outside its band, or one of the pairs flagged
-    by the scan's band or by the calibrated contribution test (DESIGN-WEEK3 3.2)."""
+    by the scan's band or by a calibrated test (contribution, share shift) (DESIGN-WEEK3 3.2)."""
     if inv.baseline is not None and inv.baseline.status == "moved":
         return True
     wanted = {(p.dimension, p.segment) for p in pairs}
     return any(
-        (f.dimension, f.segment) in wanted and (f.flagged or f.contrib_flagged)
+        (f.dimension, f.segment) in wanted and f.any_flag
         for f in (inv.scan.findings if inv.scan else [])
     )
 

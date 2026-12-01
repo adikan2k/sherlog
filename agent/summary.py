@@ -103,10 +103,10 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     )
 
     every = inv.scan.findings if inv.scan else []
-    # the top findings, plus any the contribution test flagged further down (D-045)
-    findings = every[:TOP_FINDINGS] + [f for f in every[TOP_FINDINGS:] if f.contrib_flagged]
+    # the top findings, plus any a calibrated test flagged further down (D-045, D-057)
+    findings = every[:TOP_FINDINGS] + [f for f in every[TOP_FINDINGS:] if f.any_flag]
     if findings:
-        lines.append("Segments, each against its own history (most impact first):")
+        lines.append("Segments, each against its own history (flagged first, then by impact):")
         lines += [
             f"- {f.dimension} = {f.segment}: change {_num(f.change, m.change_as)}, distance "
             f"{_plain(f.distance)}, impact {_plain(f.impact)}, "
@@ -115,6 +115,12 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
                 f"; contribution {_num(f.contrib)} of the total, {_plain(f.contrib_distance)} "
                 f"spreads from its usual{', CONTRIBUTION-FLAGGED' if f.contrib_flagged else ''}"
                 if f.contrib is not None
+                else ""
+            )
+            + (
+                f"; its share of the total moved {_num(f.share_move, 'points')}, "
+                f"{_plain(f.share_distance)} spreads from its usual, SHARE-FLAGGED"
+                if f.share_flagged
                 else ""
             )
             for f in findings

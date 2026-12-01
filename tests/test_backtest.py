@@ -120,3 +120,23 @@ def test_backtest_records_contribution_distances(broken):
     rows = backtest(broken(toy.DROP_NORTH_70), EVAL).rows
     r = next(r for r in rows if (r.metric, r.week) == ("sales", toy.WEEK25))
     assert r.max_contrib is not None and r.max_contrib > 3
+
+
+def test_backtest_records_the_top_share_distance(broken):
+    # D-057: the largest share-move distance among the 3 biggest share moves
+    rows = backtest(broken(toy.DROP_NORTH_70), EVAL).rows
+    r = next(r for r in rows if (r.metric, r.week) == ("sales", toy.WEEK25))
+    assert r.max_share is not None and r.max_share > 3
+
+
+def test_share_k_is_chosen_like_contrib_k():
+    from evals.backtest import BacktestResult, choose_k
+
+    rows = [
+        row("m", i, "p", 1.0).model_copy(update={"max_share": d})
+        for i, d in enumerate([1, 1, 1, 1, 1, 1, 1, 1, 1, 4.6])
+    ]
+    k, _ = choose_k(BacktestResult(rows=rows), "max_share", grid=[2.0, 4.0, 5.0])
+    assert k == {"m": 2.0}  # 10% at 2.0 is within budget
+    rows[0] = rows[0].model_copy(update={"max_share": 4.5})
+    assert choose_k(BacktestResult(rows=rows), "max_share", grid=[2.0, 4.0, 5.0])[0] == {"m": 5.0}

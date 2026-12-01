@@ -12,9 +12,15 @@ from datetime import date, timedelta
 from agent.baseline import judge_week
 from agent.config import MetricConfig
 from agent.context import RunContext
-from agent.contribution import contribution_history, contributions, judge_contribution
+from agent.contribution import (
+    contribution_distance,
+    contribution_history,
+    contributions,
+    judge_contribution,
+)
 from agent.metrics import MISSING, WeekValue, weekly_segments
 from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
+from agent.share import flag_share_moves, share_history, share_moves
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 
 SCAN_MIN_SHARE = 0.05  # only segments with at least 5% of the metric are judged
@@ -23,12 +29,12 @@ SCAN_BAND_K = 4.0  # set once from the clean-data backtest (D-031): 3.0 flagged 
 
 
 def _sort_key(f: SegmentFinding):
-    """Flagged first; then by impact (how much of the total's move the segment explains),
+    """Flagged first (by any calibrated test, D-057); then by impact (how much of the total's move the segment explains),
     then by distance. Impact comes first because a segment that only overlaps the real
     cause can sit further outside its own band without explaining as much (Week 2 ruling).
     """
     distance = float("inf") if f.distance is None else f.distance  # zero spread, moved
-    return (not f.flagged, -(f.impact or 0.0), -distance, f.dimension, f.segment)
+    return (not f.any_flag, -(f.impact or 0.0), -distance, f.dimension, f.segment)
 
 
 def judge_segments(
@@ -52,6 +58,8 @@ def judge_segments(
     total_weight = sum(weight(s) for s in segments.values())
     this_contrib = contributions(metric, segments, week, data_start)
     contrib_hist = contribution_history(metric, segments, week, data_start, contrib_skip)
+    this_share = share_moves(metric, segments, week, data_start)
+    share_hist = share_history(metric, segments, week, data_start, contrib_skip)
     findings = []
     for name, series in sorted(segments.items()):
         share = weight(series) / total_weight if total_weight else 0.0
@@ -70,6 +78,8 @@ def judge_segments(
         contrib, contrib_distance, contrib_flagged = judge_contribution(
             metric, name, this_contrib, contrib_hist
         )
+        share_past = [h[name] for h in share_hist.values() if h.get(name) is not None]
+        share_move = this_share.get(name)  # flagged later, across dimensions (D-057)
         findings.append(
             SegmentFinding(
                 dimension=dimension,
@@ -86,6 +96,8 @@ def judge_segments(
                 contrib=contrib,
                 contrib_distance=contrib_distance,
                 contrib_flagged=contrib_flagged,
+                share_move=share_move,
+                share_distance=contribution_distance(share_past, share_move),
             )
         )
     return findings
@@ -118,5 +130,6 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
                 result={f.segment: f.change for f in judged},
             )
         )
+    findings = flag_share_moves(findings, metric.share_k)
     findings.sort(key=_sort_key)
     return inv.model_copy(update={"scan": ScanResult(findings=findings, evidence=evidence)})

@@ -15,6 +15,7 @@ from agent.context import RunContext
 from agent.metrics import weekly_segments, weekly_series
 from agent.record import Alert, Investigation
 from agent.scan import judge_segments
+from agent.share import top_share_distance
 from agent.validate import validate_stage
 from evals.recipes import EvalConfig
 
@@ -29,6 +30,7 @@ class BacktestRow(BaseModel):
     scan_flagged: list[str] = []  # "dimension=segment" for each flagged segment (D-031)
     band_excluded: int = 0  # history weeks the calendar left out of the band (D-044)
     max_contrib: float | None = None  # the largest segment contribution distance (D-045)
+    max_share: float | None = None  # the largest judged share-move distance (D-057)
 
     @property
     def flagged(self) -> bool:
@@ -112,7 +114,7 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     dataset=config.dataset, alert=Alert(metric=name, week_start=week)
                 )
                 failed = [c.check for c in validate_stage(inv, ctx).checks if not c.passed]
-            scan_flagged, distances = [], []
+            scan_flagged, distances, judged = [], [], []
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
                     for f in judge_segments(
@@ -128,6 +130,7 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                             scan_flagged.append(f"{f.dimension}={f.segment}")
                         if f.contrib_distance is not None:
                             distances.append(f.contrib_distance)
+                        judged.append(f)
             rows.append(
                 BacktestRow(
                     metric=name,
@@ -139,6 +142,7 @@ def backtest(ctx: RunContext, eval_config: EvalConfig, with_checks: bool = True)
                     excluded_reason=eval_config.excluded(week),
                     scan_flagged=scan_flagged,
                     max_contrib=max(distances) if distances else None,
+                    max_share=top_share_distance(judged),
                 )
             )
             week += timedelta(weeks=1)
@@ -152,8 +156,16 @@ K_BUDGET = 0.10  # at most 10% of clean weeks flagged, in every period
 def choose_k_contrib(
     result: BacktestResult, grid: list[float] = K_GRID
 ) -> tuple[dict[str, float | None], str]:
+    """contrib_k per metric (D-045)."""
+    return choose_k(result, "max_contrib", grid)
+
+
+def choose_k(
+    result: BacktestResult, column: str, grid: list[float] = K_GRID
+) -> tuple[dict[str, float | None], str]:
     """Per metric, the smallest k on the grid at which every period's clean-week flag
-    rate is within budget (None: no k fits, the test is off), and the table behind it."""
+    rate (the week's `column` at least k) is within budget (None: no k fits, the test
+    is off), and the table behind it. Used for contrib_k (D-045) and share_k (D-057)."""
     groups: dict[str, dict[str, list[BacktestRow]]] = {}
     for r in result.rows:
         if r.status != "too_little_history" and r.excluded_reason is None:
@@ -166,7 +178,8 @@ def choose_k_contrib(
     for metric, periods in groups.items():
 
         def rate(rows, k):
-            return sum(r.max_contrib is not None and r.max_contrib >= k for r in rows) / len(rows)
+            values = [getattr(r, column) for r in rows]
+            return sum(v is not None and v >= k for v in values) / len(rows)
 
         for period, rows in periods.items():
             cells = " | ".join(f"{rate(rows, k):.1%}" for k in grid)

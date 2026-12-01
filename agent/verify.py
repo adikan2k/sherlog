@@ -85,9 +85,7 @@ def code_hypotheses(inv: Investigation, ctx: RunContext) -> list[Hypothesis]:
     if new and "definition_change" not in types:
         wanted.append(("definition_change", m.name, [], f"{m.name} has a new definition"))
     claimed = {(p.dimension, p.segment) for h in hs if h.cause_type in BUSINESS for p in h.pairs}
-    flagged = [
-        f for f in (inv.scan.findings if inv.scan else []) if f.flagged or f.contrib_flagged
-    ][:TOP_SEGMENTS]
+    flagged = [f for f in (inv.scan.findings if inv.scan else []) if f.any_flag][:TOP_SEGMENTS]
     for f in flagged:
         if (f.dimension, f.segment) not in claimed:
             pair = Pair(dimension=f.dimension, segment=f.segment)

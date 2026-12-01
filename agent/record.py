@@ -144,6 +144,14 @@ class SegmentFinding(BaseModel):
     contrib: float | None = None  # how much it moved the total, as a share of its baseline (D-045)
     contrib_distance: float | None = None  # how unusual that is for this segment
     contrib_flagged: bool = False  # the calibrated contribution test fired
+    share_move: float | None = None  # its share of the total now, minus its usual (D-057)
+    share_distance: float | None = None  # how unusual that share move is for this segment
+    share_flagged: bool = False  # the calibrated share-shift test fired
+
+    @property
+    def any_flag(self) -> bool:
+        """Its band, the contribution test or the share-shift test says it moved."""
+        return self.flagged or self.contrib_flagged or self.share_flagged
 
 
 class ScanResult(BaseModel):

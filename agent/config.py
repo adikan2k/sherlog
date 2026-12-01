@@ -60,6 +60,7 @@ class MetricConfig(BaseModel):
     contrib_k: float | None = (
         None  # the contribution test's threshold, set on clean data (D-045); None = off
     )
+    share_k: float | None = None  # the share-shift test's threshold, set the same way (D-057)
 
     @model_validator(mode="after")
     def _check_shape(self):

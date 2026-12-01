@@ -20,7 +20,7 @@ def answer_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         candidates = [
             Pair(dimension=f.dimension, segment=f.segment)
             for f in (inv.scan.findings if inv.scan else [])
-            if f.flagged
+            if f.any_flag  # its band or a calibrated test (D-057)
         ]
         candidates += [
             Pair(dimension=i.dimension, segment=i.segment)

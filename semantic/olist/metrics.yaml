@@ -22,6 +22,8 @@ metrics:
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
     # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
     contrib_k: 5.0
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 4.5
 
   revenue:
     # Item price plus freight, in reais.
@@ -36,6 +38,8 @@ metrics:
     depends_on: [order_items, orders, order_payments, customers, sellers, products]
     # contribution test off (D-045): no threshold keeps 2017's clean weeks within 10%
     contrib_k: null
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 8.0
 
   late_rate:
     # Of delivered orders, the share delivered after the estimated date (comparing
@@ -53,6 +57,8 @@ metrics:
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
     # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
     contrib_k: 5.0
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 3.5
 
   avg_delivery_days:
     # Mean days, with fractions, from purchase to delivery, for delivered orders.
@@ -68,3 +74,5 @@ metrics:
     depends_on: [orders, order_items, order_payments, customers, sellers, products]
     # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
     contrib_k: 4.5
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 3.5

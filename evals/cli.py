@@ -28,7 +28,7 @@ from agent.context import open_context
 from agent.env import load_env
 from agent.report import render_report, save_run
 from agent.runner import run_b1
-from evals.backtest import backtest, choose_k_contrib
+from evals.backtest import backtest, choose_k, choose_k_contrib
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import GenerationError, Workspace, generate_cases
@@ -146,6 +146,17 @@ def _backtest_command(args: argparse.Namespace) -> int:
         print(body)
         title = "Contribution test on clean data"
         print(f"written to {_write_result(args.dataset, 'contribution_backtest', title, body)}")
+        return 0
+    if getattr(args, "share", False):
+        chosen, table = choose_k(result, "max_share")
+        note = (
+            "Chosen share_k per metric (smallest k within 10% in every period; None = off);"
+            " write them into semantic/<dataset>/metrics.yaml"
+        )
+        body = f"{table}{chr(10)}{note}: {chosen}{chr(10)}"
+        print(body)
+        title = "Share-shift test on clean data"
+        print(f"written to {_write_result(args.dataset, 'share_backtest', title, body)}")
         return 0
     print(summary)
     print(
@@ -317,6 +328,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--contribution",
                 action="store_true",
                 help="calibrate the contribution test's k on clean data (D-045)",
+            )
+            command.add_argument(
+                "--share",
+                action="store_true",
+                help="calibrate the share-shift test's k on clean data (D-057)",
             )
         command.set_defaults(handler=handler)
 

@@ -6,7 +6,7 @@ The rules, in order; the first that applies decides:
   3. a new metric definition took effect          -> definition_change, on that metric
   4. too little history for the total and for every segment -> cannot judge
   5. the total is outside its band, or a segment is flagged (by its band or by the
-     contribution test, D-045) -> internal_business_change, or external_event when the
+     contribution or share-shift test, D-045, D-057) -> internal_business_change, or external_event when the
      week holds a calendar event and no single flagged segment explains it (D-048)
   6. otherwise                                    -> no_real_change
 
@@ -48,12 +48,10 @@ def classify_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         )
     elif status == "too_little_history" and all(f.status == "too_little_history" for f in findings):
         result = Classification(cause_type=None, object=None, rule="too_little_history")
-    elif status == "moved" or any(f.flagged or f.contrib_flagged for f in findings):
-        flagged = [
-            Pair(dimension=f.dimension, segment=f.segment)
-            for f in findings
-            if f.flagged or f.contrib_flagged
-        ][:3]
+    elif status == "moved" or any(f.any_flag for f in findings):
+        flagged = [Pair(dimension=f.dimension, segment=f.segment) for f in findings if f.any_flag][
+            :3
+        ]
         kind = external_or_internal(inv, ctx, flagged)
         rule = "calendar_event" if kind == "external_event" else "outside_band"
         result = Classification(cause_type=kind, object=None, rule=rule)
