@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"2024-06-24 late_share channel web mix region south north east business changes calendar events past incidents\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 1946, "cached_tokens": 0, "output_tokens": 435, "usd": 0.00041210000000000004, "cached": false}}

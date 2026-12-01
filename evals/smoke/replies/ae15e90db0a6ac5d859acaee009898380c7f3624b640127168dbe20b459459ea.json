@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"sale_facts amount units integer centavos 2024-06-26 pipeline load_sales\"}", "hypothesis_ids": ["h1"], "reason": null, "cites": []}, "usage": {"input_tokens": 2679, "cached_tokens": 0, "output_tokens": 271, "usd": 0.00040340000000000005, "cached": false}}
