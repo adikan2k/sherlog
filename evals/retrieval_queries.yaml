@@ -1,0 +1,40 @@
+# The retrieval eval's queries (week 3, Task 11; decision D-068). Written before any
+# search result was seen, from the documents' content as written in Task 9. Each query is
+# asked on the Monday `as_of`; `relevant` are the documents that should come back in the
+# top 5, every one of them in force by that week. An analyst's words, not the titles'.
+queries:
+  # definitions: which formula applied
+  - {query: "how is revenue calculated, does it include freight", as_of: 2018-03-05, relevant: [definition-revenue-v1]}
+  - {query: "what counts as an order in the orders metric", as_of: 2017-10-02, relevant: [definition-orders-v1]}
+  - {query: "late rate definition: when is a delivery late", as_of: 2018-04-02, relevant: [definition-late_rate-v1]}
+  - {query: "average delivery days formula", as_of: 2017-11-06, relevant: [definition-avg_delivery_days-v1]}
+  - {query: "are canceled orders excluded from the order count", as_of: 2018-01-08, relevant: [definition-orders-v1]}
+  # table notes: what a column means
+  - {query: "where does the payment type come from for an order with several payments", as_of: 2017-09-04, relevant: [table-order_facts, table-order_payments]}
+  - {query: "price band column, goods value without freight", as_of: 2018-02-05, relevant: [table-order_facts]}
+  - {query: "estimated delivery date column", as_of: 2017-12-04, relevant: [table-orders]}
+  - {query: "product category english names translation", as_of: 2017-07-03, relevant: [table-category_names, table-products]}
+  - {query: "seller location state", as_of: 2018-06-04, relevant: [table-sellers]}
+  - {query: "customer state and zip code", as_of: 2018-05-07, relevant: [table-customers]}
+  - {query: "review scores table", as_of: 2017-08-07, relevant: [table-order_reviews]}
+  # past incidents: has this happened before
+  - {query: "orders counted twice after a loader re-run", as_of: 2018-05-14, relevant: [incident-2017-04-duplicate-order-load]}
+  - {query: "dashboard revenue too high, orders with two payments counted twice", as_of: 2017-11-13, relevant: [incident-2017-06-dashboard-join]}
+  - {query: "late orders shifted by a day after a timezone change", as_of: 2018-01-15, relevant: [incident-2017-08-payments-timezone]}
+  - {query: "revenue suddenly five times smaller, currency", as_of: 2017-12-04, relevant: [incident-2017-09-currency-switch]}
+  - {query: "item rows missing, load hit a row limit", as_of: 2018-03-12, relevant: [incident-2017-10-truncated-items]}
+  - {query: "orders report shows more orders than placed, counting items", as_of: 2018-02-19, relevant: [incident-2017-12-items-as-orders]}
+  - {query: "half a day of orders missing, load ran early", as_of: 2018-04-16, relevant: [incident-2018-01-partial-day]}
+  - {query: "boleto payments down for two days", as_of: 2018-06-11, relevant: [incident-2018-02-boleto-outage]}
+  - {query: "was the late delivery spike caused by a postal strike", as_of: 2018-04-09, relevant: [incident-2018-03-postal-strike-note, event-delivery_crisis_2018]}
+  # events: what was happening that week
+  - {query: "black friday sales week", as_of: 2017-11-20, relevant: [event-black_friday_2017]}
+  - {query: "christmas holiday orders", as_of: 2017-12-25, relevant: [event-christmas_2017]}
+  - {query: "truck drivers strike deliveries stopped", as_of: 2018-05-28, relevant: [event-truckers_strike_2018]}
+  - {query: "world cup football matches", as_of: 2018-06-18, relevant: [event-world_cup_2018]}
+  - {query: "data ends, last weeks incomplete", as_of: 2018-08-20, relevant: [event-dataset_tail_2018]}
+  - {query: "march deliveries late across the country", as_of: 2018-03-19, relevant: [event-delivery_crisis_2018]}
+  # the same questions asked before the answer existed: nothing may come from later
+  - {query: "boleto payments down for two days", as_of: 2017-11-06, relevant: []}
+  - {query: "truck drivers strike deliveries stopped", as_of: 2018-02-05, relevant: []}
+  - {query: "orders report shows more orders than placed, counting items", as_of: 2017-10-02, relevant: []}
