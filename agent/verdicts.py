@@ -109,14 +109,28 @@ def restore_verdict(h: Hypothesis, inv: Investigation) -> str | None:
     return result["verdict"] if result else None
 
 
+def _announced(h: Hypothesis, inv: Investigation) -> bool:
+    """Does the claim rest on a business entry in this window? Its date is then an
+    announcement, and the change may show later (D-070)."""
+    return any(c.id == h.source and c.kind == "business_change" for c in inv.changes)
+
+
 def _timing_ok(h: Hypothesis, inv: Investigation) -> str | None:
     if h.starts_on is None or not h.pairs:
         return None
     first = (h.pairs[0].dimension, h.pairs[0].segment)
+    week_end = inv.alert.week_start + timedelta(days=6)
     for args, result in _cited(h, inv, "timing"):
         if (args.get("dimension"), args.get("segment")) == first and result.get("first_low_day"):
             low = date.fromisoformat(result["first_low_day"])
-            if abs((low - h.starts_on).days) > TIMING_DAYS:
+            lag = (low - h.starts_on).days
+            if _announced(h, inv):
+                if lag < -TIMING_DAYS or low > week_end:
+                    return (
+                        f"the first low day, {low}, is more than {TIMING_DAYS} days before the "
+                        f"announced start {h.starts_on}, or after the alert week"
+                    )
+            elif abs(lag) > TIMING_DAYS:
                 return (
                     f"the claimed start {h.starts_on} is more than {TIMING_DAYS} days from the "
                     f"first low day, {low}"

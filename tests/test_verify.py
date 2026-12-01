@@ -121,6 +121,47 @@ def test_timing_more_than_two_days_off_fails(broken):
     assert label(out, "h2").label == "supported"
 
 
+def announced(days_before_week):
+    from agent.record import ChangeHit
+
+    return ChangeHit(
+        id="CHG-0900",
+        date=toy.WEEK25 - timedelta(days=days_before_week),
+        kind="business_change",
+        object="business:region",
+        summary="Ended the free-shipping promotion for north",
+        team="regional-sales",
+    )
+
+
+def test_a_cited_entry_may_come_before_the_change_shows(broken):
+    # D-070: north gone from Thursday 2024-06-27; the entry was written on Friday 06-21
+    ctx = broken(
+        "DELETE FROM sales WHERE region = 'north' "
+        "AND sold_at >= DATE '2024-06-27' AND sold_at < DATE '2024-07-01'"
+    )
+    entry = announced(3)
+    inv = b1(ctx).model_copy(update={"changes": [entry]})
+    sourced = hyp("h1", starts_on=entry.date).model_copy(update={"source": entry.id})
+    unsourced = hyp("h2", starts_on=entry.date)
+    out = verify(loop(ctx, inv, [sourced, unsourced], [step("finish")]), ctx)
+    assert label(out, "h1").label == "supported"
+    assert label(out, "h2").label == "unclear" and "start" in label(out, "h2").rule_note
+
+
+def test_a_cited_entry_dated_after_the_change_still_fails(broken):
+    # an effect cannot come before what caused it: low day 06-27, entry claims 06-30
+    ctx = broken(
+        "DELETE FROM sales WHERE region = 'north' "
+        "AND sold_at >= DATE '2024-06-27' AND sold_at < DATE '2024-07-01'"
+    )
+    entry = announced(-6)
+    inv = b1(ctx).model_copy(update={"changes": [entry]})
+    late = hyp("h1", starts_on=entry.date).model_copy(update={"source": entry.id})
+    out = verify(loop(ctx, inv, [late], [step("finish")]), ctx)
+    assert label(out, "h1").label == "unclear" and "start" in label(out, "h1").rule_note
+
+
 def test_verify_respects_its_limits(dropped):
     ctx, inv = dropped
     out = verify(
