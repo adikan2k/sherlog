@@ -140,6 +140,8 @@ Real-event causes are labeled "consistent with," not "proven." The evidence is t
 
 Every case is labeled with `cause_type` and `owner` as well as the cause itself.
 
+**Re-plan (2026-11-30, D-059):** the dev set grows to about 100 cases (new seeds for the same templates), and business changes come in two kinds: half leave a written trace (a change-log entry or a launch note in plain words), half do not, plus red-herring traces that point at a segment that did not move. Before any of it is built, B1+ gains a keyword rule over the change log, so the agent is measured against the strongest rule-based baseline code can be. **Headline target, fixed in advance:** on the sealed held-out cases the agent beats B1+ by at least +0.15 on cause type (interval excluding 0), and its intervals on where and owner exclude 0. Results are reported per case family. If the target is missed, the result is published as it is.
+
 **Transfer set (about 10 more cases, second dataset):** scored with the same metrics and reported in its own table, next to the Olist results. The headline question it answers: *does it work on data it was not built on?*
 
 **Metrics**
@@ -263,6 +265,8 @@ Hosted on Vercel. It replays saved investigations step by step. Mockups of all f
 - Add injection, stale-doc, red-herring, missing-change-log and real-event cases.
 - Error analysis: tag every failure, fix the top two causes, re-run with a paired comparison. Add the CI gate.
 - Done when: `FAILURES.md` has before/after numbers.
+
+**Week 3, re-planned (2026-11-30, D-059):** after the share test (D-057) and the step budget (D-058): grow the dev set to about 100 cases; strengthen B1+ with a change-log keyword rule; add business-change cases with and without a written trace, and red-herring traces; build the claim test with a lower, calibrated bar for claims that cite a written source; then the rest of the list above (retrieval eval, traps, real events, B2, CI gate) and a head-to-head against an Adtributor-style ranker and B0. Every bet has a pass rule and a stop rule written before it is built.
 
 **Week 4: proof on new ground**
 - Freeze the agent. Run the Olist held-out set once.

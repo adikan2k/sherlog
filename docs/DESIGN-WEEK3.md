@@ -369,3 +369,7 @@ summary. Reported on all ~44 cases.
 - The corpus's wording, provided every simulated document says so.
 - The smoke set's 10 toy cases (one per cause type, plus a quiet week and an injection).
 - File and module names, following the week-2 layout.
+
+## 10. Re-plan (2026-11-30, D-059)
+
+The owner set a target after the share test: the agent beats B1+ on the sealed held-out cases by at least +0.15 on cause type, with where and owner also clear of 0. Two findings drive the new order. A statistical test code can run on every segment lifts B1+ as much as the agent (D-057, and section 3.6 of this design). And no business template writes a change-log entry or a document, so on business cases the agent holds no evidence B1+ lacks. The new order (the week-3 plan, section "Re-plan"): about 100 dev cases; B1+ strengthened with a change-log keyword rule first; business changes with and without a written trace, and red-herring traces; the claim test with a calibrated lower bar for claims that cite a written source; then the rest of Phase 2 and a head-to-head. Every bet has its pass and stop rules written before it is built.
