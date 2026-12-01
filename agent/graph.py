@@ -33,10 +33,10 @@ from agent.report import render_report, save_run
 from agent.route import load_owners
 from agent.runner import STAGES
 from agent.summary import cause_ids
-from agent.test_loop import test_loop
+from agent.test_loop import NO_RETRIEVAL, Limits, test_loop
 from agent.verify import verify
 
-Mode = Literal["agent", "ablation"]
+Mode = Literal["agent", "ablation", "no_retrieval"]  # no_retrieval: the B2 row
 STAGE_NODES = [s.__name__.removesuffix("_stage") for s in STAGES]
 AGENT_NODES = ["hypothesize", "test_loop", "verify", "adjudicate", "classify_agent", "draft"]
 NODES = [*STAGE_NODES, *AGENT_NODES, "approve", "deliver"]
@@ -165,7 +165,8 @@ def build_graph(
         for name, stage in zip(STAGE_NODES, STAGES, strict=True)
     }
     steps["hypothesize"] = lambda inv: hypothesize(inv, ctx, llm)
-    steps["test_loop"] = lambda inv: test_loop(inv, ctx, llm)
+    limits = NO_RETRIEVAL if mode == "no_retrieval" else Limits()
+    steps["test_loop"] = lambda inv: test_loop(inv, ctx, llm, limits)
     steps["verify"] = lambda inv: verify(inv, ctx)  # code decides, in both modes (D-047)
     if not ablation:
         steps["adjudicate"] = lambda inv: adjudicate(inv, ctx)

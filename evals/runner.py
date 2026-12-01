@@ -32,11 +32,12 @@ from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
-MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating")
+MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2")
 COMPARE = [
     ("agent", "b1plus"),
     ("agent", "b0"),
     ("agent", "ablation"),
+    ("agent", "b2"),
     ("escalating", "agent"),
     ("escalating", "b1plus"),
 ]
@@ -83,7 +84,11 @@ class EvalResult:
 
 def _validity(row: str, inv: Investigation) -> float | None:
     text = inv.answer.text if inv.answer and inv.answer.text else ""
-    if row in ("agent", "escalating"):  # None when nothing was cited: an abstention proves nothing
+    if row in (
+        "agent",
+        "escalating",
+        "b2",
+    ):  # None when nothing was cited: an abstention proves nothing
         a = inv.adjudication
         return a.validity if a is not None and a.rerun else None
     if row == "b0" and "ev-b0" in inv.evidence:
@@ -122,7 +127,7 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
             case.alert,
             ctx,
             llm,
-            mode="ablation" if row == "ablation" else "agent",
+            mode={"ablation": "ablation", "b2": "no_retrieval"}.get(row, "agent"),
             tracer=Tracer(trace),
             runs_dir=runs_dir,
             corrections_dir=runs_dir / "from_review",

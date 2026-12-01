@@ -587,3 +587,8 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** worst-case calibration (above). Let any cited entry lower the bar for any segment: a model could cite anything. Give the lower bar to every segment the model names: that is the unnamed scan with a model choosing, the multiple-testing problem the bars exist to stop.
 - **Revisit if:** the agent's quiet-week false alarms rise, or the backtest's worst-case rate is far above 10% at the chosen bar and the eval shows misreading.
 
+
+## D-065 B2: the agent without retrieval (week 3, Task 13; D-059's R6)
+- **Decision:** an eval row `b2` runs the full agent with `search_docs` hidden: the test loop's prompt does not list it and a request for it is refused as an unknown tool (`Limits.hidden`, `NO_RETRIEVAL`). Everything else is the agent's, including the change log in the summary. The report pairs it with the agent ("agent vs b2").
+- **Why:** the gameplan's baselines list B2; it is the only clean measure of what document retrieval adds, separate from the change log and the code tests.
+- **Alternatives:** remove the corpus index from the case world: the tool would still be offered and fail at run time, which measures a broken tool, not its absence.

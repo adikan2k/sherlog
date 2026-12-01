@@ -29,6 +29,7 @@ class Limits:
     max_tool_calls: int = 15
     max_sql: int = 3
     max_search: int = 2  # served searches that use no step (D-058)
+    hidden: frozenset[str] = frozenset()  # tools this row may not use (B2: search_docs)
     seconds: float = 120.0
 
 
@@ -45,11 +46,20 @@ class NextStep(BaseModel):
     cites: list[str]  # for rule_out: evidence ids that show it
 
 
+NO_RETRIEVAL = Limits(hidden=frozenset({"search_docs"}))  # the B2 row (Task 13)
+
+
 def system_prompt(ctx: RunContext, limits: Limits) -> str:
     tools = "\n".join(
         f"- {t.name}{json.dumps(t.args_model.model_json_schema().get('properties', {}))}: "
         f"{t.description}"
         for t in TOOLS.values()
+        if t.name not in limits.hidden
+    )
+    searches = (
+        ""
+        if "search_docs" in limits.hidden
+        else f"; search_docs: {limits.max_search} calls, which use no step"
     )
     return (
         "You are an on-call business analyst testing hypotheses about why a metric moved. "
@@ -59,8 +69,7 @@ def system_prompt(ctx: RunContext, limits: Limits) -> str:
         f"Tools:\n{tools}\n"
         f"Tables and views run_sql may read:\n{schema_text(ctx)}\n"
         f"Limits: {limits.max_steps} steps, {limits.max_tool_calls} tool calls, "
-        f"{limits.max_sql} run_sql calls; search_docs: {limits.max_search} calls, which use "
-        "no step. A repeated identical call is refused.\n"
+        f"{limits.max_sql} run_sql calls{searches}. A repeated identical call is refused.\n"
         "Use run_sql only when no tool fits. Code tests and decides every hypothesis you "
         "leave open; rule one out only with evidence. " + DATA_RULE
     )
@@ -100,6 +109,10 @@ def _serve(inv, ctx, nxt: NextStep, step: int, seen: set, limits: Limits):
         args = err
     if not isinstance(args, dict):
         inv, call = _refuse(inv, step, name, {}, f"arguments are not a JSON object: {args}")
+        return inv, f"step {step} {name}: refused: {call.error}", False
+    if name in limits.hidden:
+        shown = ", ".join(t for t in TOOLS if t not in limits.hidden)
+        inv, call = _refuse(inv, step, name, args, f"unknown tool {name}; the tools are: {shown}")
         return inv, f"step {step} {name}: refused: {call.error}", False
 
     if len(inv.tool_calls) >= limits.max_tool_calls:
