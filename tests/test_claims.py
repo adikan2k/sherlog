@@ -109,3 +109,26 @@ def test_the_summary_shows_the_claim_flag(broken, monkeypatch):
     ctx = broken(toy.DROP_NORTH_70)
     inv = scanned(ctx, [business()], monkeypatch)
     assert "named in CHG-0900, CLAIM-FLAGGED" in summarize(inv, ctx)
+
+
+def test_b1plus_lead_flags_a_linked_segment_below_claim_k(broken, monkeypatch):  # D-071
+    from agent.claims import flag_linked_lead
+
+    ctx = broken(toy.DROP_NORTH_70)
+    monkeypatch.setattr(ctx.config.metrics["sales"], "lead_k", 0.5)
+    inv = scanned(ctx, [business()], monkeypatch, k=1e9)
+    assert not by_name(inv, "north").claim_flagged
+    north = next(f for f in flag_linked_lead(inv, ctx) if f.segment == "north")
+    assert north.claim_flagged and north.claim_source == "CHG-0900"
+
+
+def test_b1plus_lead_needs_the_segment_to_close_the_gap(broken, monkeypatch):  # D-071
+    from agent.claims import flag_linked_lead
+
+    ctx = broken(toy.DROP_NORTH_70)
+    monkeypatch.setattr(ctx.config.metrics["sales"], "lead_k", 0.5)
+    south_entry = business(text="Ended the free-shipping promotion for south")
+    inv = scanned(ctx, [south_entry], monkeypatch, k=1e9)
+    assert not by_name(inv, "south").claim_flagged
+    south = next(f for f in flag_linked_lead(inv, ctx) if f.segment == "south")
+    assert not south.claim_flagged

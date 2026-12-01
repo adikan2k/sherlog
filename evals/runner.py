@@ -27,13 +27,14 @@ from agent.runner import run_b1
 from agent.trace import Tracer
 from evals.adtributor_row import run_adtributor
 from evals.b0 import run_b0
+from evals.b1plus_lead_row import run_b1plus_lead
 from evals.cascade import run_cascade
 from evals.recipes import Case
 from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
-RULE_ROWS = ("b1plus", "adtributor")  # no model: run once per case
+RULE_ROWS = ("b1plus", "adtributor", "b1plus_lead")  # no model: run once per case
 MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2")
 COMPARE = [
     ("agent", "b1plus"),
@@ -41,6 +42,7 @@ COMPARE = [
     ("agent", "ablation"),
     ("agent", "b2"),
     ("agent", "adtributor"),
+    ("agent", "b1plus_lead"),
     ("escalating", "agent"),
     ("escalating", "b1plus"),
 ]
@@ -113,6 +115,8 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
             return run_adtributor(case.alert, ctx)
         if row == "b1plus":
             return run_b1(case.alert, ctx)
+        if row == "b1plus_lead":
+            return run_b1plus_lead(case.alert, ctx)
         if row == "b0":
             return run_b0(case.alert, ctx, llm)
         run_id = f"{case.id}_{row}_r{run_index}"

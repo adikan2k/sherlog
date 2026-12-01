@@ -128,3 +128,31 @@ def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
         return inv
     findings = sorted(findings, key=_sort_key)
     return inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})
+
+
+def flag_linked_lead(inv: Investigation, ctx: RunContext) -> list[SegmentFinding]:
+    """The `b1plus_lead` eval row (D-071): B1+ with the lead bar on every segment its
+    keyword rule links, with no reading, no one-lead limit and no timing check."""
+    findings = inv.scan.findings
+    k = ctx.config.metrics[inv.alert.metric].lead_k
+    if k is None or inv.baseline is None:
+        return findings
+    source: dict[tuple[str, str], str] = {}
+    for c in inv.changes:
+        if c.kind == BUSINESS:
+            for pair in linked_pairs(c.summary, findings, ctx.config):
+                source.setdefault((pair.dimension, pair.segment), c.id)
+    out = []
+    for f in findings:
+        entry_id = source.get((f.dimension, f.segment))
+        stat = claim_stat(f)
+        if (
+            entry_id
+            and not f.claim_flagged
+            and stat is not None
+            and stat >= k
+            and closes_half(f.restored_change, inv.baseline.change)
+        ):
+            f = f.model_copy(update={"claim_flagged": True, "claim_source": entry_id})
+        out.append(f)
+    return out
