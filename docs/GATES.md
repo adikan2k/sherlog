@@ -1332,3 +1332,49 @@ diff of all 270 saved model runs found no difference in any tool call or result.
   and counting it would cost a second query per call. Not seen so far.
 - 12 digits for cleaning: well above the noise (16th digit), well below anything the prompt
   shows (6 digits at most).
+
+## Gate 33 — The document corpus (week 3, Task 9, D-055)
+
+**What it is for.** Phase 2 gives the agent something to read besides the data: what each
+table holds, what each metric meant in a given week, the real events that move the
+numbers, and past incidents. Task 10 indexes it and adds a `search_docs` tool; this task
+writes it and loads it.
+
+**File by file.**
+- `corpus/olist/*.md`: 25 hand-written documents, each with YAML front matter.
+  - 10 table notes, one per table and view: what a row is, the date columns, known gaps.
+    Every fact comes from the dataset config or an earlier measurement in this repo (the
+    789 repeated review ids, the 610 products with no category, the 1.3% of orders with
+    several sellers, the data ending on 22 August 2018).
+  - 6 events, one per entry in `context/olist/events.yaml`, with the same dates and
+    sources. Real.
+  - 9 incidents, invented and marked so in their first line: a duplicate load, a
+    dashboard join that double-counted, a payments load moved to UTC, a currency switch
+    that reached a report early, a truncated item load, a report that counted items as
+    orders, a load run at noon, a payment-provider outage (a real business change, in the
+    story), and an analyst's note blaming the March 2018 late deliveries on a postal
+    strike (the red herring the design asks for: a hypothesis, not a finding). Each is
+    dated the day it was written, so a search for an earlier week cannot see it.
+- `corpus/README.md`: the four kinds, and which are real and which simulated.
+- `agent/corpus.py`: `Doc`, the record; `load_corpus(folder)` reads every file and refuses
+  one with no front matter, broken YAML, or a missing or unknown field, naming the file;
+  `definition_docs(config)` makes one definition per metric version from the config.
+
+**Worked example.** The olist config defines late_rate once, from 2017-01-02.
+`definition_docs` writes: "Metric late_rate, version 1, in force from 2017-01-02. A ratio
+over the order_facts view: SUM(is_late) / COUNT(*), counting only rows where
+is_delivered = 1. A row belongs to the week of its delivered_on. Its change is measured in
+percentage points..." In a case world where revenue gets a version 2 from 5 March 2018
+(freight excluded), the same function writes two revenue documents: v1 valid to 4 March,
+v2 from 5 March with `SUM(price)`. Nothing else has to know about the case.
+
+**Calls made**
+- Definitions are generated, not written (D-055): a planted version 2 starts on each
+  case's own week, which no fixed file can know, and a generated definition can never
+  disagree with the code. The stale-definition trap (Task 12) plants a disagreeing one on
+  purpose.
+- 29 documents in all with the 4 definitions, inside the design's 25 to 35.
+- An incident's `valid_from` is the day it was written up; events carry the event's dates;
+  table notes have no dates.
+- The incidents were written without looking at the dev cases' weeks, so none is tuned to
+  a case.
