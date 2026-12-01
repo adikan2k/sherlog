@@ -1728,3 +1728,51 @@ B1+'s 3 (the limit is +1); none of B1+'s false alarms came from a claim flag.
 dev result is optimistic. D-059's target (+0.15 on cause type on the held-out cases) is
 not met on dev: the agent is level with B1+ on cause type and ahead only on owner.
 
+
+## Gate 46 — The lead test: a lower bar for the agent's one written lead (D-071)
+
+**What it is for.** In 14 dev cases a real business change was answered "no real change"
+by both B1+ and the agent, because the total sat inside a normal band too wide to see the
+move (2017 holds Olist's launch ramp-up). In 8 of them the model had named the right
+change-log entry and the right segment, and that segment scored 2.2 to 3.9 spreads: below
+the claim bar (revenue 4.0). The lead test gives the agent's single best written lead a
+lower bar, set on clean data, so a correctly read trace can show that something happened.
+
+**File by file.**
+- `agent/restore.py`: `closes_half(restored_change, gap)` is true when the total, with the
+  rows put back, is within half of its move from the baseline. `single_restored_change`
+  computes that total for one segment from the scan's own weekly series (the segments add
+  up to the total), the same arithmetic as the put-it-back tool, with no extra query.
+- `agent/scan.py` and `agent/record.py`: every judged segment now carries
+  `restored_change`.
+- `evals/backtest.py`, `evals/cli.py`: `backtest --lead` treats every segment of every
+  clean week as if an entry named it, and counts the ones that would pass. The bar is the
+  smallest k with at most 10% of segment-weeks passing in every period.
+- `semantic/olist/metrics.yaml`: `lead_k: 2.0` for all four metrics (the grid's floor).
+- `agent/claims.py`: `flag_lead` finds the lead (the first of the model's live business
+  hypotheses that cites a business entry in the window) and claim-flags up to two of its
+  segments when each reaches `lead_k`, closes half the gap, and the timing rule passes.
+- `agent/verify.py`: after code has run every hypothesis's tests, `flag_lead` runs; if it
+  flagged anything, every hypothesis is decided again on the new flags.
+- `tests/test_lead.py`: the lead is supported below the band; nothing changes without a
+  bar, a source, or when the segment does not close the gap; only the first lead counts;
+  a lead dated after the change shows up fails; an external event is never the lead; and a
+  passing lead blocks "no real change" (deferred minor M3).
+
+**Worked example.** dev-074 (revenue, week of 2018-01-29, credit card cut by 36%): the
+total fell 37%, inside its band (low edge -42%). The model cited CHG-0092 "Removed the
+discount banner for orders paid with instalment plans on cards" for payment_type =
+credit_card, dated 5 days before. Credit card scored 2.53 spreads (claim bar 4.0) and
+putting it back brings revenue within 3% of its baseline. With `lead_k` 2.0 it passes;
+the agent names the business change. B1+'s keyword rule never linked that entry.
+
+**The numbers behind the bar** (`evals/results/lead_backtest_olist.md`): at k = 2.0 the
+segment-week rate is 1.8% to 4.3% in every period, for every metric.
+
+**Calls made.**
+- **Why the rate is per segment, not per week:** the agent tests one lead, while B1+ tests
+  every entry it links. That multiple-testing difference is the honest reason the agent may
+  use the lower bar. The `b1plus_lead` row (Task 4) shows what happens without the reading.
+- **The grid is not extended below 2.0.** It is D-045's grid, and it stays fixed after a
+  result has been seen.
+- **"Closes half" is checked per segment**, which is how the bar was calibrated.

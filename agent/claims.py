@@ -11,7 +11,8 @@ false alarm in the eval.
 from agent.changes import BUSINESS
 from agent.context import RunContext
 from agent.links import linked_pairs
-from agent.record import Investigation, Pair, SegmentFinding
+from agent.record import Hypothesis, Investigation, Pair, SegmentFinding
+from agent.restore import closes_half
 
 PAIRS_PER_ENTRY = 2  # the most segments one written entry names in the cases (review I1)
 
@@ -77,4 +78,53 @@ def flag_sources(inv: Investigation, ctx: RunContext) -> Investigation:
     if findings == inv.scan.findings:
         return inv
     findings = sorted(findings, key=_sort_key)  # flagged first again (review M1)
+    return inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})
+
+
+def _lead(inv: Investigation) -> Hypothesis | None:
+    """The agent's one written lead (D-071): the first of the model's hypotheses that is a
+    live internal business change resting on a business entry in this window."""
+    business = {c.id for c in inv.changes if c.kind == BUSINESS}
+    for h in inv.hypotheses:
+        if (
+            h.id.startswith("h")
+            and h.cause_type == "internal_business_change"
+            and h.source in business
+            and h.label != "ruled_out"
+        ):
+            return h
+    return None
+
+
+def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
+    """Claim-flag the lead's segments that pass the lead test (D-071): claim_stat at least
+    lead_k, putting the segment back closes at least half of the total's move, and the
+    lead passes the timing rule. Unchanged when the test is off or there is no lead."""
+    from agent.scan import _sort_key  # scan imports this module
+    from agent.verdicts import _timing_ok
+
+    k = ctx.config.metrics[inv.alert.metric].lead_k
+    lead = _lead(inv)
+    if k is None or lead is None or inv.scan is None or inv.baseline is None:
+        return inv
+    if _timing_ok(lead, inv) is not None:
+        return inv
+    gap = inv.baseline.change
+    wanted = {(p.dimension, p.segment) for p in lead.pairs[:PAIRS_PER_ENTRY]}
+    changed, findings = False, []
+    for f in inv.scan.findings:
+        stat = claim_stat(f)
+        if (
+            (f.dimension, f.segment) in wanted
+            and not f.claim_flagged
+            and stat is not None
+            and stat >= k
+            and closes_half(f.restored_change, gap)
+        ):
+            f = f.model_copy(update={"claim_flagged": True, "claim_source": lead.source})
+            changed = True
+        findings.append(f)
+    if not changed:
+        return inv
+    findings = sorted(findings, key=_sort_key)
     return inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})

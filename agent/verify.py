@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass
 from datetime import timedelta
 
-from agent.claims import flag_sources
+from agent.claims import flag_lead, flag_sources
 from agent.config import versions_in
 from agent.context import RunContext
 from agent.record import CauseType, Hypothesis, Investigation, Pair
@@ -132,4 +132,9 @@ def verify(
         inv = inv.model_copy(update={"hypotheses": hypotheses})
         hypotheses[index] = decide(h, inv, ctx)
         inv = inv.model_copy(update={"hypotheses": hypotheses})
+    flagged = flag_lead(inv, ctx)  # the one written lead's lower bar, once its tests ran (D-071)
+    if flagged.scan != inv.scan:
+        inv = flagged.model_copy(
+            update={"hypotheses": [decide(h, flagged, ctx) for h in flagged.hypotheses]}
+        )
     return inv
