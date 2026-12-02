@@ -363,7 +363,15 @@ def _eval_command(args: argparse.Namespace) -> int:
             f"unknown row(s) {', '.join(unknown)}; choose from {', '.join(ROWS)}", file=sys.stderr
         )
         return 2
-    if any(r in MODEL_ROWS for r in rows) and os.environ.get("SHERLOG_ALLOW_API") != "1":
+    if args.cache_only and (args.split != "dev" or args.crash_only or args.escalate_model):
+        print(
+            f"--cache-only is for the dev split alone (not {args.split}), without --crash-only "
+            "or --escalate-model (D-080)",
+            file=sys.stderr,
+        )
+        return 2
+    api_on = args.cache_only or os.environ.get("SHERLOG_ALLOW_API") == "1"
+    if any(r in MODEL_ROWS for r in rows) and not api_on:
         print(
             "model rows make real API calls; set SHERLOG_ALLOW_API=1 for this run", file=sys.stderr
         )
@@ -401,11 +409,15 @@ def _eval_command(args: argparse.Namespace) -> int:
         args.model,
         escalate_model=args.escalate_model,
         workers=args.workers,
+        cache_only=args.cache_only,
     )
     if args.crash_only:  # the shake-out (D-076): did it run? No answer or score is shown
         print(crash_summary(result))
         return 1 if any(s.error for s in result.scores) or result.stopped else 0
     title = f"# Eval: {args.dataset}, {args.split} cases, model {args.model}"
+    if args.cache_only:
+        misses = sum(1 for s in result.scores if (s.error or "").startswith("ReplayMiss"))
+        title += f" (saved replies only; {misses} missing)"
     if args.escalate_model:
         title += f" (escalating to {args.escalate_model} at the step limit)"
     report = title + "\n\n" + eval_report(result)
@@ -493,6 +505,11 @@ def main(argv: list[str] | None = None) -> int:
         "--crash-only",
         action="store_true",
         help="print only run and error counts per row; no report, no score (D-076)",
+    )
+    ev.add_argument(
+        "--cache-only",
+        action="store_true",
+        help="saved model replies only: a missing one is an error, nothing is sent (D-080)",
     )
     ev.add_argument("--rows", default=",".join(ROWS))
     ev.add_argument("--runs", type=int, default=3)

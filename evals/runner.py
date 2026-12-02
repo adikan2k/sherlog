@@ -20,7 +20,15 @@ from pathlib import Path
 
 from agent.context import RunContext
 from agent.graph import investigate
-from agent.llm import Budget, BudgetExceeded, LLMClient, ModelUnavailable, OpenAIClient, load_prices
+from agent.llm import (
+    Budget,
+    BudgetExceeded,
+    LLMClient,
+    ModelUnavailable,
+    OpenAIClient,
+    ReplayClient,
+    load_prices,
+)
 from agent.paths import data_dir
 from agent.record import Investigation
 from agent.runner import run_b1
@@ -285,8 +293,25 @@ def run_eval(
     runs_dir: Path | None = None,
     escalate_model: str | None = None,
     workers: int = 1,
+    cache_only: bool = False,
 ) -> EvalResult:
-    """The real eval: OpenAI calls (cached), one total budget, one budget per run."""
+    """The real eval: OpenAI calls (cached), one total budget, one budget per run.
+
+    `cache_only` (D-080) answers from saved replies alone: a prompt with none is that run's
+    error, nothing is sent, and the output goes to runs/cache_only. `evaluate` rewrites the
+    scores, run files and traces of its folder, and runs/eval holds the saved runs."""
+    if cache_only:
+        cache = data_dir() / "llm_cache"
+        return evaluate(
+            jobs,
+            rows,
+            runs,
+            lambda row, run_index, budget: ReplayClient(model, cache, run_index),
+            Budget(max_total_usd),
+            runs_dir or data_dir() / "runs" / "cache_only",
+            per_run_usd,
+            workers=workers,
+        )
     big = openai_factory(escalate_model) if escalate_model else None
     return evaluate(
         jobs,
