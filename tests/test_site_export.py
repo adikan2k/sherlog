@@ -3,11 +3,14 @@ saved run files, result reports and docs/FAILURES.md. Fixtures are built in the 
 only database is the toy one."""
 
 import json
+import re
 from datetime import date
 
 import duckdb
 import pytest
 
+import scripts.export_site_data as export
+from agent.paths import repo_root
 from scripts.export_site_data import (
     _scoreboard,
     log_lines,
@@ -15,6 +18,7 @@ from scripts.export_site_data import (
     parse_credits,
     parse_failures,
     parse_md_table,
+    put_back_reason,
     suspects,
     weekly_window,
 )
@@ -23,7 +27,9 @@ from tests import toy
 MODEL_NOTE = "The category moved 12.3% so the model typed this note"
 
 
-def _restore(verdict: str, restored_change: float, label: str) -> dict:
+def _restore(
+    verdict: str, restored_change: float, label: str, share: float, rest_change: float
+) -> dict:
     return {
         "label": label,
         "queries": [],
@@ -33,6 +39,8 @@ def _restore(verdict: str, restored_change: float, label: str) -> dict:
             "baseline": 1796.0,
             "restored_change": restored_change,
             "verdict": verdict,
+            "share": share,
+            "rest_change": rest_change,
         },
     }
 
@@ -41,8 +49,8 @@ def _inv() -> dict:
     evidence = {
         "ev-1": {"label": "orders: daily values in the alert week", "function": None},
         "ev-2": {"label": "bed_bath_table: weekly history", "function": None},
-        "ev-10": _restore("explains_part", -0.017, "put back credit_card at its 4-week level"),
-        "ev-13": _restore("does_not_explain", -0.459, "put back bed_bath_table at its level"),
+        "ev-10": _restore("explains_part", -0.017, "put back credit_card", 0.966, -0.547),
+        "ev-13": _restore("does_not_explain", -0.459, "put back bed_bath_table", 0.077, -0.492),
     }
     return {
         "alert": {"metric": "orders", "week_start": "2018-05-21"},
@@ -121,21 +129,24 @@ def test_suspects_strike_code_checks_then_hypotheses():
     inv = _inv()
     out = suspects(inv, inv["evidence"], causes=CAUSES)
 
-    assert [(s["by"], s["state"]) for s in out] == [
-        ("code", "struck"),
-        ("code", "struck"),
-        ("agent", "struck"),
-        ("agent", "open"),
-        ("agent", "supported"),
+    assert [(s["by"], s["kind"], s["state"]) for s in out] == [
+        ("code", "check", "struck"),
+        ("code", "check", "struck"),
+        ("agent", "hypothesis", "struck"),
+        ("code", "hypothesis", "open"),  # c1 is made by code (agent/verify.py), not the agent
+        ("agent", "hypothesis", "supported"),
     ]
+    assert [s.get("id") for s in out][2:] == ["h2", "c1", "h1"]
     assert "2 data checks passed" in out[0]["reason"]
     assert "orders_weekly" in out[1]["reason"]
     # h2: the reason is code's put-it-back result (ev-13), not the model's note
     assert "Refreshed product photos" in out[2]["title"]
     assert "-45.9%" in out[2]["reason"]
+    assert "does not explain" in out[2]["reason"]
     assert out[3]["title"] == "No real change"
     assert "truckers' strike" in out[4]["title"]
     assert "-1.7%" in out[4]["reason"]
+    assert "explains part" in out[4]["reason"]  # code's own verdict, not a confirmation
 
 
 def test_a_struck_hypothesis_never_shows_the_models_note():
@@ -165,6 +176,55 @@ def test_log_lines_follow_the_trace_and_name_the_rule_out_by_effect():
     assert "h2" in notes[0]["text"]
     assert "test loop" in notes[0]["text"]
     assert "step" not in notes[0]["text"].lower()
+
+    texts = [x["text"] for x in stages]
+    assert "code tested the theories and added 1 of its own" in texts
+    # the adjudicator re-runs only what the supported cause cites (agent/adjudicate.py)
+    assert "re-ran every query the supported cause cites: 2 of 2 gave the same result" in texts
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        (
+            {"verdict": "explains", "restored_change": -0.004, "share": 0.4, "rest_change": 0.01},
+            ["hold 40% of orders", "-0.4%", "code's verdict: explains it"],
+        ),
+        (
+            {
+                "verdict": "explains_part",
+                "restored_change": -0.017,
+                "share": 0.966,
+                "rest_change": -0.547,
+            },
+            ["hold 97% of orders", "-1.7%", "explains part", "the rest fell -54.7% too"],
+        ),
+        (
+            {
+                "verdict": "does_not_explain",
+                "restored_change": -0.459,
+                "share": 0.077,
+                "rest_change": -0.492,
+            },
+            ["hold 8% of orders", "-45.9%", "does not explain it"],
+        ),
+        (
+            {
+                "verdict": "cannot_run",
+                "restored_change": None,
+                "share": None,
+                "rest_change": None,
+                "reason": "no rows for that segment",
+            },
+            ["could not run", "no rows for that segment"],
+        ),
+    ],
+    ids=["explains", "explains_part", "does_not_explain", "cannot_run"],
+)
+def test_put_back_reason_states_codes_verdict(result, expected):
+    text = put_back_reason(result, "orders")
+    for part in expected:
+        assert part in text
 
 
 SAMPLE_REPORT = """# Eval: olist, heldout cases
@@ -229,6 +289,10 @@ Before: 7 of 15.
 ### F-003 Labels nobody could see
 - **Date:** 2026-11-30
 - **What broke:** unobservable labels.
+- **F-001 after (week 3, D-044):** the band now leaves events out.
+  - false alarms fell.
+- **F-001, F-002 after (re-run):** both re-run.
+- **What it changes in earlier claims:** an earlier line was wrong.
 """
 
 
@@ -240,10 +304,25 @@ def test_parse_failures_attaches_updates():
     assert f1["title"] == "The band is blind"
     assert f1["what_broke"] == "the band learns events.\n- It misses the strike."
     assert f1["taught"] == "robust is not episode-proof."
-    assert f1["updates"] == ["All eight misses are this failure. Before: 7 of 15."]
+    assert f1["updates"] == [
+        {
+            "label": "F-001 update (Task 15)",
+            "text": "All eight misses are this failure. Before: 7 of 15.",
+        },
+        {
+            "label": "F-001 after (week 3, D-044)",
+            "text": "the band now leaves events out.\n- false alarms fell.",
+        },
+        {"label": "F-001, F-002 after (re-run)", "text": "both re-run."},
+    ]
     f2 = out[1]
     assert "how_found" not in f2  # a field the entry lacks is left out, not filled in
-    assert "updates" not in f2
+    assert f2["updates"] == [{"label": "F-001, F-002 after (re-run)", "text": "both re-run."}]
+    f3 = out[0]
+    assert f3["extras"] == [
+        {"label": "What it changes in earlier claims", "text": "an earlier line was wrong."}
+    ]
+    assert "updates" not in f3
     assert f2["fix"] == "D-025."  # a qualified field name is still read
     assert f2["before_after"] == "- misses went 3 -> 0."
     assert f2["labels"] == {
@@ -310,3 +389,125 @@ def test_scoreboard_reads_the_committed_reports():
     assert agent["validity"]["mean"] == 1.0
     assert s["rows"][2]["validity"] is None  # B1+ has no cited queries to re-run
     assert s["target"] == {"value": 0.15, "source": "D-059"}
+
+
+def test_every_bullet_of_the_real_failure_log_lands_somewhere():
+    """No field of docs/FAILURES.md is dropped: each top-level `- **Name:**` bullet becomes a
+    known field, an update on the entry it names, or a labelled extra."""
+    text = (repo_root() / "docs" / "FAILURES.md").read_text(encoding="utf-8")
+    body = text[text.index("### F-001") :]
+    names = re.findall(r"(?m)^- \*\*([^*]+?):\*\*", body)
+    dumped = json.dumps(parse_failures(text), ensure_ascii=False)
+    known = (
+        "Date",
+        "What broke",
+        "How it was found",
+        "Root cause",
+        "Fix",
+        "Before / after",
+        "What it taught me",
+    )
+    missing = [n for n in names if not n.startswith(known) and json.dumps(n)[1:-1] not in dumped]
+    assert missing == []
+
+
+def _write_runs(folder, first_run: str) -> None:
+    folder.mkdir(parents=True)
+    (folder / "real-002_agent_r0.json").write_text(first_run, encoding="utf-8")
+    for i in (1, 2):
+        (folder / f"real-002_agent_r{i}.json").write_text("{}", encoding="utf-8")
+    (folder / "traces").mkdir()
+    (folder / "traces" / "real-002_agent_r0.jsonl").write_text("", encoding="utf-8")
+
+
+def test_a_malformed_run_file_exits_naming_it(tmp_path, capsys):
+    _write_runs(tmp_path / "runs", '{"broken":')
+    run = tmp_path / "runs" / "real-002_agent_r0.json"
+    with pytest.raises(SystemExit) as stop:
+        main(["--run-file", str(run), "--out", str(tmp_path / "out")])
+
+    assert stop.value.code == 2
+    assert str(run) in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_report_missing_its_table_exits_naming_it(tmp_path, monkeypatch, capsys):
+    bad = tmp_path / "heldout_olist.md"
+    bad.write_text("# Eval: olist, heldout cases\n\nno table here\n", encoding="utf-8")
+    monkeypatch.setattr(export, "HELDOUT", bad)
+    with pytest.raises(SystemExit) as stop:
+        _scoreboard()
+
+    assert stop.value.code == 2
+    assert str(bad) in capsys.readouterr().err
+
+
+# The keys site/lib/data.ts reads; a page would render blanks if one went missing.
+REPLAY_KEYS = {
+    "source": {
+        "case",
+        "split",
+        "run_file",
+        "trace_file",
+        "run_index",
+        "runs_total",
+        "runs_agreeing",
+        "runs_confidence",
+    },
+    "alert": {"dataset", "metric", "week"},
+    "event": {"name", "start", "source"},
+    "verdict": {
+        "cause_type",
+        "number_wrong",
+        "label",
+        "text",
+        "owners",
+        "routing_reason",
+        "confidence",
+    },
+    "counts": {"checks", "checks_passed", "tool_calls", "loop_steps"},
+    "series_weeks": {"before", "after"},
+}
+REPLAY_TOP = {
+    "change",
+    "value",
+    "baseline",
+    "baseline_weeks",
+    "series",
+    "log",
+    "suspects",
+    "message",
+    "credits",
+    *REPLAY_KEYS,
+}
+SCORE_TOP = {"target", "cases", "rows", "paired", "kinds", "transfer", "latency", "sources"}
+ROW_KEYS = {
+    "row",
+    "label",
+    "what",
+    "cause",
+    "where",
+    "owner",
+    "triage",
+    "usd",
+    "validity",
+    "blind",
+    "source",
+}
+
+
+def test_site_data_has_every_key_the_pages_read():
+    data = repo_root() / "site" / "data"
+    replay = json.loads((data / "replay.json").read_text(encoding="utf-8"))
+    assert REPLAY_TOP <= replay.keys()
+    for key, inner in REPLAY_KEYS.items():
+        assert inner <= replay[key].keys(), key
+    assert all({"kind", "text", "ms"} <= x.keys() for x in replay["log"])
+    suspect_keys = {"id", "title", "by", "kind", "state", "reason"}
+    assert all(suspect_keys <= x.keys() for x in replay["suspects"])
+    score = json.loads((data / "scoreboard.json").read_text(encoding="utf-8"))
+    assert SCORE_TOP <= score.keys()
+    assert all(ROW_KEYS <= r.keys() for r in score["rows"])
+    failures = json.loads((data / "failures.json").read_text(encoding="utf-8"))
+    assert all({"id", "title"} <= f.keys() for f in failures)
+    assert all({"label", "text"} <= u.keys() for f in failures for u in f.get("updates", []))

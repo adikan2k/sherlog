@@ -44,11 +44,23 @@ function Card({ f }: { f: Failure }) {
             </dd>
           </div>
         ))}
-        {f.updates?.map((u, i) => (
-          <div key={i} className="flex flex-col gap-1.5 border-l-2 border-primary/60 pl-4">
-            <dt className="font-mono text-[11px] tracking-wider text-primary uppercase">Update</dt>
+        {f.extras?.map((x, i) => (
+          <div key={`extra-${i}`} className="flex flex-col gap-1.5">
+            <dt className="font-mono text-[11px] tracking-wider text-dim">
+              <Inline text={x.label} />
+            </dt>
             <dd>
-              <Prose text={u} />
+              <Prose text={x.text} />
+            </dd>
+          </div>
+        ))}
+        {f.updates?.map((u, i) => (
+          <div key={`update-${i}`} className="flex flex-col gap-1.5 border-l-2 border-primary/60 pl-4">
+            <dt className="font-mono text-[11px] tracking-wider text-primary">
+              <Inline text={u.label} />
+            </dt>
+            <dd>
+              <Prose text={u.text} />
             </dd>
           </div>
         ))}

@@ -17,7 +17,8 @@ export function Verdict({ r }: { r: Replay }) {
         </dl>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
           The {r.event.name} is a real event, so the cause is consistent with it, not proven.
-          Every cited query was re-run by code before this verdict was written.
+          Every query the supported cause cites was re-run by code before this verdict was
+          written.
         </p>
       </div>
       <div className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 sm:p-6">

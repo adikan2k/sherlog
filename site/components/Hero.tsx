@@ -46,7 +46,11 @@ export function Hero({ r }: { r: Replay }) {
         <p className="text-sm leading-relaxed text-muted-foreground">
           Run {s.run_index} of {s.runs_total}, replayed as saved: the first run, so none was
           picked for looking good. {agreed} reached the same verdict, with{" "}
-          {s.runs_confidence.join(" or ")} confidence.
+          {s.runs_confidence.join(" or ")} confidence. This is{" "}
+          {s.split === "dev"
+            ? "a development case, one of the set Sherlog's thresholds were tuned on"
+            : `a ${s.split} case`}
+          ; the held-out score is below.
         </p>
       </div>
     </section>

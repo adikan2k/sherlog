@@ -15,6 +15,8 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -31,6 +33,7 @@ from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 from agent.summary import cause_ids
 
 CASE = "real-002"
+SPLIT = "dev"  # real-002 is a development case: thresholds were tuned on this split
 DATASET = "olist"
 EVENT_ID = "truckers_strike_2018"
 WEEKS_BEFORE = HISTORY_MAX  # the weeks the normal band is learned from
@@ -57,6 +60,29 @@ ROWS = {
     "adtributor": ("Adtributor", "a classical root-cause attribution method"),
 }
 WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}
+
+
+@contextmanager
+def _reading(path: Path) -> Iterator[None]:
+    """Any error while reading or parsing `path` stops the export with exit code 2 and one
+    line naming the file, not a traceback or a half-written site."""
+    try:
+        yield
+    except SystemExit:
+        raise
+    except Exception as err:  # every parse error is reported the same way
+        print(f"{path}: {type(err).__name__}: {err}", file=sys.stderr)
+        raise SystemExit(2) from err
+
+
+def _read_json(path: Path):
+    with _reading(path):
+        return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _table(path: Path, header: str) -> list[dict]:
+    with _reading(path):
+        return parse_md_table(path.read_text(encoding="utf-8"), header)
 
 
 # ---------------------------------------------------------------- the replay
@@ -90,14 +116,36 @@ def _title(h: dict, inv: dict, causes: dict[str, str]) -> str:
     return _type_name(ct)
 
 
+_VERDICT_WORDS = {
+    "explains": "explains it",
+    "explains_part": "explains part",
+    "does_not_explain": "does not explain it",
+}
+
+
+def put_back_reason(test: dict, metric: str) -> str:
+    """Code's put-it-back result in words, with code's own verdict: how much of the metric the
+    segments hold, where the total lands with them put back, and, for a partial
+    explanation, how far the rest of the business moved too."""
+    if test.get("verdict") == "cannot_run" or test.get("restored_change") is None:
+        return f"code could not run the put-back test: {test.get('reason') or 'no result'}"
+    share = test.get("share")
+    held = f"segments that hold {share:.0%} of {metric}" if share is not None else "the segments"
+    text = (
+        f"putting back {held} at their usual level gives {test['restored_change']:+.1%} "
+        f"against the baseline; code's verdict: "
+        f"{_VERDICT_WORDS.get(test['verdict'], test['verdict'])}"
+    )
+    rest = test.get("rest_change")
+    if test["verdict"] == "explains_part" and rest is not None:
+        text += f", and the rest {'fell' if rest < 0 else 'rose'} {rest:+.1%} too"
+    return text
+
+
 def _reason(h: dict, inv: dict, evidence: dict) -> str:
     test = _put_back(h, evidence)
     if test is not None:
-        moved = "brings the total back to" if test["verdict"] != "does_not_explain" else "leaves"
-        return (
-            f"code put those segments back at their usual level: that {moved} "
-            f"{test['restored_change']:+.1%} against the baseline"
-        )
+        return put_back_reason(test, inv["alert"]["metric"])
     if h["cause_type"] == "no_real_change":
         b = inv["baseline"]
         return f"left open: the total moved {b['change']:+.1%}, outside its normal band"
@@ -106,23 +154,28 @@ def _reason(h: dict, inv: dict, evidence: dict) -> str:
 
 def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) -> list[dict]:
     """Each theory with its state and a reason written by code. Code's two checks first,
-    then the hypotheses: ruled out, then left open, then supported last."""
+    then the hypotheses (the agent's, and code's own counter-hypotheses): ruled out, then left
+    open, then supported last."""
     causes = cause_ids() if causes is None else causes
     checks = inv["checks"]
     passed = sum(1 for c in checks if c.get("passed"))
     rec = inv["reconcile"]
     out = [
         {
+            "id": "pipeline",
             "title": "A broken data pipeline",
             "by": "code",
+            "kind": "check",
             "state": "struck" if passed == len(checks) else "supported",
             "reason": f"{passed} of {len(checks)} data checks passed"
             if passed < len(checks)
             else f"all {len(checks)} data checks passed",
         },
         {
+            "id": "dashboard",
             "title": "A dashboard change",
             "by": "code",
+            "kind": "check",
             "state": "supported" if rec.get("mismatch") else "struck",
             "reason": f"the {rec['dashboard']} dashboard "
             + ("does not match" if rec.get("mismatch") else "matches")
@@ -135,8 +188,11 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
     for h in hyps:
         out.append(
             {
+                "id": h["id"],
                 "title": _title(h, inv, causes),
-                "by": "agent",
+                # agent/verify.py names its own counter-hypotheses c1, c2, ...
+                "by": "code" if h["id"].startswith("c") else "agent",
+                "kind": "hypothesis",
                 "state": state.get(h["label"], "open"),
                 "reason": _reason(h, inv, evidence),
             }
@@ -144,7 +200,7 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
     return out
 
 
-def _stage_text(node: str, inv: dict, line: dict) -> str:
+def _stage_text(node: str, inv: dict, line: dict, before: int) -> str:
     b, alert = inv["baseline"], inv["alert"]
     checks = inv["checks"]
     summary = line.get("summary") or {}
@@ -176,10 +232,13 @@ def _stage_text(node: str, inv: dict, line: dict) -> str:
         "test_loop": lambda: (
             f"the agent tested them with tools: {summary.get('tool_calls', 0)} calls"
         ),
-        "verify": lambda: "code ran its own tests on every theory",
+        "verify": lambda: (
+            f"code tested the theories and added {summary.get('hypotheses', 0) - before} of its own"
+        ),
+        # agent/adjudicate.py re-runs only the evidence a supported hypothesis cites
         "adjudicate": lambda: (
-            f"re-ran every cited query: {sum(1 for v in rerun.values() if v)} of {len(rerun)} "
-            "gave the same result"
+            "re-ran every query the supported cause cites: "
+            f"{sum(1 for v in rerun.values() if v)} of {len(rerun)} gave the same result"
         ),
         "classify_agent": lambda: (
             f"classified the cause: {_type_name(inv['answer']['cause_type'])}"
@@ -204,9 +263,12 @@ def log_lines(inv: dict, trace: list[dict]) -> list[dict]:
     evidence = inv.get("evidence") or {}
     calls = inv.get("tool_calls") or []
     out: list[dict] = []
+    before = 0  # hypotheses known before this stage
     for line in trace:
         node = line["node"]
-        out.append({"kind": "stage", "text": _stage_text(node, inv, line), "ms": line["ms"]})
+        text = _stage_text(node, inv, line, before)
+        before = (line.get("summary") or {}).get("hypotheses", before)
+        out.append({"kind": "stage", "text": text, "ms": line["ms"]})
         phase = {"test_loop": "loop", "verify": "verify"}.get(node)
         if phase:
             for call in calls:
@@ -318,70 +380,76 @@ FIELDS = {
 }
 _ENTRY = re.compile(r"^### (F-\d{3}) (.+)$")
 _FIELD = re.compile(r"^- \*\*(.+?):\*\*\s*(.*)$")
-_UPDATE = re.compile(r"^\*\*(F-\d{3}) update[^*]*\*\*\s*(.*)$")
+_UPDATE = re.compile(r"^\*\*((F-\d{3}) update[^*]*?)\.?\*\*\s*(.*)$")
+_NAMED = re.compile(r"^F-\d{3}(?:,\s*F-\d{3})*\s+(?:after|update)\b")
 
 
 def parse_failures(text: str) -> list[dict]:
-    """docs/FAILURES.md as one dict per entry, newest first. An 'F-NNN update' paragraph
-    outside its entry is attached to the entry it names; a field an entry lacks is left out.
-    The template (F-000) is skipped."""
+    """docs/FAILURES.md as one dict per entry, newest first. Nothing written is dropped:
+    - a known field (Date, What broke, ...) is read, its written name kept as a label when
+      it is qualified ("Fix tried");
+    - an update, either an "**F-NNN update.**" paragraph or a "- **F-NNN after (...):**"
+      bullet inside a later entry, is attached as {label, text} to every entry it names;
+    - any other bullet is kept as a labelled extra on its own entry.
+    A field an entry does not have is left out. The template (F-000) is skipped."""
     entries: dict[str, dict] = {}
     order: list[str] = []
+    pending: list[tuple[list[str], dict]] = []
     current: dict | None = None
-    field: str | None = None
-    update: list[str] | None = None
-
-    def close_update():
-        nonlocal update
-        if update is not None and update[0] in entries:
-            entries[update[0]].setdefault("updates", []).append(" ".join(update[1:]).strip())
-        update = None
+    # where continuation lines go: (object, key, "field" = indented lines, "para" = any line)
+    sink: tuple[dict, str, str] | None = None
 
     for raw in text.splitlines():
         line = raw.rstrip()
         if m := _ENTRY.match(line):
-            close_update()
-            field = None
+            sink = None
             current = None if m[1] == "F-000" else {"id": m[1], "title": m[2].strip()}
             if current:
                 entries[m[1]] = current
                 order.append(m[1])
             continue
         if line.startswith("#"):
-            close_update()
-            current, field = None, None
+            current, sink = None, None
             continue
         if m := _UPDATE.match(line):
-            close_update()
-            current, field = None, None
-            update = [m[1], m[2]]
+            item = {"label": m[1].strip(), "text": m[3].strip()}
+            pending.append(([m[2]], item))
+            current, sink = None, (item, "text", "para")
             continue
-        if update is not None:
-            if line:
-                update.append(line.strip())
-            else:
-                close_update()
+        if not line:
+            sink = None
             continue
+        if sink is not None:
+            obj, key, mode = sink
+            if mode == "para" or (line.startswith("  ") and line.strip()):
+                sep = " " if mode == "para" else "\n"
+                obj[key] = (obj.get(key, "") + sep + line.strip()).strip()
+                continue
         if current is None:
             continue
         if m := _FIELD.match(line):
-            # "Fix tried" or "Before / after (source, cost)" is still the fix or the before
-            # and after; the name as written is kept as the field's label, since it can
-            # say something the text does not ("tried": it was reverted).
-            name = m[1].strip()
+            name, body = m[1].strip(), m[2].strip()
+            if _NAMED.match(name):
+                item = {"label": name, "text": body}
+                pending.append((re.findall(r"F-\d{3}", name.split(" after")[0]), item))
+                sink = (item, "text", "field")
+                continue
             known = next((k for k in FIELDS if name.startswith(k)), None)
-            field = FIELDS[known] if known else None
-            if field and name != known:
-                current.setdefault("labels", {})[field] = name
-            if field and m[2]:
-                current[field] = m[2].strip()
-            continue
-        if field and line.startswith("  ") and line.strip():
-            current[field] = (current.get(field, "") + "\n" + line.strip()).strip()
-            continue
-        if not line:
-            field = None
-    close_update()
+            if known:
+                field = FIELDS[known]
+                if name != known:
+                    current.setdefault("labels", {})[field] = name
+                if body:
+                    current[field] = body
+                sink = (current, field, "field")
+            else:
+                extra = {"label": name, "text": body}
+                current.setdefault("extras", []).append(extra)
+                sink = (extra, "text", "field")
+    for ids, item in pending:
+        for entry_id in ids:
+            if entry_id in entries:
+                entries[entry_id].setdefault("updates", []).append(item)
     return [entries[k] for k in reversed(order)]
 
 
@@ -404,41 +472,39 @@ def parse_credits(text: str) -> list[dict]:
 
 
 def _scoreboard() -> dict:
-    heldout = HELDOUT.read_text(encoding="utf-8")
-    columns = COLUMNS.read_text(encoding="utf-8")
-    cascade = CASCADE.read_text(encoding="utf-8")
-    transfer = TRANSFER.read_text(encoding="utf-8")
-
-    main_rows = {r["row"]: r for r in parse_md_table(heldout, "row | cases")}
-    main_rows["cascade"] = next(
-        r for r in parse_md_table(cascade, "row | cases") if r["row"] == "cascade"
-    )
-    triage = {r["row"]: r for r in parse_md_table(columns, "row | triage")}
-    triage["cascade"] = next(
-        r for r in parse_md_table(cascade, "row | triage") if r["row"] == "cascade"
-    )
+    main_rows = {r["row"]: r for r in _table(HELDOUT, "row | cases")}
+    triage = {r["row"]: r for r in _table(COLUMNS, "row | triage")}
+    with _reading(CASCADE):
+        main_rows["cascade"] = next(
+            r for r in _table(CASCADE, "row | cases") if r["row"] == "cascade"
+        )
+        triage["cascade"] = next(
+            r for r in _table(CASCADE, "row | triage") if r["row"] == "cascade"
+        )
     rows = []
     for key, (label, what) in ROWS.items():
         r = main_rows[key]
-        rows.append(
-            {
-                "row": key,
-                "label": label,
-                "what": what,
-                "cause": _interval(r["cause"]),
-                "where": _interval(r["where top 1"]),
-                "owner": _interval(r["owner"]),
-                "triage": _interval(triage[key]["triage: is the number wrong?"]),
-                "usd": _number(r["$ / investigation"]),
-                "validity": _interval(r["validity"]),
-                "blind": key != "cascade",
-                "source": (CASCADE if key == "cascade" else HELDOUT).name,
-            }
-        )
+        with _reading(CASCADE if key == "cascade" else HELDOUT):
+            rows.append(
+                {
+                    "row": key,
+                    "label": label,
+                    "what": what,
+                    "cause": _interval(r["cause"]),
+                    "where": _interval(r["where top 1"]),
+                    "owner": _interval(r["owner"]),
+                    "triage": _interval(triage[key]["triage: is the number wrong?"]),
+                    "usd": _number(r["$ / investigation"]),
+                    "validity": _interval(r["validity"]),
+                    "blind": key != "cascade",
+                    "source": (CASCADE if key == "cascade" else HELDOUT).name,
+                }
+            )
     paired = []
-    for p in parse_md_table(heldout, "comparison"):
+    for p in _table(HELDOUT, "comparison"):
         against = p["comparison"].removeprefix("agent vs ")
-        iv = _interval(p["difference"])
+        with _reading(HELDOUT):
+            iv = _interval(p["difference"]) or {}
         paired.append(
             {
                 "against": against,
@@ -448,34 +514,25 @@ def _scoreboard() -> dict:
                 "claimable": p["claim"].startswith("yes"),
             }
         )
-    kinds = [
-        {
-            "row": key,
-            "label": ROWS[key][0],
-            "triage": _interval(t["triage: is the number wrong?"]),
-            "false_alarms": _interval(t["false alarms"]),
-            "missed_changes": _interval(t["missed changes"]),
-            "bug_as_business": _interval(t["bug as business"]),
-            "business_as_bug": _interval(t["business as bug"]),
-        }
-        for key, t in triage.items()
-        if key in ROWS
-    ]
-    transfer_rows = {r["row"]: r for r in parse_md_table(transfer, "row | cases")}
-    transfer_out = [
-        {
-            "row": key,
-            "label": ROWS[key][0],
-            "olist": _interval(main_rows[key]["cause"]),
-            "transfer": _interval(transfer_rows[key]["cause"]),
-        }
-        for key in ROWS
-        if key in transfer_rows
-    ]
+    with _reading(COLUMNS):
+        kinds = _kinds(triage)
+    transfer_rows = {r["row"]: r for r in _table(TRANSFER, "row | cases")}
+    with _reading(TRANSFER):
+        transfer_out = [
+            {
+                "row": key,
+                "label": ROWS[key][0],
+                "olist": _interval(main_rows[key]["cause"]),
+                "transfer": _interval(transfer_rows[key]["cause"]),
+            }
+            for key in ROWS
+            if key in transfer_rows
+        ]
+        transfer_cases = int(transfer_rows["agent"]["cases"])
     agent = main_rows["agent"]
     return {
         "target": {"value": TARGET_CAUSE_TYPE, "source": "D-059"},
-        "cases": {"heldout": int(agent["cases"]), "transfer": int(transfer_rows["agent"]["cases"])},
+        "cases": {"heldout": int(agent["cases"]), "transfer": transfer_cases},
         "rows": rows,
         "paired": paired,
         "kinds": kinds,
@@ -489,6 +546,22 @@ def _scoreboard() -> dict:
     }
 
 
+def _kinds(triage: dict) -> list[dict]:
+    return [
+        {
+            "row": key,
+            "label": ROWS[key][0],
+            "triage": _interval(t["triage: is the number wrong?"]),
+            "false_alarms": _interval(t["false alarms"]),
+            "missed_changes": _interval(t["missed changes"]),
+            "bug_as_business": _interval(t["bug as business"]),
+            "business_as_bug": _interval(t["business as bug"]),
+        }
+        for key, t in triage.items()
+        if key in ROWS
+    ]
+
+
 def _relative(p: Path) -> str:
     for root in (data_dir(), repo_root()):
         try:
@@ -498,29 +571,43 @@ def _relative(p: Path) -> str:
     return p.name
 
 
-def _replay(run_file: Path, runs: list[Path], trace_file: Path, db: Path) -> dict:
-    raw = json.loads(run_file.read_text(encoding="utf-8"))
-    inv = Investigation.model_validate(raw)
-    trace = [json.loads(x) for x in trace_file.read_text(encoding="utf-8").splitlines() if x]
-    others = [json.loads(p.read_text(encoding="utf-8")) for p in runs]
-    cause = raw["answer"]["cause_type"]
-    events = yaml.safe_load((context_src_dir(DATASET) / "events.yaml").read_text("utf-8"))
-    event = next(e for e in events["events"] if e["id"] == EVENT_ID)
+def _replay(run_file: Path, runs: list[Path], loaded: dict, trace_file: Path, db: Path) -> dict:
+    """`loaded` maps each run file to its parsed JSON (read and checked in main)."""
+    raw = loaded[run_file]
+    with _reading(run_file):
+        inv = Investigation.model_validate(raw)
+        week = date.fromisoformat(raw["alert"]["week_start"])
+    with _reading(trace_file):
+        trace = [json.loads(x) for x in trace_file.read_text(encoding="utf-8").splitlines() if x]
+    others = []
+    for p in runs:
+        with _reading(p):
+            others.append((loaded[p]["answer"]["cause_type"], loaded[p]["answer"]["confidence"]))
+    events_file = context_src_dir(DATASET) / "events.yaml"
+    with _reading(events_file):
+        events = yaml.safe_load(events_file.read_text("utf-8"))
+        event = next(e for e in events["events"] if e["id"] == EVENT_ID)
     config = load_config(dataset_dir(DATASET))
-    week = date.fromisoformat(raw["alert"]["week_start"])
-    with duckdb.connect(str(db), read_only=True) as con:
+    with _reading(db), duckdb.connect(str(db), read_only=True) as con:
         series = weekly_window(con, config, raw["alert"]["metric"], week, WEEKS_BEFORE, WEEKS_AFTER)
+    with _reading(run_file):
+        return _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, series)
+
+
+def _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, series) -> dict:
+    cause = raw["answer"]["cause_type"]
     b = raw["baseline"]
     answer = raw["answer"]
     return {
         "source": {
             "case": CASE,
+            "split": SPLIT,
             "run_file": _relative(run_file),
             "trace_file": _relative(trace_file),
             "run_index": runs.index(run_file) + 1,
             "runs_total": len(runs),
-            "runs_agreeing": sum(1 for r in others if r["answer"]["cause_type"] == cause),
-            "runs_confidence": sorted({r["answer"]["confidence"] for r in others}),
+            "runs_agreeing": sum(1 for c, _ in others if c == cause),
+            "runs_confidence": sorted({conf for _, conf in others}),
         },
         "alert": {
             "dataset": raw["dataset"],
@@ -575,10 +662,12 @@ def main(argv: list[str] | None = None) -> None:
     runs = [run_file.with_name(f"{stem}_r{i}.json") for i in range(args.runs)]
     trace_file = run_file.parent / "traces" / f"{run_file.stem}.jsonl"
     db = base_db(DATASET)
+    for path in [*runs, trace_file]:
+        if not path.is_file():
+            print(f"missing input: {path}", file=sys.stderr)
+            raise SystemExit(2)
+    loaded = {p: _read_json(p) for p in runs}
     inputs = [
-        run_file,
-        *runs,
-        trace_file,
         db,
         HELDOUT,
         COLUMNS,
@@ -592,13 +681,13 @@ def main(argv: list[str] | None = None) -> None:
             print(f"missing input: {path}", file=sys.stderr)
             raise SystemExit(2)
 
-    replay = _replay(run_file, runs, trace_file, db)
-    replay["credits"] = parse_credits(LICENSES.read_text(encoding="utf-8"))
-    out = {
-        "replay.json": replay,
-        "scoreboard.json": _scoreboard(),
-        "failures.json": parse_failures(FAILURES.read_text(encoding="utf-8")),
-    }
+    replay = _replay(run_file, runs, loaded, trace_file, db)
+    with _reading(LICENSES):
+        replay["credits"] = parse_credits(LICENSES.read_text(encoding="utf-8"))
+    scoreboard = _scoreboard()
+    with _reading(FAILURES):
+        failures = parse_failures(FAILURES.read_text(encoding="utf-8"))
+    out = {"replay.json": replay, "scoreboard.json": scoreboard, "failures.json": failures}
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in out.items():
         (args.out / name).write_text(

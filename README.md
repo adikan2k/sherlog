@@ -73,8 +73,8 @@ model plan and explain, and lets code decide everything else.
 
 - **Numbers come from code.** The model never produces a figure that reaches the report.
   It writes words around placeholders; code fills in every number.
-- **Every claim is re-run.** Before a report is written, an adjudicator executes each cited
-  query again and checks the result matches.
+- **Every supporting claim is re-run.** Before a report is written, an adjudicator executes
+  again each query the surviving cause cites, and checks the result matches.
 - **Code decides what is proven.** The model can propose causes and rule them out, but only
   a passing test can mark a cause as supported. The main test is "put it back": restore the
   segment the cause names, and the metric should return to normal. The cause must also
@@ -121,7 +121,9 @@ flowchart TB
   class E,F model
 ```
 
-The two highlighted steps use the model, with tools that code runs; every other step is code. The model can also
+The two highlighted steps use the model, with tools that code runs. The model also proposes
+the cause type in stage 3, which code checks against the facts, and writes the report's words
+around numbers code fills in; every other step is code. The model can also
 answer "I don't know", though on the held-out cases it did so in only 2% of runs; when it
 stated high confidence it was right 89% of the time.
 

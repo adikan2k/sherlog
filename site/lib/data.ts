@@ -9,8 +9,10 @@ export type Interval = { mean: number; low: number; high: number; n?: number } |
 export type LogLine = { kind: "stage" | "call" | "note"; text: string; ms: number | null };
 
 export type Suspect = {
+  id: string;
   title: string;
   by: "code" | "agent";
+  kind: "check" | "hypothesis";
   state: "struck" | "open" | "supported";
   reason: string;
 };
@@ -18,6 +20,7 @@ export type Suspect = {
 export type Replay = {
   source: {
     case: string;
+    split: string;
     run_file: string;
     trace_file: string;
     run_index: number;
@@ -101,7 +104,8 @@ export type Failure = {
   before_after?: string;
   taught?: string;
   labels?: Record<string, string>;
-  updates?: string[];
+  updates?: { label: string; text: string }[];
+  extras?: { label: string; text: string }[];
 };
 
 export const replay = replayJson as Replay;

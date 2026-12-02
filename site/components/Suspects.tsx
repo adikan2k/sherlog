@@ -19,15 +19,10 @@ export function Suspects({ items }: { items: Suspect[] }) {
         >
           <div className="flex flex-col gap-2">
             <p className="flex flex-wrap gap-2 font-mono text-[11px] tracking-wider uppercase">
-              {s.by === "code" ? (
-                <span className="rounded-sm border border-border px-1.5 py-0.5 text-dim">
-                  code&apos;s check
-                </span>
-              ) : (
-                <span className="rounded-sm border border-border px-1.5 py-0.5 text-dim">
-                  the agent&apos;s hypothesis
-                </span>
-              )}
+              <span className="rounded-sm border border-border px-1.5 py-0.5 text-dim">
+                {s.by === "code" ? "code\u2019s" : "the agent\u2019s"} {s.kind}
+                {s.kind === "hypothesis" && <span className="normal-case"> · {s.id}</span>}
+              </span>
               <span
                 className={cn(
                   "px-1.5 py-0.5",

@@ -209,7 +209,7 @@ export default function ScoreboardPage() {
         intro={
           <>
             {s.cases.transfer} sealed cases on UCI Online Retail, set up by configuration alone:
-            no agent code changed. Every method that leans on statistics lost ground; the model
+            no agent code changed. Every method that stands on Sherlog&apos;s statistics lost ground; the model
             did not make up for it.
           </>
         }

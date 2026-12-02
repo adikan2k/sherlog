@@ -36,8 +36,9 @@ export function InvestigationLog({ r }: { r: Replay }) {
       <p className="text-sm leading-relaxed text-muted-foreground">
         Each line is written by code from the run&apos;s saved record (
         <code className="font-mono text-xs">{r.source.run_file}</code>) and its trace (
-        <code className="font-mono text-xs">{r.source.trace_file}</code>), with each
-        stage&apos;s recorded duration.
+        <code className="font-mono text-xs">{r.source.trace_file}</code>, both in
+        Sherlog&apos;s data folder, not the repository), with each stage&apos;s recorded
+        duration.
       </p>
     </div>
   );

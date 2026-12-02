@@ -30,7 +30,8 @@ const STAGES = [
     by: "code",
     title: "Decide and route",
     steps: [
-      ["Decide", "put each suspect back and check the timing; every cited query is re-run"],
+      ["Decide", "put each suspect back and check the timing; every query the surviving cause cites is re-run"],
+      ["Name the cause type", "the model proposes it; code checks it against the facts and overrides it when they disagree"],
       ["Who acts?", "looked up in the owners file, never guessed"],
     ],
   },
@@ -38,7 +39,7 @@ const STAGES = [
 
 const GUARDRAILS = [
   ["Numbers come from code", "The model never produces a figure that reaches the report. It writes words around placeholders; code fills in every number."],
-  ["Every claim is re-run", "Before a report is written, an adjudicator executes each cited query again and checks the result matches."],
+  ["Every supporting claim is re-run", "Before a report is written, an adjudicator executes again each query the surviving cause cites, and checks the result matches."],
   ["Code decides what is proven", "The model can propose causes and rule them out, but only a passing test can mark a cause as supported: put the segment back, and the metric should return to normal, starting when the data says the change did."],
   ["Owners are looked up, never guessed", "A catalog file says who owns each metric, table, pipeline and dashboard."],
   ["Read-only, fenced SQL", "The database is opened read-only, and every generated query must parse as a single SELECT on allowed tables, with a row limit and a timeout."],
@@ -94,9 +95,10 @@ export default function ArchitecturePage() {
           ))}
         </ol>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Then a person approves, and the report goes to the owning team. Only the amber stage
-          uses the model; every other step is code. The model may also answer &ldquo;I
-          don&apos;t know.&rdquo;
+          Then a person approves, and the report goes to the owning team. The model works in
+          the amber stage, proposes the cause type (which code checks), and writes the
+          report&apos;s words around the numbers code fills in; every other step is code. The
+          model may also answer &ldquo;I don&apos;t know.&rdquo;
         </p>
       </Section>
 

@@ -11,10 +11,18 @@ export function motionAllowed(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Runs before first paint: marks that JavaScript runs, and honours `?reduced`. */
+/** Runs before first paint: marks that JavaScript runs, and honours `?reduced`. If the page's
+ * own scripts have not started within 3 s (a failed download, a blocker, an old browser), it
+ * removes the mark, so every element shows in its final state instead of staying hidden. */
 export const BOOT_SCRIPT =
   "document.documentElement.classList.add('js');" +
-  "if(/[?&]reduced\\b/.test(location.search))document.documentElement.classList.add('reduce-motion');";
+  "if(/[?&]reduced\\b/.test(location.search))document.documentElement.classList.add('reduce-motion');" +
+  "setTimeout(function(){if(!window.__sherlogReady)document.documentElement.classList.remove('js')},3000);";
+
+/** Called once React has mounted: the boot script's failsafe then leaves the page alone. */
+export function markReady(): void {
+  (window as unknown as { __sherlogReady?: boolean }).__sherlogReady = true;
+}
 
 /** Calls `start` once, the first time `el` is at least `amount` in view. Returns a cleanup. */
 export function onceInView(el: Element, start: () => void, amount = 0.15): () => void {

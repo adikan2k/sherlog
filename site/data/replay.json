@@ -1,6 +1,7 @@
 {
   "source": {
     "case": "real-002",
+    "split": "dev",
     "run_file": "runs/eval/olist/real-002_agent_r0.json",
     "trace_file": "runs/eval/olist/traces/real-002_agent_r0.jsonl",
     "run_index": 1,
@@ -253,7 +254,7 @@
     },
     {
       "kind": "stage",
-      "text": "code ran its own tests on every theory",
+      "text": "code tested the theories and added 1 of its own",
       "ms": 14361.555
     },
     {
@@ -268,7 +269,7 @@
     },
     {
       "kind": "stage",
-      "text": "re-ran every cited query: 5 of 5 gave the same result",
+      "text": "re-ran every query the supported cause cites: 5 of 5 gave the same result",
       "ms": 29775.757
     },
     {
@@ -289,34 +290,44 @@
   ],
   "suspects": [
     {
+      "id": "pipeline",
       "title": "A broken data pipeline",
       "by": "code",
+      "kind": "check",
       "state": "struck",
       "reason": "all 14 data checks passed"
     },
     {
+      "id": "dashboard",
       "title": "A dashboard change",
       "by": "code",
+      "kind": "check",
       "state": "struck",
       "reason": "the orders_weekly dashboard matches the metric's official definition"
     },
     {
+      "id": "h2",
       "title": "Internal business change: Refreshed product photos for bed bath table listings (CHG-0116, simulated change log)",
       "by": "agent",
+      "kind": "hypothesis",
       "state": "struck",
-      "reason": "code put those segments back at their usual level: that leaves -45.9% against the baseline"
+      "reason": "putting back segments that hold 8% of orders at their usual level gives -45.9% against the baseline; code's verdict: does not explain it"
     },
     {
+      "id": "c1",
       "title": "No real change",
-      "by": "agent",
+      "by": "code",
+      "kind": "hypothesis",
       "state": "open",
       "reason": "left open: the total moved -47.3%, outside its normal band"
     },
     {
+      "id": "h1",
       "title": "External event: the real truckers' strike in Brazil from 21 May 2018 (consistent with, not proven)",
       "by": "agent",
+      "kind": "hypothesis",
       "state": "supported",
-      "reason": "code put those segments back at their usual level: that brings the total back to -1.7% against the baseline"
+      "reason": "putting back segments that hold 97% of orders at their usual level gives -1.7% against the baseline; code's verdict: explains part, and the rest fell -54.7% too"
     }
   ],
   "verdict": {

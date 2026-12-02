@@ -27,25 +27,40 @@ export function Inline({ text }: { text: string }) {
   );
 }
 
+const ITEM = /^(- |\d+\. )/;
+
+/** The lines in their written order: a paragraph per line, consecutive list items in one list. */
+function blocks(text: string): (string | string[])[] {
+  const out: (string | string[])[] = [];
+  for (const line of text.split("\n")) {
+    if (ITEM.test(line)) {
+      const last = out[out.length - 1];
+      if (Array.isArray(last)) last.push(line.replace(ITEM, ""));
+      else out.push([line.replace(ITEM, "")]);
+    } else {
+      out.push(line);
+    }
+  }
+  return out;
+}
+
 export function Prose({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const head = lines.filter((l) => !/^(- |\d+\. )/.test(l));
-  const items = lines.filter((l) => /^(- |\d+\. )/.test(l));
   return (
     <div className="flex flex-col gap-2">
-      {head.map((l, i) => (
-        <p key={i}>
-          <Inline text={l} />
-        </p>
-      ))}
-      {items.length > 0 && (
-        <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-dim">
-          {items.map((l, i) => (
-            <li key={i}>
-              <Inline text={l.replace(/^(- |\d+\. )/, "")} />
-            </li>
-          ))}
-        </ul>
+      {blocks(text).map((b, i) =>
+        Array.isArray(b) ? (
+          <ul key={i} className="flex list-disc flex-col gap-1.5 pl-5 marker:text-dim">
+            {b.map((item, j) => (
+              <li key={j}>
+                <Inline text={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p key={i}>
+            <Inline text={b} />
+          </p>
+        ),
       )}
     </div>
   );
