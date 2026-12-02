@@ -2,6 +2,7 @@
 is shown, and what the report says. tests/fixtures/weekly_text.txt holds it as it was before
 the wording moved into the period's text map (commit cda26af)."""
 
+from datetime import timedelta
 from pathlib import Path
 
 from agent.baseline import baseline_stage
@@ -23,7 +24,7 @@ BREAK = "\n=====\n"
 NORTH = {"dimension": "region", "segment": "north"}
 CALLS = [
     ("segment_history", NORTH),
-    ("compare_weeks", {**NORTH, "weeks": ["2024-06-17"]}),
+    ("compare_weeks", {**NORTH, "weeks": []}),
     ("timing", NORTH),
     ("mix_within", {"dimension": "region"}),
     ("data_checks", {"table": "sales"}),
@@ -41,13 +42,31 @@ def labels(inv: Investigation) -> list[str]:
     return out + [c.evidence.label for c in inv.checks]
 
 
-def weekly_text(ctx) -> str:
-    alert = Alert(metric="sales", week_start=toy.WEEK25)
+DROP_NORTH_DAY = (
+    "DELETE FROM sales WHERE region = 'north' AND sale_id % 10 < 7 "
+    "AND CAST(sold_at AS DATE) = DATE '2024-06-26'"
+)
+
+
+def daily_text(ctx) -> str:
+    """The same, at daily grain."""
+    return weekly_text(ctx, toy.WED)
+
+
+def weekly_text(ctx, start=toy.WEEK25) -> str:
+    alert = Alert(metric="sales", week_start=start)
     inv = run_b1(alert, ctx)
     out = [summarize(inv, ctx), system_prompt(ctx, Limits()), b0_summary(ctx, alert)]
-    out += [_message(inv), fallback(inv, ctx), draft_prompt(inv, ctx), "\n".join(labels(inv))]
+    out += [
+        _message(inv, ctx.period),
+        fallback(inv, ctx),
+        draft_prompt(inv, ctx),
+        "\n".join(labels(inv)),
+    ]
     out += [d.body for d in corpus_docs(ctx.config) if d.kind == "definition"]
     for name, args in CALLS:
+        if name == "compare_weeks":
+            args = {**args, "weeks": [(start - timedelta(weeks=1)).isoformat()]}
         inv2, call, summary = call_tool(inv, ctx, name, args, 1)
         label = inv2.evidence[call.evidence_id].label if call.evidence_id else call.error
         out.append(f"{name}: {label}\n{summary}")

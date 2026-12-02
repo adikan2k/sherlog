@@ -118,7 +118,7 @@ def weekly_series(
     result = {week.isoformat(): v.value for week, v in series.items()}
     if m.versions:
         result["versions"] = versions
-    evidence = Evidence(label=f"weekly {m.name}", queries=queries, result=result)
+    evidence = Evidence(label=f"{period.t('series')} {m.name}", queries=queries, result=result)
     return series, evidence
 
 
@@ -167,7 +167,7 @@ def weekly_segments(
         for week in weeks:
             num, den = by_week.get(week, (0.0, 0.0 if m.kind == "ratio" else None))
             series[segment][week] = WeekValue(num=num, den=den, value=_value(m, num, den))
-    evidence = Evidence(label=f"weekly {m.name} by {dimension}", queries=queries)
+    evidence = Evidence(label=f"{period.t('series')} {m.name} by {dimension}", queries=queries)
     return series, evidence
 
 

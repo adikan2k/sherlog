@@ -129,7 +129,7 @@ def _timing_ok(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> st
                 if lag < -TIMING_DAYS or low > week_end:
                     return (
                         f"the first low day, {low}, is more than {TIMING_DAYS} days before the "
-                        f"announced start {h.starts_on}, or after the alert week"
+                        f"announced start {h.starts_on}, {period.t('after_alert')}"
                     )
             elif abs(lag) > TIMING_DAYS:
                 return (

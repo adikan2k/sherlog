@@ -90,7 +90,7 @@ def _check_pipeline_log(ctx, name, pipeline, week) -> CheckResult | None:
         else "; ".join(f"{d}: {runs.get(d.isoformat(), 'no run')}" for d in bad)
     )
     evidence = Evidence(
-        label=f"{name}: pipeline runs, week of {week} (simulated log)",
+        label=f"{name}: pipeline runs, {ctx.period.t('runs_of', start=week)} (simulated log)",
         queries=[],
         function="agent.validate.pipeline_log_failures",
         result={d.isoformat(): runs.get(d.isoformat()) for d in days},

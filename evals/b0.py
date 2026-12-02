@@ -57,7 +57,9 @@ def _table(ctx: RunContext, alert: Alert) -> tuple[str, list[float], list[str]]:
                     (f"{dimension} = {segment}", {w: series[w].value for w in weeks if w in series})
                 )
 
-    lines = ["| series | " + " | ".join(str(w) for w in weeks) + " | change vs 4-week median |"]
+    lines = [
+        "| series | " + " | ".join(str(w) for w in weeks) + f" | {ctx.period.t('b0_change')} |"
+    ]
     numbers: list[float] = []
     for name, values in rows:
         cells = [values.get(w) for w in weeks]
@@ -81,9 +83,9 @@ def b0_summary(ctx: RunContext, alert: Alert) -> str:
     table, _, _ = _table(ctx, alert)
     ids = "\n".join(f"- {k}: {v}" for k, v in cause_ids().items())
     return (
-        f"Alert: {alert.metric} for the week of {alert.week_start}.\n"
+        f"Alert: {alert.metric} {ctx.period.t('answer_when', start=alert.week_start)}.\n"
         f"Tables and views:\n{schema_text(ctx)}\n\n"
-        f"Weekly {alert.metric}, total and segments holding at least 5%:\n{table}\n\n"
+        f"{ctx.period.t('b0_table', metric=alert.metric)} and segments holding at least 5%:\n{table}\n\n"
         f"Cause types: {', '.join(CAUSE_TYPES)}.\nCause ids:\n{ids}"
     )
 

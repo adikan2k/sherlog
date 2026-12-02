@@ -68,9 +68,9 @@ def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             result = {name: list(pair) for name, pair in segments.items()}
         dims[dimension] = segments
         label = (
-            f"{dimension}: four baseline weeks pooled against the alert week"
+            f"{dimension}: {ctx.period.t('pooled')}"
             if is_ratio
-            else f"{dimension}: usual (mean of {BASELINE_WEEKS} weeks) against the alert week"
+            else f"{dimension}: {ctx.period.t('usual', n=BASELINE_WEEKS)}"
         )
         evidence.append(Evidence(label=label, queries=queries, function=function, result=result))
 

@@ -172,7 +172,7 @@ def restore(
     )
     names = ", ".join(f"{p.dimension} = {p.segment}" for p in pairs)
     evidence = Evidence(
-        label=f"put back {names} at their 4-week level",
+        label=f"put back {names} {ctx.period.t('level')}",
         queries=[seg_sql, total_sql],
         function="agent.restore.restore",
     )
@@ -182,7 +182,7 @@ def restore(
 
     rows = {w: (num or 0.0, den) for w, num, den in ctx.con.execute(seg_sql).fetchall()}
     if not any(w in rows for w in base_weeks):
-        return _cannot(inv, f"no rows of {names} in the baseline weeks"), evidence
+        return _cannot(inv, f"no rows of {names} {ctx.period.t('no_rows')}"), evidence
 
     def wv(num, den):
         return WeekValue(num=num, den=den, value=None)

@@ -87,7 +87,7 @@ def judge_week(
     every = changes(frozenset())
     history, band_note = changes(skip_weeks), None
     if len(history) < HISTORY_MIN <= len(every):
-        history, band_note = every, "calendar exclusion left too few weeks; band uses all weeks"
+        history, band_note = every, period.t("band_note")
 
     result = {
         "value": value,
@@ -142,7 +142,7 @@ def baseline_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     )
     result.evidence = [
         Evidence(
-            label=f"{metric.name}: alert week against its baseline and normal band",
+            label=f"{metric.name}: {ctx.period.t('alert')} against its baseline and normal band",
             queries=series_evidence.queries,
             function="agent.stats.robust_band",
             result=series_evidence.result,

@@ -141,7 +141,8 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         findings += judged
         evidence.append(
             Evidence(
-                label=f"{dimension}: every segment's weekly {metric.name} against its own band",
+                label=f"{dimension}: every segment's {ctx.period.t('series')} {metric.name} "
+                "against its own band",
                 queries=seg_evidence.queries,
                 function="agent.scan.judge_segments",
                 result={f.segment: f.change for f in judged},

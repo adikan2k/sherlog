@@ -58,13 +58,13 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     built = ", ".join(m.depends_on)
     events = [e for e in ctx.events if e.start <= ctx.period.end(week) and e.end >= week]
     head = (
-        f"Alert: {m.name} ({m.kind} over {m.source}, built from {built}) for the week of "
-        f"{week}. Dimensions: {', '.join(m.dimensions)}."
+        f"Alert: {m.name} ({m.kind} over {m.source}, built from {built}) "
+        f"{ctx.period.t('alert_head', start=week)}. Dimensions: {', '.join(m.dimensions)}."
     )
     lines = [head]
     if events:  # real calendar config, not untrusted text (D-048)
         lines.append(
-            "Calendar events in this week: "
+            ctx.period.t("events_now")
             + "; ".join(f"{e.name} ({e.start} to {e.end})" for e in events)
             + "."
         )
@@ -72,10 +72,10 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     b = inv.baseline
     if b is not None:
         lines.append(
-            f"Baseline: {b.status}. Value {_plain(b.value)} against a 4-week median of "
+            f"Baseline: {b.status}. Value {_plain(b.value)} {ctx.period.t('against_median')} "
             f"{_plain(b.baseline)}, change {_num(b.change, b.change_as)}; normal band "
             f"{_num(b.low, b.change_as)} to {_num(b.high, b.change_as)}, distance "
-            f"{_plain(b.distance)} spreads, from {b.n_history} past weeks."
+            f"{_plain(b.distance)} spreads, from {b.n_history} {ctx.period.t('past')}."
         )
 
     failed = [c for c in inv.checks if not c.passed]
@@ -84,7 +84,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
         if not failed
         else "Data checks failed: "
         + "; ".join(
-            f"{c.check} on {c.table} ({', '.join(map(str, c.dates)) or 'the week'}): {c.detail}"
+            f"{c.check} on {c.table} ({', '.join(map(str, c.dates)) or ctx.period.t('whole')}): {c.detail}"
             for c in failed
         )
     )
@@ -92,7 +92,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     r = inv.reconcile
     if r is not None:
         lines.append(
-            f"Dashboard {r.dashboard}: gap {_num(r.gap_alert)} this week, largest before "
+            f"Dashboard {r.dashboard}: gap {_num(r.gap_alert)} {ctx.period.t('gap_now')}, largest before "
             f"{_num(r.max_gap_before)}; mismatch: {'yes' if r.mismatch else 'no'}."
         )
 

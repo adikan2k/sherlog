@@ -32,7 +32,7 @@ from agent.metrics import (
     _where,
     weekly_segments,
 )
-from agent.period import REACH
+from agent.period import PERIOD_TEXT, REACH, WEEKLY, Period
 from agent.reconcile import dashboard_series, reconcile_stage
 from agent.record import Evidence, Investigation, Pair, ToolCall
 from agent.restore import restore
@@ -125,6 +125,10 @@ class Tool:
     args_model: type[BaseModel]
     run: Callable  # (inv, ctx, args) -> (summary, Evidence)
 
+    def describe(self, period: Period) -> str:
+        """What the model is told the tool does: in the period's words where they differ."""
+        return PERIOD_TEXT[period.grain].get(f"tool_{self.name}", self.description)
+
 
 def _metric(inv, ctx):
     return ctx.config.metrics[inv.alert.metric]
@@ -158,7 +162,7 @@ def _segment_history(inv, ctx, a: SegmentArgs):
         "distance": r.distance,
     }
     return summary, Evidence(
-        label=f"{a.dimension} = {a.segment}: weekly {m.name} against its own band",
+        label=f"{a.dimension} = {a.segment}: {ctx.period.t('series')} {m.name} against its own band",
         queries=ev.queries,
         function="agent.baseline.judge_week",
     )
@@ -175,7 +179,9 @@ def _compare_weeks(inv, ctx, a: CompareArgs):
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     series = segments[a.segment]
     summary = {"values": {w.isoformat(): series[w].value for w in weeks}}
-    return summary, Evidence(label=f"{a.dimension} = {a.segment}: chosen weeks", queries=ev.queries)
+    return summary, Evidence(
+        label=f"{a.dimension} = {a.segment}: {ctx.period.t('chosen')}", queries=ev.queries
+    )
 
 
 def _timing(inv, ctx, a: TimingArgs):
@@ -211,7 +217,7 @@ def _timing(inv, ctx, a: TimingArgs):
         if first_low is None and usual and value is not None and value < 0.8 * usual:
             first_low = day.isoformat()
     summary = {"days": days, "first_low_day": first_low}
-    return summary, Evidence(label=f"{m.name}: daily values in the alert week", queries=[sql])
+    return summary, Evidence(label=f"{m.name}: {ctx.period.t('daily_values')}", queries=[sql])
 
 
 def _mix_within(inv, ctx, a: DimensionArgs):
@@ -364,15 +370,14 @@ TOOLS: dict[str, Tool] = {
     for t in [
         Tool(
             "segment_history",
-            "one segment's weekly values and its own band verdict",
+            WEEKLY.t("tool_segment_history"),
             SegmentArgs,
             _segment_history,
         ),
-        Tool("compare_weeks", "one segment's value in chosen weeks", CompareArgs, _compare_weeks),
+        Tool("compare_weeks", WEEKLY.t("tool_compare_weeks"), CompareArgs, _compare_weeks),
         Tool(
             "timing",
-            "daily values in the alert week against the usual day, and the first "
-            "day the metric fell below 80% of usual",
+            WEEKLY.t("tool_timing"),
             TimingArgs,
             _timing,
         ),
@@ -390,7 +395,7 @@ TOOLS: dict[str, Tool] = {
             NoArgs,
             _reconcile,
         ),
-        Tool("dashboard_series", "the dashboard's weekly numbers", NoArgs, _dashboard_series),
+        Tool("dashboard_series", WEEKLY.t("tool_dashboard_series"), NoArgs, _dashboard_series),
         Tool(
             "definition_versions",
             "the metric's definition versions and their dates",
@@ -399,7 +404,7 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "changelog",
-            "change-log entries near the alert week (simulated log)",
+            WEEKLY.t("tool_changelog"),
             ChangelogArgs,
             _changelog,
         ),
@@ -412,8 +417,7 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "search_docs",
-            "search the documents (metric definitions by version, table notes, calendar "
-            "events, past incidents) for the alert week; stale ones are flagged",
+            WEEKLY.t("tool_search_docs"),
             SearchArgs,
             _search_docs,
         ),
