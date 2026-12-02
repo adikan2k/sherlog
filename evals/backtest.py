@@ -321,9 +321,9 @@ def choose_bands(
 ) -> tuple[float | None, float | None, str]:
     """The smallest (band_k, scan_band_k) at which every metric's and period's share of quiet
     periods flagged, by the total's band or a segment's, is within budget, and the table
-    behind it. The band comes first: the smallest that fits with some scan band. When no
-    scan band fits, the smallest band that fits alone; None where nothing does. A failed
-    data check is not counted: no band changes it (the summary lists those). (D-080)"""
+    behind it. The band comes first: the smallest that fits with some scan band. Both are
+    None when no pair fits: a band chosen without the scan would not keep the budget. A
+    failed data check is not counted: no band changes it (the summary lists those). (D-080)"""
     groups: dict[tuple[str, str], list[BacktestRow]] = {}
     for r in result.rows:
         if r.status != "too_little_history" and r.excluded_reason is None:
@@ -337,12 +337,11 @@ def choose_bands(
         hit = [out(r.band_distance, band) or out(r.scan_distance, scan) for r in rows]
         return sum(hit) / len(rows)
 
-    def fits(band, scan=None):
+    def fits(band, scan):
         return bool(groups) and all(rate(rows, band, scan) <= budget for rows in groups.values())
 
-    chosen = next(((b, s) for b in band_grid for s in scan_grid if fits(b, s)), None)
-    if chosen is None:
-        chosen = (next((b for b in band_grid if fits(b)), None), None)
+    pairs = ((b, s) for b in band_grid for s in scan_grid if fits(b, s))
+    chosen = next(pairs, (None, None))
 
     columns = [(b, None) for b in band_grid] + [(b, s) for b in band_grid for s in scan_grid]
     names = [f"band {b:g}" if s is None else f"band {b:g}, scan {s:g}" for b, s in columns]
@@ -354,3 +353,17 @@ def choose_bands(
         cells = " | ".join(f"{rate(rows, b, s):.1%}" for b, s in columns)
         lines.append(f"| {metric} | {period} | {len(rows)} | {cells} |")
     return *chosen, chr(10).join(lines) + chr(10)
+
+
+def bands_note(band: float | None, scan: float | None, budget: float) -> str:
+    """What the band report says under its table."""
+    if band is None or scan is None:
+        return (
+            f"No pair on the lists keeps every metric and period within {budget:.0%}. Set "
+            "nothing from this table: a setting left out means the weekly constant, which is "
+            "noisier than the budget here."
+        )
+    return (
+        f"Smallest pair within {budget:.0%} in every metric and period: band_k {band:g}, "
+        f"scan_band_k {scan:g}; write both into semantic/<dataset>/dataset.yaml"
+    )

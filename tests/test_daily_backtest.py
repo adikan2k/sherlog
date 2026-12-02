@@ -18,6 +18,7 @@ from evals.backtest import (
     BacktestResult,
     BacktestRow,
     backtest,
+    bands_note,
     choose_bands,
     choose_k,
     lead_backtest,
@@ -100,6 +101,21 @@ def test_choose_bands_needs_every_metric_and_period_within_budget():
 def test_choose_bands_gives_none_when_nothing_fits():
     rows = [row(99.0, 99.0)] * 10
     assert choose_bands(BacktestResult(rows=rows), 0.05)[:2] == (None, None)
+
+
+def test_a_band_that_fits_only_without_the_scan_is_not_a_choice():
+    """A pair the scan breaks is no pair: half an answer would be written into a dataset's
+    config, and the unset half falls back to the weekly constant (final review)."""
+    rows = [row(1.0, 9.0)] * 10 + [row(1.0, 0.0)] * 90
+    assert choose_bands(BacktestResult(rows=rows), 0.05)[:2] == (None, None)
+
+
+def test_the_note_says_what_to_do_and_never_suggests_half_an_answer():
+    fits = bands_note(3.0, 4.0, 0.05)
+    assert "band_k 3, scan_band_k 4" in fits and "dataset.yaml" in fits and "5%" in fits
+    none = bands_note(None, None, 0.05)
+    assert "No pair" in none and "5%" in none
+    assert "dataset.yaml" not in none and "None" not in none
 
 
 def test_choose_bands_leaves_out_excluded_and_unjudged_days():

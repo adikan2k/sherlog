@@ -34,7 +34,14 @@ from agent.env import load_env
 from agent.record import Pair
 from agent.report import render_report, save_run
 from agent.runner import run_b1
-from evals.backtest import backtest, choose_bands, choose_k, choose_k_contrib, lead_backtest
+from evals.backtest import (
+    backtest,
+    bands_note,
+    choose_bands,
+    choose_k,
+    choose_k_contrib,
+    lead_backtest,
+)
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import (
@@ -161,11 +168,7 @@ def _backtest_command(args: argparse.Namespace) -> int:
     summary = result.summary()
     if getattr(args, "bands", False):
         band, scan, table = choose_bands(result, budget)
-        body = (
-            f"{table}{chr(10)}Smallest bands within {budget:.0%} in every period (None: nothing "
-            f"on the list fits): band_k {band}, scan_band_k {scan}; write them into "
-            f"semantic/<dataset>/dataset.yaml{chr(10)}"
-        )
+        body = f"{table}{chr(10)}{bands_note(band, scan, budget)}{chr(10)}"
         print(body)
         title = "Noise bands on clean data"
         print(f"written to {_write_result(args.dataset, 'band_backtest', title, body)}")

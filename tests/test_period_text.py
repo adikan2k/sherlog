@@ -20,6 +20,28 @@ def test_a_weekly_run_says_exactly_what_it_said_before(broken):
     assert now == before
 
 
+# Weekly phrases the recorded run does not reach, as they were in the code before daily grain
+# (commit 46c8228): an event week, a pooled ratio, and too little history (final review).
+UNREACHED = {
+    "events_now": "Calendar events in this week: ",
+    "after_alert": "or after the alert week",
+    "band_note": "calendar exclusion left too few weeks; band uses all weeks",
+    "pooled": "four baseline weeks pooled against the alert week",
+    "report_usable": "{n} usable weeks, 12 needed",
+}
+
+
+def test_the_weekly_phrases_no_recorded_run_reaches_are_the_old_ones():
+    assert {k: PERIOD_TEXT["week"][k] for k in UNREACHED} == UNREACHED
+
+
+def test_every_weekly_phrase_is_pinned_somewhere():
+    golden = GOLDEN.read_text(encoding="utf-8")
+    for key, text in PERIOD_TEXT["week"].items():
+        pieces = [p for p in re.split(r"\{[^}]*\}", text) if p.strip()]
+        assert key in UNREACHED or all(p in golden for p in pieces), key
+
+
 def test_both_grains_have_the_same_keys_and_placeholders():
     def fields(text):
         return {f for _, f, _, _ in string.Formatter().parse(text) if f}
