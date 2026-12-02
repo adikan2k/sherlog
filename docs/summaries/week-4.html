@@ -1,0 +1,444 @@
+<title>Sherlog Week 4</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: one reading column, the story of the week top to bottom:
+   verdict -> where we stand -> how it was proved -> the gap on three sets -> the scoreboard
+   -> error kinds -> the second dataset -> findings -> the reviews -> your calls -> modules -> next.
+   Look: the project's own website direction D (GAMEPLAN section 11), committed dark,
+   the same as the week-1 to week-3 summaries. */
+:root {
+  --ground: #0b0d10;
+  --panel: #12161b;
+  --line: #232a32;
+  --ink: #e8ecef;
+  --muted: #98a3ad;
+  --amber: #ffb020;
+  --amber-soft: rgba(255, 176, 32, 0.14);
+  --good: #5fd39a;
+  --bad: #ff6b5e;
+  --display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6; }
+.wrap {
+  max-width: 980px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 56px;
+}
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.1; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 17px; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+section { display: grid; gap: 18px; min-width: 0; }
+.lede { color: var(--muted); font-size: 16px; }
+a { color: var(--amber); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.hero { display: grid; gap: 22px; }
+.case-file { font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.case-file b { color: var(--ink); font-weight: 500; }
+.hero h1 { font-size: clamp(34px, 6vw, 58px); font-weight: 900; letter-spacing: -0.02em; }
+.hero h1 em { font-style: normal; color: var(--amber); }
+.verdict { border-left: 3px solid var(--amber); padding: 4px 0 4px 18px; font-size: 17px; max-width: 70ch; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.stat { background: var(--ground); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.stat .n { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat .n small { font-size: 18px; color: var(--muted); font-weight: 600; }
+.stat .t { color: var(--muted); font-size: 13px; line-height: 1.4; }
+@media (max-width: 720px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.weeks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.week { border: 1px solid var(--line); padding: 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.week .w { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.week h3 { font-size: 15px; }
+.week p { font-size: 13px; color: var(--muted); }
+.week.done { border-color: var(--amber); background: var(--amber-soft); }
+.week.done .w { color: var(--amber); }
+@media (max-width: 720px) { .weeks { grid-template-columns: 1fr; } }
+
+.diagram { overflow-x: auto; border: 1px solid var(--line); background: var(--panel); padding: 18px 12px; }
+.diagram svg { display: block; min-width: 900px; width: 100%; height: auto; }
+.diagram.narrow svg { min-width: 680px; }
+.diagram text { font-family: var(--mono); }
+
+.ci-rows { display: grid; gap: 14px; }
+.ci-row { display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; gap: 14px; align-items: center; }
+.ci-row .name { font-size: 14px; }
+.ci-row .name span { display: block; font-size: 12px; color: var(--muted); }
+.ci-track { position: relative; height: 26px; background: var(--panel); border: 1px solid var(--line); }
+.ci-track .fill { position: absolute; inset: 0 auto 0 0; background: var(--line); }
+.ci-track .band { position: absolute; top: 9px; height: 8px; background: rgba(232, 236, 239, 0.18); border-left: 1px solid var(--muted); border-right: 1px solid var(--muted); }
+.ci-track .dot { position: absolute; top: 5px; width: 3px; height: 16px; margin-left: -1px; background: var(--ink); }
+.ci-row.agent .fill { background: var(--amber-soft); }
+.ci-row.agent .dot { background: var(--amber); }
+.ci-row .score { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+.ci-row .score b { font-size: 15px; }
+.axis { display: grid; grid-template-columns: 210px minmax(0, 1fr) 150px; gap: 14px; }
+.axis .ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+@media (max-width: 680px) {
+  .ci-row, .axis { grid-template-columns: minmax(0, 1fr) 120px; }
+  .ci-row .ci-track, .axis .ticks { grid-column: 1 / -1; grid-row: 2; }
+  .axis > span:first-child, .axis > span:last-child { display: none; }
+}
+
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.split .panel { border: 1px solid var(--line); padding: 16px 18px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+.split .panel h3 { font-size: 15px; }
+.split .panel .sub { color: var(--muted); font-size: 13px; }
+.mini { display: grid; grid-template-columns: 90px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: 13px; }
+.mini .t { height: 14px; background: var(--panel); border: 1px solid var(--line); position: relative; }
+.mini .t i { position: absolute; inset: 0 auto 0 0; background: var(--muted); }
+.mini.agent .t i { background: var(--amber); }
+.mini .v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+.findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.finding { border: 1px solid var(--line); padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.finding .tag { font-family: var(--mono); font-size: 11.5px; color: var(--amber); letter-spacing: 0.08em; }
+.finding p { font-size: 14px; color: #c9d1d7; }
+@media (max-width: 760px) { .findings { grid-template-columns: 1fr; } }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); }
+.ok { color: var(--good); }
+.no { color: var(--bad); }
+.even { color: var(--muted); }
+
+.calls { display: grid; gap: 10px; counter-reset: call; }
+.call { border: 1px solid var(--line); padding: 16px 18px 16px 58px; position: relative; display: grid; gap: 6px; }
+.call::before { counter-increment: call; content: counter(call); position: absolute; left: 18px; top: 15px; font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--amber); }
+.call h3 { font-size: 16px; }
+.call p { font-size: 14px; color: #c9d1d7; }
+.call .rec { font-family: var(--mono); font-size: 12.5px; color: var(--amber); }
+
+.modules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+.module { border-top: 2px solid var(--line); padding-top: 10px; display: grid; gap: 4px; min-width: 0; align-content: start; }
+.module .g { font-family: var(--mono); font-size: 11.5px; color: var(--amber); }
+.module p { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) { .modules { grid-template-columns: 1fr; } }
+
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+
+  <!-- ===================== VERDICT ===================== -->
+  <header class="hero">
+    <div class="case-file">
+      <span>INVESTIGATION LOG</span>
+      <span>week <b>4 of 5</b></span>
+      <span>branch <b>week-4</b>, merged</span>
+      <span>closed <b>2026-12-02</b></span>
+    </div>
+    <h1>The target was missed. <em>The system held.</em></h1>
+    <p class="verdict">Week 4 froze the agent and ran it once on 40 sealed cases it had never seen. It tied the strongest rule-based baseline: <b>0.86</b> against B1+'s <b>0.85</b> on cause type. The +0.15 set on 30 November is out of reach and is published as missed, not moved. Then the frozen agent ran on a second dataset with <b>no agent code change</b>, and an MCP server now lets Claude start an investigation without ever approving one. Rules and statistics do most of the work; the model adds the written, re-runnable report and the routing.</p>
+    <div class="stats">
+      <div class="stat"><span class="n">+0.01</span><span class="t">agent minus B1+ on cause type, 40 held-out cases (interval −0.05 to +0.07); the target was +0.15</span></div>
+      <div class="stat"><span class="n">0<small> changes</small></span><span class="t">to agent code to run a second dataset (UCI Online Retail); 72 shake-out runs, no crash</span></div>
+      <div class="stat"><span class="n">0.96</span><span class="t">triage on held-out: "is the number wrong?" answered right (B1+ 0.97; one prompt 0.72)</span></div>
+      <div class="stat"><span class="n">836</span><span class="t">tests passing (698 at the end of week 3); none calls the real API</span></div>
+    </div>
+  </header>
+
+  <!-- ===================== WHERE WE STAND ===================== -->
+  <section>
+    <span class="label">Where we stand</span>
+    <h2>Week 4 done; polish is next</h2>
+    <div class="weeks">
+      <div class="week done"><span class="w">WEEK 1 · DONE</span><h3>Data and the deterministic core</h3><p>Olist loaded, six stages, 15 cases, B1 scored.</p></div>
+      <div class="week done"><span class="w">WEEK 2 · DONE</span><h3>The agent and its guardrails</h3><p>Graph, SQL fence, adjudicator, approval, B0, 30 cases.</p></div>
+      <div class="week done"><span class="w">WEEK 3 · DONE</span><h3>Fix, read, and measure hard</h3><p>Code decides, three calibrated tests, retrieval, 115 cases, CI gate.</p></div>
+      <div class="week done"><span class="w">WEEK 4 · DONE</span><h3>Freeze, then proof</h3><p>Lead test, freeze, held-out once, cascade, second dataset, MCP server.</p></div>
+      <div class="week"><span class="w">WEEK 5 · NEXT</span><h3>Polish</h3><p>README with results, website, demo video, walkthrough. Analyst review after week 5.</p></div>
+    </div>
+    <p class="lede">42 commits merged into main and pushed, about 2,150 lines of agent, server and test code (9,200 in all, with cases, results and docs), 7 decisions (D-071 to D-077), 5 failures logged with before and after numbers (F-020 to F-024) and 7 modules explained in the gates log (Gates 46 to 52). B2 (the agent without search) did not run this week; it stays deferred.</p>
+  </section>
+
+  <!-- ===================== HOW IT WAS PROVED ===================== -->
+  <section>
+    <span class="label">The proof, step by step</span>
+    <h2>How week 4 tested the agent</h2>
+    <p class="lede">Every number before this week came from cases the fixes were found on. Week 4 sealed the agent first, then measured it on cases nobody had opened, then on data it was never built for. Each sealed set was generated once, printed only a count, and was blocked from the assistant's file tools by a deny rule checked on a canary.</p>
+    <div class="diagram" role="img" aria-label="Development cases (115, thresholds tuned) lead to the lead test, then the freeze tag. After the freeze: 40 sealed held-out cases run once; the cascade added as a labelled add-on; then a second dataset, with a crash-only shake-out and 15 sealed transfer cases run once. Separately the MCP server reaches the same graph and stops at the approval pause.">
+      <svg viewBox="0 0 1024 300" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#98a3ad"/></marker></defs>
+
+        <rect x="6" y="40" width="150" height="110" fill="#12161b" stroke="#232a32"/>
+        <text x="18" y="60" fill="#98a3ad" font-size="10.5">DEV · OLIST</text>
+        <text x="18" y="82" fill="#e8ecef" font-size="12">115 cases</text>
+        <text x="18" y="100" fill="#98a3ad" font-size="10.5">thresholds tuned</text>
+        <text x="18" y="116" fill="#98a3ad" font-size="10.5">here: optimistic</text>
+        <text x="18" y="138" fill="#ffb020" font-size="11">+ lead test (D-071)</text>
+        <line x1="156" y1="95" x2="182" y2="95" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <rect x="184" y="62" width="96" height="66" fill="#0b0d10" stroke="#ffb020"/>
+        <text x="232" y="88" fill="#ffb020" font-size="12" text-anchor="middle" font-weight="700">FREEZE</text>
+        <text x="232" y="106" fill="#98a3ad" font-size="10" text-anchor="middle">freeze-week4</text>
+        <text x="232" y="120" fill="#98a3ad" font-size="10" text-anchor="middle">agent/ sealed</text>
+        <line x1="280" y1="95" x2="306" y2="95" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <rect x="308" y="40" width="170" height="110" fill="#12161b" stroke="#ffb020" stroke-dasharray="3 3"/>
+        <text x="320" y="60" fill="#ffb020" font-size="10.5">HELD-OUT · SEALED</text>
+        <text x="320" y="82" fill="#e8ecef" font-size="12">40 cases, run once</text>
+        <text x="320" y="100" fill="#98a3ad" font-size="10.5">columns fixed before</text>
+        <text x="320" y="116" fill="#98a3ad" font-size="10.5">opening (D-074)</text>
+        <text x="320" y="138" fill="#e8ecef" font-size="11">agent 0.86 · B1+ 0.85</text>
+        <line x1="478" y1="95" x2="504" y2="95" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <rect x="506" y="40" width="140" height="110" fill="#12161b" stroke="#232a32"/>
+        <text x="518" y="60" fill="#98a3ad" font-size="10.5">ADD-ON · NOT BLIND</text>
+        <text x="518" y="82" fill="#e8ecef" font-size="12">cascade row</text>
+        <text x="518" y="100" fill="#98a3ad" font-size="10.5">rules first, model</text>
+        <text x="518" y="116" fill="#98a3ad" font-size="10.5">only if needed</text>
+        <text x="518" y="138" fill="#e8ecef" font-size="11">0.88 at 44% cost</text>
+        <line x1="646" y1="95" x2="672" y2="95" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <rect x="674" y="40" width="160" height="110" fill="#12161b" stroke="#ffb020" stroke-dasharray="3 3"/>
+        <text x="686" y="60" fill="#ffb020" font-size="10.5">SECOND DATASET</text>
+        <text x="686" y="82" fill="#e8ecef" font-size="12">UCI Online Retail</text>
+        <text x="686" y="100" fill="#98a3ad" font-size="10.5">config only; crash-</text>
+        <text x="686" y="116" fill="#98a3ad" font-size="10.5">only shake-out; 15</text>
+        <text x="686" y="132" fill="#98a3ad" font-size="10.5">sealed, run once</text>
+        <line x1="834" y1="95" x2="860" y2="95" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <rect x="862" y="62" width="150" height="66" fill="#0b0d10" stroke="#232a32"/>
+        <text x="937" y="88" fill="#e8ecef" font-size="12" text-anchor="middle">EVAL_REPORT.md</text>
+        <text x="937" y="108" fill="#98a3ad" font-size="10" text-anchor="middle">dev, held-out, transfer</text>
+
+        <rect x="184" y="196" width="200" height="74" fill="#12161b" stroke="#232a32"/>
+        <text x="196" y="216" fill="#98a3ad" font-size="10.5">MCP SERVER (D-077)</text>
+        <text x="196" y="238" fill="#e8ecef" font-size="12">Claude, Cursor</text>
+        <text x="196" y="256" fill="#98a3ad" font-size="10.5">list · investigate · get</text>
+        <line x1="384" y1="233" x2="410" y2="233" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+        <rect x="412" y="196" width="190" height="74" fill="#12161b" stroke="#232a32"/>
+        <text x="424" y="216" fill="#98a3ad" font-size="10.5">THE SAME GRAPH</text>
+        <text x="424" y="238" fill="#e8ecef" font-size="12">runs to the pause</text>
+        <text x="424" y="256" fill="#98a3ad" font-size="10.5">never resumed from MCP</text>
+        <line x1="602" y1="233" x2="628" y2="233" stroke="#98a3ad" stroke-width="1.5" marker-end="url(#a4)"/>
+        <rect x="630" y="200" width="170" height="66" fill="#0b0d10" stroke="#ffb020"/>
+        <text x="715" y="226" fill="#ffb020" font-size="12" text-anchor="middle" font-weight="700">PENDING APPROVAL</text>
+        <text x="715" y="246" fill="#98a3ad" font-size="10" text-anchor="middle">a person approves on the CLI</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ===================== THE GAP ===================== -->
+  <section>
+    <span class="label">Agent minus B1+, cause type, with 95% intervals</span>
+    <h2>On dev, a small lead. On sealed cases, none.</h2>
+    <p class="lede">The same comparison on three sets. Dev is where the thresholds were tuned, so its lead was expected to shrink. The transfer set is only 15 cases, so its interval is wide. No interval comes near the target line.</p>
+    <div class="diagram narrow" role="img" aria-label="Agent minus B1+ on cause type: dev 115 cases +0.06 (+0.01 to +0.12); held-out 40 cases +0.01 (−0.05 to +0.07); transfer 15 cases +0.07 (0.00 to +0.20). The +0.15 target is outside the held-out interval.">
+      <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg">
+        <line x1="300" y1="26" x2="300" y2="186" stroke="#98a3ad" stroke-width="1.4"/>
+        <line x1="600" y1="26" x2="600" y2="186" stroke="#ffb020" stroke-dasharray="5 4" stroke-width="1.4"/>
+        <text x="300" y="18" fill="#98a3ad" font-size="11" text-anchor="middle">level</text>
+        <text x="600" y="18" fill="#ffb020" font-size="11" text-anchor="middle">target +0.15</text>
+        <g font-size="12">
+          <text x="10" y="56" fill="#e8ecef">Dev, after the lead test</text>
+          <text x="10" y="71" fill="#98a3ad" font-size="10.5">115 cases · tuned here</text>
+          <line x1="320" y1="58" x2="540" y2="58" stroke="#98a3ad" stroke-width="2"/>
+          <circle cx="420" cy="58" r="6" fill="#5fd39a"/>
+          <text x="660" y="62" fill="#5fd39a" font-size="11.5">+0.06 [+0.01, +0.12]</text>
+
+          <text x="10" y="106" fill="#e8ecef">Held-out, sealed, run once</text>
+          <text x="10" y="121" fill="#98a3ad" font-size="10.5">40 cases · the target's set</text>
+          <line x1="200" y1="108" x2="440" y2="108" stroke="#ffb020" stroke-width="2"/>
+          <circle cx="320" cy="108" r="6" fill="#ffb020"/>
+          <text x="660" y="112" fill="#ffb020" font-size="11.5">+0.01 [−0.05, +0.07]</text>
+
+          <text x="10" y="156" fill="#e8ecef">Transfer, Online Retail</text>
+          <text x="10" y="171" fill="#98a3ad" font-size="10.5">15 cases · new data</text>
+          <line x1="300" y1="158" x2="700" y2="158" stroke="#98a3ad" stroke-width="2"/>
+          <circle cx="440" cy="158" r="6" fill="#e8ecef"/>
+          <text x="720" y="162" fill="#e8ecef" font-size="11.5">+0.07 [0.00, +0.20]</text>
+        </g>
+        <g font-size="11" fill="#98a3ad" text-anchor="middle">
+          <text x="200" y="208">−0.05</text>
+          <text x="300" y="208">0</text>
+          <text x="400" y="208">+0.05</text>
+          <text x="500" y="208">+0.10</text>
+          <text x="600" y="208">+0.15</text>
+        </g>
+      </svg>
+    </div>
+    <p class="lede">On dev, B1+ given the agent's lower lead bar tied the agent (−0.00), so most of the dev gain was the bar, not the reading. On held-out that bar rescued no case: B1+ already caught 9 of the 10 traced changes on its own.</p>
+  </section>
+
+  <!-- ===================== SCOREBOARD ===================== -->
+  <section>
+    <span class="label">The scoreboard · evals/results/heldout_olist.md, heldout_olist_cascade.md</span>
+    <h2>Cause type right, 40 sealed cases</h2>
+    <p class="lede">Each bar is the mean over cases, its pale band the 95% interval. Model rows ran three times per case. The cascade ran after the others were seen, so it is an add-on, not blind; its code was unchanged since the freeze.</p>
+    <div class="ci-rows">
+      <div class="ci-row"><div class="name">Cascade<span>rules first; add-on, not blind</span></div><div class="ci-track" role="img" aria-label="Cascade: 0.88, 95% interval 0.78 to 0.97"><span class="fill" style="width:88%"></span><span class="band" style="left:78%;width:19%"></span><span class="dot" style="left:88%"></span></div><div class="score"><b>0.88</b> [0.78, 0.97]</div></div>
+      <div class="ci-row"><div class="name">B1+ with lead bar<span>no model; the strongest rule row</span></div><div class="ci-track" role="img" aria-label="B1+ with the lead bar: 0.88, 95% interval 0.78 to 0.97"><span class="fill" style="width:88%"></span><span class="band" style="left:78%;width:19%"></span><span class="dot" style="left:88%"></span></div><div class="score"><b>0.88</b> [0.78, 0.97]</div></div>
+      <div class="ci-row agent"><div class="name">Agent<span>the full agent, frozen</span></div><div class="ci-track" role="img" aria-label="Agent: 0.86, 95% interval 0.75 to 0.95"><span class="fill" style="width:86%"></span><span class="band" style="left:75%;width:20%"></span><span class="dot" style="left:86%"></span></div><div class="score"><b>0.86</b> [0.75, 0.95]</div></div>
+      <div class="ci-row"><div class="name">B1+<span>the target's baseline</span></div><div class="ci-track" role="img" aria-label="B1+: 0.85, 95% interval 0.72 to 0.95"><span class="fill" style="width:85%"></span><span class="band" style="left:72%;width:23%"></span><span class="dot" style="left:85%"></span></div><div class="score"><b>0.85</b> [0.72, 0.95]</div></div>
+      <div class="ci-row"><div class="name">B0<span>one prompt over a weekly table</span></div><div class="ci-track" role="img" aria-label="B0: 0.53, 95% interval 0.38 to 0.68"><span class="fill" style="width:53%"></span><span class="band" style="left:38%;width:30%"></span><span class="dot" style="left:53%"></span></div><div class="score"><b>0.53</b> [0.38, 0.68]</div></div>
+      <div class="ci-row"><div class="name">Adtributor<span>attribution alone (prior art)</span></div><div class="ci-track" role="img" aria-label="Adtributor: 0.23, 95% interval 0.10 to 0.35"><span class="fill" style="width:23%"></span><span class="band" style="left:10%;width:25%"></span><span class="dot" style="left:23%"></span></div><div class="score"><b>0.23</b> [0.10, 0.35]</div></div>
+      <div class="axis"><span></span><span class="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1</span></span><span></span></div>
+    </div>
+    <div class="tablewrap"><table>
+      <tr><th>Agent against</th><th>Cause type</th><th>Where (top 1)</th><th>Owner</th><th>Triage</th></tr>
+      <tr><td>B1+</td><td class="num even">+0.01 [−0.05, +0.07]</td><td class="num even">−0.04 [−0.15, +0.07]</td><td class="num even">+0.07 [−0.02, +0.18]</td><td class="num even">−0.02 [−0.05, +0.00]</td></tr>
+      <tr><td>B1+ with the lead bar</td><td class="num even">−0.02 [−0.05, +0.00]</td><td class="num even">−0.07 [−0.17, +0.03]</td><td class="num even">+0.05 [−0.03, +0.15]</td><td class="num even">−0.02 [−0.05, +0.00]</td></tr>
+      <tr><td>B0, one prompt</td><td class="num ok">+0.33 [+0.12, +0.52]</td><td class="num even">+0.10 [−0.08, +0.29]</td><td class="num ok">+0.44 [+0.24, +0.63]</td><td class="num ok">+0.24 [+0.12, +0.38]</td></tr>
+      <tr><td>Adtributor</td><td class="num ok">+0.63 [+0.45, +0.80]</td><td class="num ok">+0.43 [+0.26, +0.60]</td><td class="num ok">+0.62 [+0.44, +0.79]</td><td class="num ok">+0.21 [+0.08, +0.35]</td></tr>
+    </table></div>
+    <p class="lede">Green: the interval leaves out 0. Grey: no difference that can be claimed. Every cited number re-ran (validity 1.00); the agent costs $0.007 an investigation and took about two minutes each, the first latency measured without saved replies.</p>
+  </section>
+
+  <!-- ===================== ERROR KINDS ===================== -->
+  <section>
+    <span class="label">The kinds of mistake · fixed in D-074 before the results were opened</span>
+    <h2>Where the rows go wrong</h2>
+    <div class="split">
+      <div class="panel"><h3>Triage: is the number wrong?</h3><span class="sub">a data or dashboard bug against everything else; 40 cases</span>
+        <div class="mini"><span>B0</span><span class="t"><i style="width:72%"></i></span><span class="v">0.72</span></div>
+        <div class="mini"><span>B1+</span><span class="t"><i style="width:97%"></i></span><span class="v">0.97</span></div>
+        <div class="mini"><span>Adtributor</span><span class="t"><i style="width:75%"></i></span><span class="v">0.75</span></div>
+        <div class="mini agent"><span>agent</span><span class="t"><i style="width:96%"></i></span><span class="v">0.96</span></div>
+      </div>
+      <div class="panel"><h3>A data bug called a business change</h3><span class="sub">the costliest error on call; 8 data-bug cases, lower is better</span>
+        <div class="mini"><span>B0</span><span class="t"><i style="width:88%"></i></span><span class="v">0.88</span></div>
+        <div class="mini"><span>B1+</span><span class="t"><i style="width:12%"></i></span><span class="v">0.12</span></div>
+        <div class="mini"><span>Adtributor</span><span class="t"><i style="width:100%"></i></span><span class="v">1.00</span></div>
+        <div class="mini agent"><span>agent</span><span class="t"><i style="width:12%"></i></span><span class="v">0.12</span></div>
+      </div>
+      <div class="panel"><h3>False alarms</h3><span class="sub">a cause named on a quiet week or red herring; 6 cases, lower is better</span>
+        <div class="mini"><span>B0</span><span class="t"><i style="width:67%"></i></span><span class="v">0.67</span></div>
+        <div class="mini"><span>B1+</span><span class="t"><i style="width:33%"></i></span><span class="v">0.33</span></div>
+        <div class="mini"><span>Adtributor</span><span class="t"><i style="width:0%"></i></span><span class="v">0.00</span></div>
+        <div class="mini agent"><span>agent</span><span class="t"><i style="width:33%"></i></span><span class="v">0.33</span></div>
+      </div>
+      <div class="panel"><h3>Stated confidence, agent</h3><span class="sub">share right by the confidence it gave; 120 runs</span>
+        <div class="mini agent"><span>high (99)</span><span class="t"><i style="width:89%"></i></span><span class="v">0.89</span></div>
+        <div class="mini agent"><span>medium (19)</span><span class="t"><i style="width:79%"></i></span><span class="v">0.79</span></div>
+        <div class="mini"><span>cascade high</span><span class="t"><i style="width:64%"></i></span><span class="v">0.64</span></div>
+        <div class="mini"><span>cascade med.</span><span class="t"><i style="width:95%"></i></span><span class="v">0.95</span></div>
+      </div>
+    </div>
+    <p class="lede">A single prompt cannot tell a wrong number from a real one: on all 8 data-bug cases its usual answer was "business change", in 88% of its runs. Adtributor never raises a false alarm because it almost never names a cause. The agent and B1+ miss the same five cases, because the agent's verdict stands on the same scan. The cascade's confidence is upside down and must not be shown to a person as it is.</p>
+  </section>
+
+  <!-- ===================== TRANSFER ===================== -->
+  <section>
+    <span class="label">The second dataset · evals/results/transfer_online_retail.md</span>
+    <h2>New data: it ran, and it got worse in the same place</h2>
+    <p class="lede">UCI Online Retail, a UK gift retailer, December 2010 to December 2011: about 300 invoices a week against Olist's 1,800, weekly swings of 20 to 40%, and the UK at 90% of invoices. Configuration only: views, metrics, dashboards, owners, a UK holiday calendar, a change log and thresholds from its own backtests. 15 sealed cases, run once, $0.40.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Row</th><th>Olist held-out (40)</th><th>Transfer (15)</th></tr>
+      <tr><td>Agent</td><td class="num">0.86</td><td class="num">0.67</td></tr>
+      <tr><td>Cascade</td><td class="num">0.88</td><td class="num">0.67</td></tr>
+      <tr><td>B1+ with the lead bar</td><td class="num">0.88</td><td class="num">0.67</td></tr>
+      <tr><td>B1+</td><td class="num">0.85</td><td class="num">0.60</td></tr>
+      <tr><td>B0, one prompt</td><td class="num">0.53</td><td class="num">0.47</td></tr>
+      <tr><td>Adtributor</td><td class="num">0.23</td><td class="num">0.33</td></tr>
+    </table></div>
+    <p class="lede">Every row built on Sherlog's statistics fell by about 0.2, together. The agent, the cascade and B1+ with the lead bar gave the same answer on all 15 cases. Triage held at 0.93; validity stayed 1.00. 15 cases support no significance claim.</p>
+  </section>
+
+  <!-- ===================== FINDINGS ===================== -->
+  <section>
+    <span class="label">What the week found · docs/FAILURES.md</span>
+    <h2>Five findings, with before and after</h2>
+    <div class="findings">
+      <div class="finding">
+        <span class="tag">F-020 · THE LEAD TEST</span>
+        <h3>Business changes hidden inside a wide band</h3>
+        <p>On dev, a traced change could sit inside a band too wide to flag. D-071 gave the agent's one written lead a lower bar, checked by "does putting it back close half the gap?". Eight dev cases gained, none lost: +0.06 over B1+ on dev. On held-out it rescued none.</p>
+      </div>
+      <div class="finding">
+        <span class="tag">F-021 · C, TRIED AND SWITCHED OFF</span>
+        <h3>A flag that does not move the total</h3>
+        <p>Requiring every flag to account for the move cut B1+'s quiet false alarms from 3 to 0, but lost five business cases and missed its pass rule. Reverted, as the stop rule said. It also showed the agent's final answer does not always follow code's "no real change".</p>
+      </div>
+      <div class="finding">
+        <span class="tag">F-022 · THE SEALED SET</span>
+        <h3>Held-out could not avoid dev weeks</h3>
+        <p>Olist has about 25 usable weeks a metric and dev already sat on nearly all of them. Generation stopped three times before any case was written. The rule that held: no held-out case may copy a dev case's template, metric, week and planted change.</p>
+      </div>
+      <div class="finding">
+        <span class="tag">F-023 · F-024 · THE RESULTS</span>
+        <h3>The target missed; new data harder for every row</h3>
+        <p>On held-out the agent ties B1+, +0.01. On the second dataset, accuracy fell about 0.2 for every statistics-based row: both quiet weeks flagged, a 93%-of-business segment drop read as a lost load, and two changes inside a noisy band. No agent code change was needed.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== REVIEWS ===================== -->
+  <section>
+    <span class="label">Three final reviews · a fresh reviewer each time</span>
+    <h2>No critical finding; every important one fixed first</h2>
+    <p class="lede">Each fix has a test that failed before it passed. Minor findings are logged as deferred in D-071, D-076 and D-077.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Review</th><th>What it found</th><th>Status</th></tr>
+      <tr><td>The week-4 push</td><td>The lead's timing trusted the model's date; a second decision erased the model's rule-out notes; the lead bar's per-week false-alarm rate was understated</td><td class="ok">fixed; rate written into D-071</td></tr>
+      <tr><td>The transfer set</td><td>My comparison with Olist's false-alarm rate was wrong (3 to 42%, not "near 10%"); a causal claim went past the evidence; the sealed set did not avoid shake-out cases</td><td class="ok">corrected; 0 of 15 were copies</td></tr>
+      <tr><td>The MCP server</td><td>The process spending cap almost never refused; Claude Desktop would not have found your data; a failed run left a stub file; the reply over-claimed re-runs</td><td class="ok">fixed</td></tr>
+    </table></div>
+  </section>
+
+  <!-- ===================== YOUR CALLS ===================== -->
+  <section>
+    <span class="label">Decisions · yours and mine</span>
+    <h2>What you decided, what I decided, and what waits on you</h2>
+    <div class="calls">
+      <div class="call"><h3>B1+ stays the baseline; the target stays where it was (yours)</h3><p>The held-out result is reported against B1+ as D-059 set it, with B1+ given the lead bar shown beside it so no reader finds it later.</p><span class="rec">Done: missed, and published as missed.</span></div>
+      <div class="call"><h3>Columns fixed before the results were opened (yours)</h3><p>The outside review asked for false alarms, missed changes, costly misroutes and triage. You chose to write them into D-074 first; the report was then committed unopened, and the re-score matched it exactly.</p><span class="rec">Done.</span></div>
+      <div class="call"><h3>Second dataset: full parity, small set, with a crash-only shake-out (yours)</h3><p>You chose approach B and let me download the data and look at clean totals only. The shake-out found no crash; I read only run and error counts.</p><span class="rec">Done.</span></div>
+      <div class="call"><h3>MCP: draft only, with the mcp dependency (yours)</h3><p>The calling model may start an investigation and read the draft; it may never approve or deliver one.</p><span class="rec">Done.</span></div>
+      <div class="call"><h3>The analyst review moves to after week 5 (yours, today)</h3><p>Week 5 stays polish: README, website, demo video. The review of ten reports each waits until those exist.</p><span class="rec">Moved.</span></div>
+      <div class="call"><h3>Still waiting on you</h3><p>Explain-back stops after each task, or the log-only rule? The messy-notes and injection stress sets? May WhyChain's dependencies be installed for a head-to-head? Which product notes to write (I suggest the data-flow page and the benchmark page)? And a first paid investigation through the MCP server.</p><span class="rec">Your call, any time.</span></div>
+    </div>
+    <p class="lede">Every ruling I made on your behalf this week, with its cost if wrong, is in <span class="mono">docs/summaries/week-4-rulings.md</span>.</p>
+  </section>
+
+  <!-- ===================== MODULES ===================== -->
+  <section>
+    <span class="label">The explain-back log · docs/GATES.md, Gates 46 to 52</span>
+    <h2>Every module, in one line</h2>
+    <div class="modules">
+      <div class="module"><span class="g">GATE 46 · LEAD TEST</span><h3>A lower bar for the agent's one written lead</h3><p>Timed by code against the entry's own date; closes half the gap.</p></div>
+      <div class="module"><span class="g">GATE 47 · TRIED</span><h3>A flag must account for the move</h3><p>Built, measured, failed its pass rule, switched off.</p></div>
+      <div class="module"><span class="g">GATE 48 · FREEZE</span><h3>The freeze and the sealed held-out set</h3><p>Generated once, count only, a deny rule, no copies of dev.</p></div>
+      <div class="module"><span class="g">GATE 49 · COLUMNS</span><h3>Error kinds and triage</h3><p>False alarms, missed changes, misroutes; fixed before opening.</p></div>
+      <div class="module"><span class="g">GATE 50 · NEW DATA</span><h3>A second dataset by configuration</h3><p>A converter, two views, three metrics; no agent code.</p></div>
+      <div class="module"><span class="g">GATE 51 · SPLITS</span><h3>Shake-out, transfer, crash-only runs</h3><p>Find crashes without seeing a score.</p></div>
+      <div class="module"><span class="g">GATE 52 · MCP</span><h3>The MCP server, draft only</h3><p>Three tools; the graph stops at the pause; capped spend.</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== NEXT ===================== -->
+  <section>
+    <span class="label">Next week</span>
+    <h2>What week 5 has to do</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Week 5 should…</th><th>Because this week…</th></tr>
+      <tr><td>put the results at the top of the README, with a diagram and a short recording</td><td>the repo is public with a missed target the README does not yet explain</td></tr>
+      <tr><td>build the website (direction D) and the demo video from saved runs</td><td>the MCP server and the reports exist; nothing yet shows them to a visitor</td></tr>
+      <tr><td>write the walkthrough: one investigation through the code, and likely interview questions</td><td>the gates log is 2,000 lines; you need one path you can explain end to end</td></tr>
+      <tr><td>write SCALING.md and a thresholds table</td><td>"how did you pick these numbers?" now has two datasets of answers</td></tr>
+      <tr><td>run one paid investigation through MCP, if you agree</td><td>the server is tested with a scripted model only</td></tr>
+    </table></div>
+    <p class="lede">After week 5: the analyst review (your call), and the v2 list: the agent's answer following code's "no real change", a per-dataset segment band, and the cascade's confidence.</p>
+  </section>
+
+  <footer>
+    <span class="mono">Sherlog · week 4 summary · numbers from evals/results/week4_push_final.md, heldout_olist.md, heldout_olist_columns.md, heldout_olist_cascade.md, transfer_online_retail.md, the backtest reports and docs/EVAL_REPORT.md, 2026-12-02</span>
+    <span>The change logs, pipeline logs, owners files, dashboards, incidents and outbox are simulated for this project; real events are "consistent with", not proven. Olist data: CC BY-NC-SA 4.0. UCI Online Retail: CC BY 4.0.</span>
+  </footer>
+</div>
