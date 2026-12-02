@@ -10,3 +10,5 @@ data/
 runs/
 .cache/
 traces/
+# the website's data files are written by scripts/export_site_data.py and committed (D-078)
+!site/data/

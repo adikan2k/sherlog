@@ -1,0 +1,250 @@
+[
+  {
+    "id": "F-024",
+    "title": "On a second dataset the statistics weaken, and the model does not make up for it",
+    "date": "2026-12-02 (week 4, the transfer set, D-076)",
+    "what_broke": "on 15 sealed cases on UCI Online Retail, cause-type accuracy fell for every row that stands on Sherlog's statistics, by about the same amount: the agent from 0.86 (Olist held-out) to 0.67, B1+ from 0.85 to 0.60, `b1plus_lead` and the cascade from 0.88 to 0.67. The agent, the cascade and `b1plus_lead` gave the same answer on every case.",
+    "how_found": "the one transfer run (`evals/results/transfer_online_retail.md`, $0.40), on the frozen agent with configuration only. The calibration had predicted the first failure below before any case existed.",
+    "fix": "none here. Each is a v2 candidate with a pass rule to write first: a per-dataset segment band width calibrated like the other thresholds; a completeness check that asks whether the empty day is spread across segments (a lost load) or concentrated in one (a business change); a band that knows the data's own noise level. None was tuned on these cases, and these cases are no longer blind.",
+    "before_after": "Olist held-out -> transfer, cause type: agent 0.86 -> 0.67; B1+ 0.85 -> 0.60; triage 0.96 -> 0.93 (agent). No agent code changed.",
+    "taught": "1. The configuration-only design held: a new dataset ran end to end, through every row, with no agent code change and no crash.\n2. What may not carry over is the calibration baked into agent constants (the segment band width, the completeness ratio); the dimension choices made for this dataset (basket bands, a customer type that is 93% one segment) are an equally plausible cause, and 15 cases cannot tell them apart. The per-metric thresholds carried over because they are re-measured per dataset; the constants were set once, on Olist.\n3. The model again added nothing over the rules on cause type. It matched `b1plus_lead` case for case."
+  },
+  {
+    "id": "F-023",
+    "title": "The held-out target was missed: the agent ties B1+",
+    "date": "2026-12-02 (week 4, the one held-out run)",
+    "what_broke": "D-059's target, fixed in advance: on sealed held-out cases the agent beats B1+ by at least +0.15 on cause type, with where and owner ahead. On the 40 held-out cases the agent scores 0.86 on cause type against B1+'s 0.85: +0.01 [-0.05, +0.07]. Where is -0.04 [-0.15, +0.07] and owner +0.07 [-0.02, +0.18]. No difference against B1+ is claimable, and +0.15 is outside the interval.",
+    "how_found": "the held-out run, once, on the agent frozen at `freeze-week4` (`evals/results/heldout_olist.md`, $0.90).",
+    "fix": "none. D-059 says the result is published as it is and the target is not lowered. Any agent change from here is \"v2\", reported in its own table, because held-out is no longer blind.",
+    "labels": {
+      "before_after": "Before / after (dev -> held-out), agent minus B1+"
+    },
+    "before_after": "cause type +0.06 [+0.01, +0.12] -> +0.01 [-0.05, +0.07]; where +0.05 -> -0.04; owner +0.13 [+0.06, +0.21] -> +0.07 [-0.02, +0.18]. The agent's own cause-type score barely moved (0.88 -> 0.86); B1+ rose (0.82 -> 0.85), mostly on traced changes (0.67 -> 0.90).",
+    "taught": "1. The dev lead was partly tuning and partly the draw. The lead test (D-071) won 8 dev cases and rescued no held-out case: B1+ already caught 9 of the 10 traced held-out changes.\n2. The agent and B1+ miss the same five held-out cases, because the agent's verdict rests on the same scan. An agent built on a detector cannot beat that detector by much on \"did something happen, and what kind\".\n3. Where the agent is clearly ahead is against a single prompt (B0: +0.33 cause type, +0.44 owner; B0 calls 0.88 of data bugs a business change) and a ranker (+0.63). What it adds over the rules is the written, re-runnable report, which this scoreboard does not score.\n4. One thing got worse with the model in the loop: naming the segment on untraced business changes (0.37 against B1+'s 0.60)."
+  },
+  {
+    "id": "F-022",
+    "title": "The held-out set could not avoid dev weeks",
+    "date": "2026-12-01 (week 4, the freeze)",
+    "what_broke": "`generate --split heldout` stopped at case 3 of 40: `segment_drop` found no draw that passed in 41 tries. Nothing was written, so the seal held.",
+    "how_found": "the first held-out generation run. Counting with the dev cases only: of each metric's eligible weeks (history, no real event, quiet on the untouched data, every check passing), dev already uses 21 of 25 on orders, 22 of 25 on revenue and 10 of 10 on late rate. Only delivery days (0 of 34) was free. D-073's rule \"never on a dev case's (metric, week)\" left 3 or 4 weeks a metric.",
+    "fix": "D-073 amended, as its own revisit line said. Dev weeks are allowed, and the guard is narrowed to exact copies: a held-out draw may not repeat a dev case's template, metric, week and planted change (`case_key`). The first narrowing, (template, metric, week), still failed at the first `mix_shift`: dev's 8 mix shifts sit on the only 5 late-rate weeks where one passes its self-check. Test-first both times: the copy test failed before each change; one test pins that another template's week is allowed, one that a different planted change on the same week is not a copy.",
+    "before_after": "generation failed at case 3 (dev weeks avoided), then at case 6 (template and week avoided), then at case 32 (redraw budget) -> see the BUILD_LOG entry for the final run.",
+    "taught": "Olist has only about 25 quiet, well-checked weeks per metric, and 112 dev cases already sit on almost all of them. Held-out cases are new planted changes on the same weeks the thresholds were tuned on, so they test tuning to the dev *cases*, not to the dev *weeks*. That limit goes into the held-out report. The second dataset is the test of new ground."
+  },
+  {
+    "id": "F-021",
+    "title": "Quiet late-rate weeks flagged by a segment that does not move the total",
+    "date": "2026-12-01 (week 4 push)",
+    "what_broke": "on three quiet late-rate weeks (dev-069, dev-072, dev-108) both B1+ and the agent answered \"business change\". A small segment's late rate left its own band while the total moved 0.0003 to 0.0006 points, inside its band; putting the segment back moves the total *further* from its baseline (dev-069: MG +0.40 points, cool_stuff +0.29, against +0.06 observed).",
+    "how_found": "the week-3 final eval's error analysis.",
+    "labels": {
+      "fix": "Fix tried",
+      "before_after": "Before / after (`evals/results/week4_push_a.md` -> `evals/results/week4_push_c_tried.md`, $0.66)"
+    },
+    "fix": "D-072. With the total inside its band, a flag counts only if putting the segment back closes half of the move.",
+    "before_after": "- B1+'s quiet and red-herring misses went 3 -> 0.\n- The agent's went 4.0 -> 2.67 cases; it needed to fall by 2.\n- Five business cases got worse in both rows (dev-004, 011, 039, 041, 042), and \"business, no trace\" fell 0.80 -> 0.63. The agent was no longer significantly ahead of B1+ (+0.05 [-0.00, +0.11]).\n- The pass rule failed, and no single fix could pass it, so C was reverted. The three quiet weeks stay open.",
+    "taught": "1. \"Does putting it back close half the gap?\" is the right question for a segment's own band flag, and the wrong one for a share flag. A mix shift is spread across segments by definition. It is also wrong when the put-back overshoots because the rest of the business grew.\n2. **A second defect:** with no flag counting, code supported \"no real change\" on dev-069 and dev-072 in every run, yet the model's final answer abstained (dev-072, 3 of 3) or named a business change (dev-069, 1 of 3). The agent's answer does not always follow code's supported verdict. That is for after the freeze, measured on held-out, not tuned on dev now."
+  },
+  {
+    "id": "F-020",
+    "title": "Business changes hidden inside a band too wide to see them",
+    "date": "2026-12-01 (week 4 push, from the week-3 final eval's error analysis)",
+    "what_broke": "14 dev business changes were answered \"no real change\" by both B1+ and the agent, every one at the \"something happened\" gate: the total sat inside its normal band and no segment was flagged. The 2017 bands are very wide because their history holds Olist's launch ramp-up (dev-014: revenue fell 38% with the band's low edge at -38.1%). In 8 traced cases the model had named the right entry and the right segment, and putting that segment back restored the total, but the segment scored 2.2 to 3.9 spreads, under the claim bar (revenue 4.0, orders 3.5).",
+    "how_found": "error analysis of the saved runs of every business case both rows missed.",
+    "root_cause": "one bar for every flag. A segment the model reads from a written entry is held to the same bar as any segment of any week, which was set for B1+'s keyword rule testing every entry it links.",
+    "fix": "D-071, the lead test. The agent's one written lead gets `lead_k` 2.0 (from a per-segment-week backtest on clean data), if putting the segment back closes at least half of the move and the timing rule passes. One fix after the first eval: the lead's statistic leaves out the share move (dev-106, a red herring that passed on its share alone); chosen after seeing that case.",
+    "before_after": "115 dev cases, 3 runs, replies cached ($0.00). Agent cause type 0.81 -> 0.88; against B1+ -0.01 [-0.05, +0.03] -> +0.06 [+0.01, +0.12]; owner +0.06 -> +0.13 [+0.06, +0.21]; traced family 0.70 -> 0.96 (B1+ 0.67). Eight cases gained (dev-073, 074, 076, 077, 087, 088, 098, 101), none lost. Quiet and red-herring wrong runs 4.0 -> 4.0 cases. First run before the one fix: cause type 0.87, wrong runs 4.33 (dev-106 1/3). The 6 untraced business misses (no entry to read) are still missed: that needs a growth-aware band (approach B, not built).",
+    "taught": "the extra row was worth building. `b1plus_lead` (B1+ with the same bar) also reaches 0.88 with no new false alarm, so on dev the gain comes from the lower bar and the \"closes half\" check more than from the model's reading. The multiple-testing argument for keeping the bar from B1+ did not show on 18 quiet and red-herring cases. Reports: `evals/results/week4_push_a_first.md`, `evals/results/week4_push_a.md`."
+  },
+  {
+    "id": "F-019",
+    "title": "The timing rule threw away correctly read traces",
+    "date": "2026-12-01 (week 3, the final eval)",
+    "what_broke": "the agent lost to B1+ on cause type, -0.07 [-0.12, -0.02] (0.75 vs 0.82), and on the traced business cases, 0.54 vs 0.67, so D-064's pass rule failed. The agent abstained in 28 of 345 runs.",
+    "how_found": "error analysis of the saved runs of every case the agent lost (dev-005, 009, 076, 079, 086, 097, 100, 110, real-003): the right hypothesis was there, sourced to the right entry and claim-flagged (dev-100 read \"Curitiba and its state\" as PR), but left unclear with \"the claimed start ... is more than 2 days from the first low day\". 40 runs had a hypothesis fail on timing; in 38 the claimed start was the cited entry's date; 19 of the 28 abstentions came from it.",
+    "root_cause": "the timing rule (D-041) reads the claimed start as the day the change began. A change-log entry is written when the change is decided or announced, up to 6 days before it shows in the data; the model, correctly, gave the entry's date.",
+    "fix": "D-070. With a cited business entry, the change may show after the claimed start, up to the end of the alert week; a low day more than 2 days before it still fails. Two tests.",
+    "before_after": "same code otherwise, 115 dev cases, 3 runs; the loop's model replies all came from the cache ($0.06). Agent cause type 0.75 -> 0.81; against B1+ -0.07 [-0.12, -0.02] -> -0.01 [-0.05, +0.03] (level); owner -0.02 -> +0.06 [+0.01, +0.13] (ahead); traced family 0.54 -> 0.70 (B1+ 0.67); abstentions 0.08 -> 0.02. Ten cases gained, none lost (dev-005, 009, 079, 082, 086, 096, 097, 099, 100, 110). Reports: `evals/results/week3_final_eval_before_d070.md`, `evals/results/week3_final_eval.md`."
+  },
+  {
+    "id": "F-018",
+    "title": "Parallel runs raced on one cached reply",
+    "date": "2026-12-01 (week 3, the final review, finding I3)",
+    "what_broke": "the agent and B2 rows share their first prompt. With workers, both missed the cache at once: two paid calls, different hypotheses for the two rows (noise in \"agent vs B2\"), the last write winning the cache (a later replay could get the other row's reply), and a third thread could read a half-written file.",
+    "fix": "one lock per cached prompt around check, call and write, and an atomic write (`os.replace`). A test: three threads, one prompt, one paid call. Also (I4) a run finished before the money ran out is kept, every run cut short is named, and (I5) a test now refuses calls the way the real client does.",
+    "before_after": "the cancelled final eval had made no model call when it was stopped."
+  },
+  {
+    "id": "F-017",
+    "title": "The claim test's bar did not match what was tested",
+    "date": "2026-12-01 (week 3, the final review, findings I1 and I2)",
+    "what_broke": "(1) the agent's route accepted any hypothesis citing a business entry, including ruled-out and non-business ones, for up to 15 segments per entry; the bar was calibrated for one. (2) B1+'s rule links a state name to both state dimensions, but the backtest scored only the segment the generator wrote about, so B1+ tested two segments at a bar set for one.",
+    "fix": "the agent's route takes only live business-change hypotheses and at most 2 segments per entry (the most a case entry names); the backtest counts the generator's segment and every segment B1+'s rule links. New bars: orders 3.5, revenue 4.0, delivery days 3.0 (was 2.5); late rate 4.5, above its share bar, so by D-064's stop rule the claim test is off for late rate. Findings are re-sorted after the agent's claim flags (M1).",
+    "before_after": "measured in the week-3 final eval; no eval ran on the old bars."
+  },
+  {
+    "id": "F-016",
+    "title": "A model-written dimension name reached raw SQL",
+    "date": "2026-12-01 (week 3, the final whole-branch review, finding C1)",
+    "what_broke": "a hypothesis's pairs went into `restore()` from the classify and cascade paths with no check, and `restore()` writes the dimension into SQL. Only the put_it_back tool checked it. The reviewer showed a dimension such as `CAST((SELECT content FROM read_text('<file>')) AS INTEGER)` runs on the read-only connection and puts a local file's text into the error message. It needs an event week and a mixed hypothesis, so it was unlikely, but it broke two hard rules (every model-written query through the guard; read-only and nothing leaks).",
+    "how_found": "the fresh reviewer, with a probe test.",
+    "fix": "`restore()` refuses a pair outside the metric's dimensions before any SQL is written (its evidence then has no query), and `hypothesize` drops such pairs when the hypotheses are made. Two tests.",
+    "before_after": "before, the probe read a file; after, `cannot_run: unknown dimension`."
+  },
+  {
+    "id": "F-015",
+    "title": "The search_docs tool spends the agent's steps",
+    "date": "2026-11-30 (week 3, the share-test eval)",
+    "what_broke": "step-limit stops went from 21 to 41 of 90 agent runs. The model called search_docs 234 times (2.6 a run, up to 6), mean steps 9.2 -> 10.8. 5 of the agent's 10 lost runs newly stopped at the limit (dev-001 run 2, dev-008 run 1, dev-014 run 1, dev-022 run 2, dev-024 run 0).",
+    "how_found": "comparing the share-test eval with the F-014 check, run by run: stop reasons and tool calls of every run whose cause type changed.",
+    "root_cause": "a search is one of the 12 loop steps, like a SQL query, and the model searches early (often its first call) on cases where no document changes the answer. None of the dev cases needs a document yet: the retrieval cases come in Task 12.",
+    "fix": "not yet. Options: code runs one search from the alert before the loop and shows the top hits, so the model rarely needs to search; or searches take no step but are capped.",
+    "before_after": "21 -> 41 of 90 runs at the step limit with search_docs; after D-058 (a served search uses no step, 2 a run), 26 of 90 (`evals/results/week3_step_budget.md`). Searches served 234 -> 150. The agent's cause type 66 -> 71 of 90 (7 runs gained: dev-008, dev-010, dev-014, dev-022 x2, dev-024, dev-030; 2 lost: dev-027 runs 0 and 1, a quiet week answered as a business change). Against B1+: -0.07 [-0.12, -0.02] -> -0.01 [-0.09, +0.04], level. Owner 0.68 -> 0.73, why 0.62 -> 0.68."
+  },
+  {
+    "id": "F-014",
+    "title": "A SQL result's row order changed between runs of the same code",
+    "date": "2026-11-30 (week 3, measuring D-053)",
+    "what_broke": "luna's dev-004 run 1 stopped at the step limit in the three-run luna eval, then finished in 11 steps in the escalation eval, with no code change on its path. So the escalation fired on 18 runs, not the 19 the replay predicted, and the eval made $0.03 of fresh calls where it should have made none.",
+    "how_found": "checking the escalating row against the replay's prediction run by run; diffing the two saved investigations. Every tool call and result matched up to the ninth call, a `run_sql` the model wrote with no ORDER BY: the same 15 rows came back in a different order.",
+    "root_cause": "DuckDB returns rows in no fixed order unless the query asks for one, and parallel execution makes that order change from run to run. The rows went into the prompt as they came, so the prompt changed and the cache missed (the same family as F-013).",
+    "fix": "three causes, found one at a time by running the same eval twice and diffing every saved run. (1) A query with no ORDER BY: the guard adds ORDER BY ALL (D-054). (2) Ties under the model's own ORDER BY (`ORDER BY rows DESC`, dev-004 and dev-017): the guard appends the output column numbers as tie-breakers (D-054, amended). (3) A value on the 6-digit rounding edge: the true 2143.925 came back as 2143.9249999999997 and rounded the other way (dev-001): every float is rounded to 12 digits first, in tool results and in the B1+ summary (D-052, amended). Not covered: a `SELECT *` with its own ORDER BY that leaves ties.",
+    "before_after": "1 of 90 luna runs took a different path between two evals of the same code. A second pass of the escalation eval, same code again, moved a different run the other way (dev-001 run 0 now finished without escalating, dev-004 run 1 escalated) and spent $0.18 on fresh calls; the scores happened to come out identical. After all three fixes, two passes of the escalation eval (b1plus, agent, escalating; 30 dev cases, 3 runs): the second spent $0.00, every score matched, and no saved run differed from its twin in any tool call or result (270 model runs)."
+  },
+  {
+    "id": "F-013",
+    "title": "The model's prompts changed between runs of the same code",
+    "date": "2026-11-30 (week 3, measuring D-051)",
+    "what_broke": "a re-run that should have reused every cached model reply made 179 fresh calls. dev-014 run 0 took a different path from its third tool call and reached a different answer, with no code change on its path.",
+    "how_found": "a run that lost its right answer under D-051 without the model disagreeing; diffing its saved investigation against the previous run's.",
+    "root_cause": "DuckDB sums floats in parallel, so the last digits of a sum change from run to run (6399.320000000001, then 6399.32). Tool results went into the prompt with every digit, so the prompt changed, the cache missed, and the model answered afresh. The adjudicator was never affected (it compares to a relative 1e-9).",
+    "fix": "D-052, round the floats in tool results to 6 significant digits.",
+    "before_after": "see BUILD_LOG (two passes of the same code; the second should make no fresh call)."
+  },
+  {
+    "id": "F-012",
+    "title": "The classify step can contradict the adjudicated cause",
+    "date": "2026-11-30 (week 3, the checkpoint re-run)",
+    "what_broke": "on two quiet weeks (dev-027 run 1, dev-030 run 1), the only supported hypothesis was \"no real change\" and the adjudicator said \"one cause survived (h1)\", but the classify step's model answered \"internal business change\", with high confidence. No override caught it: the overrides check data bugs, dashboard and definition claims, and \"no change\" against flags, but not a business answer against a quiet week.",
+    "how_found": "reading the re-run's remaining wrong runs.",
+    "root_cause": "after D-041 and D-050, code decides every hypothesis, but the cause type is still the model's pick, checked only by B1+'s facts, not by which cause the adjudicator kept.",
+    "fix": "tried and undone (D-051). Making the cause type the adjudicated winner's fixed these 2 runs but broke 6 others: on within-band business weeks (dev-001, dev-007, dev-011 x3, dev-014) the model ruled out \"no real change\" after putting the segments back, code's in-band test supported it anyway (D-050), and the model's classify pick, \"business change\", was the right answer. Agent cause type 65 -> 60 of 90. Still open; the fix belongs with F-007: code should test the model's in-band business claim instead of choosing between the two readings.",
+    "before_after": "2 of 90 agent runs, unchanged. The undone attempt: 65 -> 60 of 90."
+  },
+  {
+    "id": "F-011",
+    "title": "The model's hypothesis list decided what got tested",
+    "date": "2026-11-30 (week 3, error analysis of the checkpoint eval)",
+    "what_broke": "the agent trailed B1+ by 0.24 on cause type (0.42 vs 0.67), and the whole gap was abstentions on cases B1+ got right. In 22 of the 29 abstaining runs, the model had ruled out the true cause, or had never proposed it, so code never tested it:\n- never proposed: dev-002 (all 3 runs) proposed one data-bug hypothesis, ruled it out, and left the flagged segments untested;\n- ruled out against the evidence: a truncation case's data bug while a check had failed (dev-021), \"no real change\" on two quiet weeks (dev-027, dev-030), definition and dashboard bugs whose rules pass (dev-024, dev-023, dev-026).",
+    "how_found": "error analysis of the checkpoint, reading every abstaining run's hypotheses (labels, pairs) against B1+'s facts.",
+    "root_cause": "D-041 let code decide \"supported\" but left two things with the model: which causes exist to be tested, and a rule-out that ended testing. Both are unchecked model choices sitting before the code rules.",
+    "fix": "D-050. Code adds a hypothesis for every cause its own stages point to (failed check, mismatch, new definition, each top flagged segment, no change), and a passing test outranks the model's rule-out. Six tests.",
+    "before_after": "agent cause type 0.42 [0.28, 0.57] -> 0.72 [0.58, 0.86]; abstained 29 of 90 runs -> 0 of 90. No run that was right before went wrong (paired by case and run; the model's earlier replies were cached, so only code changed). Against B1+: -0.24 [-0.36, -0.14] -> +0.06 [-0.02, +0.16], level within noise. Right answers supported by model hypotheses alone: 40 runs, by code's alone: 15, by both: 3."
+  },
+  {
+    "id": "F-010",
+    "title": "A missing day counted as three causes",
+    "date": "2026-11-30 (week 3, error analysis of the checkpoint eval)",
+    "what_broke": "on dev-016 (missing day) and dev-019 (partial day), 3 agent runs had three supported data-bug hypotheses, one per table (orders, order_items, order_payments). The adjudicator counted \"3 causes survived; exactly one is needed\" and abstained.",
+    "how_found": "reading the abstaining runs' hypotheses and adjudicator reasons.",
+    "root_cause": "causes were counted by type and object, and a data bug's object is its table. A missing day fails the checks on every table that day touches.",
+    "fix": "data bugs count as one cause whatever their table (D-050, item 3). The classification still names one table, as before.",
+    "before_after": "3 of 90 agent runs abstained this way at the checkpoint; 0 of 90 in the re-run (dev-016 and dev-019 are now 3/3)."
+  },
+  {
+    "id": "F-009",
+    "title": "A big segment \"explained\" a broad drop just by being big",
+    "date": "2026-11-30 (week 3, the checkpoint's smoke run, before the eval)",
+    "what_broke": "in the strike week (orders −47%), the agent named credit card (about three-quarters of orders) among six segments. Putting credit card back restored the total into its band, so the calendar rule saw a segment that \"explains\" and answered \"internal business change\", routed to payments. The right answer is an external event. Also, the model named six segments, so the put-it-back test (3 at most) never matched its hypothesis.",
+    "how_found": "the one real smoke investigation before the checkpoint eval.",
+    "root_cause": "\"the total comes back\" is necessary but not sufficient. A segment big enough restores any broad move.",
+    "fix": "\"explains\" also needs the rest of the total to be normal without the claimed segments (D-046 amended). No threshold is involved; it uses the total's own band. Hypotheses are capped at 3 segments. Three tests on the toy shop, including a broad 30% drop where 95% of the shop is put back.",
+    "before_after": "the smoke run answered \"internal business change, payments\"; after the fix, see BUILD_LOG."
+  },
+  {
+    "id": "F-008",
+    "title": "The test loop runs out of steps before it labels",
+    "date": "2026-11-30 (week 2, error analysis of the first full eval)",
+    "what_broke": "20 of 90 agent runs hit the 12-step limit. Their hypotheses that were never labelled stayed \"unclear\".",
+    "how_found": "`stop_reason` in the saved runs.",
+    "root_cause": "the model spends steps on more tools (average 9.8 steps) and labels last. The prompt shows the steps left but not how many hypotheses still need a label.",
+    "fix": "none this week (week 3). Proposed: show the unlabelled count beside the steps left, and allow labelling several hypotheses in one step.",
+    "before_after": "before, 20 of 90 runs. After: to be measured in week 3."
+  },
+  {
+    "id": "F-007",
+    "title": "The agent says \"no real change\" with confidence on real causes",
+    "date": "2026-11-30 (week 2, error analysis of the first full eval)",
+    "what_broke": "29 of 90 agent runs answered \"no real change\" with medium or high confidence on a case with a real cause.\n- 7 were dashboard or definition cases (wrong_date_column 2, freight_excluded 2, counting_rule_changed 3). B1+'s own facts (a mismatch, a new version) contradicted the answer.\n- 22 were changes that stayed inside the noise band: two_dim_drop 9, mix_shift 6, segment_drop 3, timezone_shift 3, two_causes 1.",
+    "how_found": "error analysis of the first full eval; the final review had predicted the first group (I5).",
+    "root_cause": "the classify overrides only blocked \"no change\" while a segment was flagged. For the band group, the agent inherits B1+'s calendar-blind band (F-001): its evidence says \"inside the band\", so \"no change\" looks supported.",
+    "fix": "the first group is fixed by D-040 (\"no real change\" refused against a mismatch, a new definition or a moved total; a supported \"no change\" needs quiet facts), measured in the second eval. The band group waits for week 3's calendar-aware band.",
+    "before_after": "before, 29 of 90 runs. After the D-040 fix: see the second eval."
+  },
+  {
+    "id": "F-006",
+    "title": "The model will not support a cause nobody documented",
+    "date": "2026-11-30 (week 2, error analysis of the first full eval)",
+    "what_broke": "in 33 of 90 agent runs no hypothesis survived, so the agent abstained. The code rules barely acted: 2 downgrades, both failed re-runs. The model itself labelled 38 hypotheses \"unclear\" and 16 \"ruled out\". In 17 of those 33 runs the scan had flagged a segment. Example: dev-002, where `price_band = 50-100` was 4.4 spreads outside its band. The model wrote \"no supporting change-log explanation; whether an undocumented change…\" and labelled it unclear.",
+    "how_found": "error analysis of the saved runs (evals-skills: look before fixing).",
+    "root_cause": "the test-loop prompt never says what \"supported\" means. The model reads it as \"the reason is known\", not \"the evidence shows the claimed move\". The spec's right answer for an undocumented business change is supported with cause id \"unknown\" (DESIGN 5.1).",
+    "fix": "none this week (owner's call, 2026-11-30: week 3). Decided (D-041): code labels \"supported\" from the cited evidence, and the model only proposes, tests and rules out. A prompt-only fix was considered and rejected; the cloud-RCA study found prompts alone do not fix agent reasoning.",
+    "before_after": "before (first eval, pre-review code), agent cause type 0.22 [0.10, 0.37], abstained 0.46. After: to be measured in week 3."
+  },
+  {
+    "id": "F-005",
+    "title": "A dropped dashboard filter is too small to matter on Olist",
+    "date": "2026-11-29 (Week 2, Task 8)",
+    "what_broke": "the dropped-filter template (the dashboard stops excluding cancelled and unavailable orders) failed all 21 draws of its self-check. On Olist those orders are about 1.2% of all orders, so including them moves the dashboard about 1%, far under the 10% materiality bar.",
+    "how_found": "case generation.",
+    "fix": "left out of this week's plan (DESIGN-WEEK2 10.2's rule), so there are 30 cases, not 31. The template stays, tested on the toy. A dropped filter that would matter on Olist (for example a lost date window) would be a different, less realistic bug.",
+    "before_after": "0 of 1 case generated."
+  },
+  {
+    "id": "F-004",
+    "title": "The segment scan is noisy on the late rate",
+    "date": "2026-11-29 (Week 2, Task 5, clean-data backtest)",
+    "what_broke": "with the scan set as for every metric (±4 spreads, a 2% impact floor), it flags 34% of clean late-rate weeks against the 10% budget. Orders, revenue and delivery days are within budget (6–9%).",
+    "how_found": "the scan's own clean-data backtest, before any case was built (DESIGN-WEEK2 10.7).",
+    "root_cause": "each segment's weekly late rate rests on a few dozen deliveries, so it swings by several points on its own. And the late rate moves in multi-week episodes (F-001) that sit in each segment's history too.",
+    "fix": "none this week. Tuning the late rate's thresholds separately would fit them to make the numbers look good. B1+ and the agent both see the same noisy findings; the scoreboard reports it, and late-rate quiet weeks are where it will show.",
+    "before_after": "at ±3 spreads 53% of clean late-rate weeks were flagged; at ±4, 34%. After a calendar-aware band (F-001): to be measured."
+  },
+  {
+    "id": "F-003",
+    "title": "The first case set had labels no detector could see",
+    "date": "2026-11-29 (found by the final whole-branch review)",
+    "what_broke": "D-025 measured a planted change against the untouched copy of the same week. A detector only sees the week against its own recent past. dev-001 was labelled a business change though its week was only 2.9% off its baseline (dev-006 −1.6%, dev-007 +3.0%). The two \"nothing happened\" controls, and every eligible week, were still chosen by B1's own band, so B1's 2/2 on controls was guaranteed.",
+    "how_found": "the final review read the generator against the scoreboard and measured the built cases.",
+    "root_cause": "I fixed the \"detector picks its exam\" problem for planted cases (D-025) but not for the controls, and chose a materiality measure nobody could observe.",
+    "fix": "a planted business change must move its week at least 10% against the untouched data *and* leave the week at least 10% off its own 4-week baseline. Eligible weeks are those under 10% off their baseline; B1's band is not consulted.",
+    "before_after": "before, 7/15 on a set where 3 labels were unobservable and the 2 controls were chosen by B1. After, 7/15 on a set where every label is observable and no case was chosen by B1. Same score, now meaningful.",
+    "taught": "\"who chose the exam\" has to be asked of every case, including the controls."
+  },
+  {
+    "id": "F-002",
+    "title": "A believable mix shift is invisible on Olist's weekly late rate",
+    "date": "2026-11-29 (Week 1, Task 13)",
+    "what_broke": "the mix-shift trap cannot be planted at a believable size and still be \"meant to be found\". To be findable, a case must move the rate outside its normal band. Removing **90%** of every below-average state's deliveries in a week, which is most of the business, moves the late rate by +1.0, +1.9, +3.7, +3.1 and +6.7 points in five calm weeks. The bands there are ±2.6–4.3, ±3.8, ±3.2, ±7.2–8.2 and ±17–20 points; only one week clears.",
+    "how_found": "a feasibility check before writing the Olist mix-shift draw (Task 13).",
+    "root_cause": "the weekly late rate swings a few points on its own (F-001), and the states differ by only a few points from each other, so reweighting them cannot beat the swing.",
+    "fix": "D-025 changed what makes a case valid. A mix shift now only needs to move the overall rate more than 0.5 points while each planted segment's own rate holds within 0.5 points. B1's band need not notice. Three mix-shift cases are in the development set, and B1 is expected to miss most of them, which is the honest result.",
+    "before_after": "before, 0 of 3 mix-shift cases could be generated; after, 3 of 3 (11 redraws at most).",
+    "taught": "check that a trap can actually be planted before building the case set around it."
+  },
+  {
+    "id": "F-001",
+    "title": "The noise band is calendar-blind",
+    "date": "2026-11-29 (Week 1, Tasks 4, 10 and 11)",
+    "what_broke": "the band learns real events as normal swing, and compares the weeks after an event with a baseline that still contains it.\n- It misses the late-rate jump after the truckers' strike (12.8% against 5.7%, more than tripled) because the 20 weeks before hold the March 2018 crisis. The band there is ±24 points.\n- It flags the rebound after an event as a move: revenue after the World Cup (+38%, +45%), the late rate after Christmas (−6, −10 and −9 points). Those are 2 of 16 and 3 of 16 ordinary 2018 weeks, so 12.5% and 18.8% \"false alarms\", above the 10% trigger.\n- A planted São Paulo drop on 2018-08-06 was missed (−13.8% against a ±57% band) because the strike and the World Cup sit in its history.",
+    "how_found": "the first real baseline runs (Task 4), the first day-3 attempt (Task 10), and the clean-data backtest and real-event check (Task 11). Tables in `evals/results/backtest_olist.md` and `evals/results/events_olist.md`.",
+    "root_cause": "the baseline (median of 4 weeks) and the history (20 weeks) treat every week alike. Medians resist one odd week, not an episode of several, and not a baseline window that holds a holiday.",
+    "fix": "none in Week 1. The band's constants are frozen (D-013, D-023), and a trend adjustment would not help because trend is not the cause. Proposed for week 3, when the event calendar exists: leave known event weeks out of both the baseline and the history. That is a design change for the owner to approve.",
+    "before_after": "before, 2018 false alarms are revenue 12.5% and late rate 18.8%; the strike late-rate week is missed. After: to be measured.",
+    "taught": "a robust statistic is robust to outliers, not to episodes. And a backtest of false alarms says nothing about misses; the real-event check is what showed the miss.",
+    "updates": [
+      "All eight B1 misses on the first 15 cases are this failure: three segment drops, two two-dimension drops and three mix shifts, each material (at least a 10% move, or 0.5 points for a mix shift), each called \"no real change\" by the band. Before: 7 of 15. After: to be measured once a fix is approved."
+    ]
+  }
+]
