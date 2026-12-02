@@ -48,6 +48,7 @@ def judge_segments(
     total_baseline: float | None,
     contrib_skip: frozenset[date] = frozenset(),
     period: Period = WEEKLY,
+    k: float = SCAN_BAND_K,
 ) -> list[SegmentFinding]:
     """Judge each segment of one dimension against its own weekly history, by its band
     and by its contribution to the total (D-045; event weeks left out of that history)."""
@@ -76,7 +77,7 @@ def judge_segments(
             week,
             metric.change_as,
             data_start,
-            k=SCAN_BAND_K,
+            k=k,
             period=period,
             skip=contrib_skip,
         )
@@ -137,6 +138,7 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             total_baseline,
             ctx.skip_weeks,
             ctx.period,
+            ctx.config.scan_band_k or SCAN_BAND_K,
         )
         findings += judged
         evidence.append(

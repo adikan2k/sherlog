@@ -136,6 +136,7 @@ def baseline_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         week,
         metric.change_as,
         ctx.config.data_start,
+        k=ctx.config.band_k or BAND_K,
         skip_weeks=ctx.skip_weeks,
         period=ctx.period,
         skip=ctx.skip_weeks,

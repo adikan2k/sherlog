@@ -116,6 +116,10 @@ class DatasetConfig(BaseModel):
     views: dict[str, str] = {}  # view name -> SELECT statement
     pipelines: dict[str, PipelineConfig] = {}
     metrics: dict[str, MetricConfig] = {}
+    # set for a daily dataset by its own backtest (D-080); None keeps BAND_K and SCAN_BAND_K
+    band_k: float | None = None
+    scan_band_k: float | None = None
+    false_alarm_budget: float = 0.10  # the most quiet periods a test may flag
     # dimension -> segment -> other names it is written as (D-062: the state names)
     aliases: dict[str, dict[str, list[str]]] = {}
 

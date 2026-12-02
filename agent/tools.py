@@ -146,7 +146,7 @@ def _segment_history(inv, ctx, a: SegmentArgs):
         week,
         m.change_as,
         ctx.config.data_start,
-        k=SCAN_BAND_K,
+        k=ctx.config.scan_band_k or SCAN_BAND_K,
         period=ctx.period,
         skip=ctx.skip_weeks,
     )

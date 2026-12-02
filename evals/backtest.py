@@ -14,13 +14,15 @@ from pydantic import BaseModel
 from agent.baseline import judge_week
 from agent.changes import CHANGE_WINDOW_DAYS_BEFORE
 from agent.claims import claim_stat, lead_stat
+from agent.config import MetricConfig
 from agent.context import RunContext
 from agent.links import linked_pairs
-from agent.metrics import weekly_segments, weekly_series
-from agent.record import Alert, Investigation, Pair
+from agent.metrics import WeekValue, weekly_segments, weekly_series
+from agent.record import Alert, BaselineResult, Investigation, Pair, SegmentFinding
 from agent.restore import closes_half
-from agent.scan import judge_segments
+from agent.scan import SCAN_BAND_K, SCAN_MIN_IMPACT, judge_segments
 from agent.share import top_share_distance
+from agent.stats import BAND_K
 from agent.validate import validate_stage
 from evals.recipes import EvalConfig
 
@@ -39,6 +41,10 @@ class BacktestRow(BaseModel):
     max_claim: float | None = None  # the largest claim_stat of a segment a business entry
     # in the window names (D-064); None when no entry is in the window
     worst_claim: float | None = None  # the largest claim_stat in those entries' dimensions
+    # how many spreads out the total was, and the furthest segment that matters to it: the
+    # rate at any band follows from these (D-080); infinite when the past never varied
+    band_distance: float | None = None
+    scan_distance: float | None = None
     segment: str | None = None  # "dimension=segment" on a lead backtest row (D-071)
     lead_stat: float | None = None  # its lead_stat if putting it back closes half the move
 
@@ -102,6 +108,55 @@ def _period(eval_config: EvalConfig, week: date) -> str:
     return "all"
 
 
+def _all_series(ctx: RunContext, metric: MetricConfig):
+    """The metric's values, and each dimension's segment series, over the whole data. Daily
+    data is read one weekday at a time, like a run reads it, and put together (D-080)."""
+    first, last = ctx.config.data_start, ctx.config.data_end
+    starts = [first] if ctx.period.grain == "week" else [first + timedelta(i) for i in range(7)]
+    values: dict[date, float | None] = {}
+    by_dimension: dict[str, dict[str, dict[date, WeekValue]]] = {d: {} for d in metric.dimensions}
+    for start in starts:
+        series, _ = weekly_series(ctx.con, metric, start, last, ctx.period)
+        values |= {w: v.value for w, v in series.items()}
+        for d, merged in by_dimension.items():
+            found, _ = weekly_segments(ctx.con, metric, d, start, last, ctx.period)
+            for segment, one in found.items():
+                merged.setdefault(segment, {}).update(one)
+    return values, by_dimension
+
+
+def _judge(ctx: RunContext, metric: MetricConfig, values, week: date) -> BaselineResult:
+    return judge_week(
+        values,
+        week,
+        metric.change_as,
+        ctx.config.data_start,
+        k=ctx.config.band_k or BAND_K,
+        skip_weeks=ctx.skip_weeks,
+        period=ctx.period,
+        skip=ctx.skip_weeks,
+    )
+
+
+def _judge_segments(ctx: RunContext, metric: MetricConfig, dimension, segments, week, baseline):
+    return judge_segments(
+        dimension,
+        segments,
+        week,
+        metric,
+        ctx.config.data_start,
+        baseline,
+        ctx.skip_weeks,
+        ctx.period,
+        ctx.config.scan_band_k or SCAN_BAND_K,
+    )
+
+
+def _distance(r: BaselineResult | SegmentFinding) -> float | None:
+    """Spreads from the centre; infinite when nothing varied and this moved."""
+    return float("inf") if r.distance is None and r.status == "moved" else r.distance
+
+
 def backtest(
     ctx: RunContext,
     eval_config: EvalConfig,
@@ -115,18 +170,9 @@ def backtest(
     config = ctx.config
     rows = []
     for name, metric in config.metrics.items():
-        series, _ = weekly_series(ctx.con, metric, config.data_start, config.data_end)
-        values = {w: v.value for w, v in series.items()}
-        # each dimension's segment series once, judged week by week below
-        by_dimension = {
-            d: weekly_segments(ctx.con, metric, d, config.data_start, config.data_end)[0]
-            for d in metric.dimensions
-        }
-        week = config.data_start
-        while week <= config.data_end:
-            verdict = judge_week(
-                values, week, metric.change_as, config.data_start, skip_weeks=ctx.skip_weeks
-            )
+        values, by_dimension = _all_series(ctx, metric)
+        for week in ctx.period.walk(config.data_start, config.data_end):
+            verdict = _judge(ctx, metric, values, week)
             failed = []
             if with_checks and verdict.status != "too_little_history":
                 inv = Investigation(
@@ -136,21 +182,13 @@ def backtest(
             scan_flagged, distances, judged = [], [], []
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
-                    for f in judge_segments(
-                        d,
-                        segments,
-                        week,
-                        metric,
-                        config.data_start,
-                        verdict.baseline,
-                        ctx.skip_weeks,
-                    ):
+                    for f in _judge_segments(ctx, metric, d, segments, week, verdict.baseline):
                         if f.flagged:
                             scan_flagged.append(f"{f.dimension}={f.segment}")
                         if f.contrib_distance is not None:
                             distances.append(f.contrib_distance)
                         judged.append(f)
-            window = (week - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE), week + timedelta(days=6))
+            window = (week - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE), ctx.period.end(week))
             near = [(text, pair) for day, text, pair in business if window[0] <= day <= window[1]]
             max_claim = worst_claim = None
             if near and judged:
@@ -172,15 +210,23 @@ def backtest(
                     band_excluded=verdict.excluded_weeks,
                     failed_checks=sorted(set(failed)),
                     period=_period(eval_config, week),
-                    excluded_reason=eval_config.excluded(week),
+                    excluded_reason=eval_config.excluded(week, ctx.period),
                     scan_flagged=scan_flagged,
                     max_contrib=max(distances) if distances else None,
                     max_share=top_share_distance(judged),
                     max_claim=max_claim,
                     worst_claim=worst_claim,
+                    band_distance=_distance(verdict),
+                    scan_distance=max(
+                        (
+                            _distance(f) or 0.0
+                            for f in judged
+                            if f.impact is not None and f.impact >= SCAN_MIN_IMPACT
+                        ),
+                        default=None,
+                    ),
                 )
             )
-            week += timedelta(weeks=1)
     return BacktestResult(rows=rows)
 
 
@@ -192,28 +238,12 @@ def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
     config = ctx.config
     rows = []
     for name, metric in config.metrics.items():
-        series, _ = weekly_series(ctx.con, metric, config.data_start, config.data_end)
-        values = {w: v.value for w, v in series.items()}
-        by_dimension = {
-            d: weekly_segments(ctx.con, metric, d, config.data_start, config.data_end)[0]
-            for d in metric.dimensions
-        }
-        week = config.data_start
-        while week <= config.data_end:
-            verdict = judge_week(
-                values, week, metric.change_as, config.data_start, skip_weeks=ctx.skip_weeks
-            )
+        values, by_dimension = _all_series(ctx, metric)
+        for week in ctx.period.walk(config.data_start, config.data_end):
+            verdict = _judge(ctx, metric, values, week)
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
-                    for f in judge_segments(
-                        d,
-                        segments,
-                        week,
-                        metric,
-                        config.data_start,
-                        verdict.baseline,
-                        ctx.skip_weeks,
-                    ):
+                    for f in _judge_segments(ctx, metric, d, segments, week, verdict.baseline):
                         closes = closes_half(f.restored_change, verdict.change)
                         rows.append(
                             BacktestRow(
@@ -222,12 +252,11 @@ def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
                                 status=verdict.status,
                                 failed_checks=[],
                                 period=_period(eval_config, week),
-                                excluded_reason=eval_config.excluded(week),
+                                excluded_reason=eval_config.excluded(week, ctx.period),
                                 segment=f"{f.dimension}={f.segment}",
                                 lead_stat=(lead_stat(f) or 0.0) if closes else 0.0,
                             )
                         )
-            week += timedelta(weeks=1)
     return BacktestResult(rows=rows)
 
 
@@ -236,10 +265,10 @@ K_BUDGET = 0.10  # at most 10% of clean weeks flagged, in every period
 
 
 def choose_k_contrib(
-    result: BacktestResult, grid: list[float] = K_GRID
+    result: BacktestResult, grid: list[float] = K_GRID, budget: float = K_BUDGET
 ) -> tuple[dict[str, float | None], str]:
     """contrib_k per metric (D-045)."""
-    return choose_k(result, "max_contrib", grid)
+    return choose_k(result, "max_contrib", grid, budget=budget)
 
 
 def choose_k(
@@ -247,6 +276,7 @@ def choose_k(
     column: str,
     grid: list[float] = K_GRID,
     among_present: bool = False,
+    budget: float = K_BUDGET,
 ) -> tuple[dict[str, float | None], str]:
     """Per metric, the smallest k on the grid at which every period's clean-week flag
     rate (the week's `column` at least k) is within budget (None: no k fits, the test
@@ -273,7 +303,54 @@ def choose_k(
             cells = " | ".join(f"{rate(rows, k):.1%}" for k in grid)
             lines.append(f"| {metric} | {period} | {len(rows)} | {cells} |")
         chosen[metric] = next(
-            (k for k in grid if all(rate(rows, k) <= K_BUDGET for rows in periods.values())),
+            (k for k in grid if all(rate(rows, k) <= budget for rows in periods.values())),
             None,
         )
     return chosen, chr(10).join(lines) + chr(10)
+
+
+BAND_GRID = [2.5, 3.0, 3.5, 4.0, 5.0]  # both written before any daily run (D-080)
+SCAN_GRID = [3.5, 4.0, 5.0, 6.0]
+
+
+def choose_bands(
+    result: BacktestResult,
+    budget: float,
+    band_grid: list[float] = BAND_GRID,
+    scan_grid: list[float] = SCAN_GRID,
+) -> tuple[float | None, float | None, str]:
+    """The smallest (band_k, scan_band_k) at which every metric's and period's share of quiet
+    periods flagged, by the total's band or a segment's, is within budget, and the table
+    behind it. The band comes first: the smallest that fits with some scan band. When no
+    scan band fits, the smallest band that fits alone; None where nothing does. A failed
+    data check is not counted: no band changes it (the summary lists those). (D-080)"""
+    groups: dict[tuple[str, str], list[BacktestRow]] = {}
+    for r in result.rows:
+        if r.status != "too_little_history" and r.excluded_reason is None:
+            groups.setdefault((r.metric, r.period), []).append(r)
+
+    def out(distance, k):
+        # a band's edge itself is inside it, as in judge_week
+        return k is not None and distance is not None and distance > k
+
+    def rate(rows, band, scan=None):
+        hit = [out(r.band_distance, band) or out(r.scan_distance, scan) for r in rows]
+        return sum(hit) / len(rows)
+
+    def fits(band, scan=None):
+        return bool(groups) and all(rate(rows, band, scan) <= budget for rows in groups.values())
+
+    chosen = next(((b, s) for b in band_grid for s in scan_grid if fits(b, s)), None)
+    if chosen is None:
+        chosen = (next((b for b in band_grid if fits(b)), None), None)
+
+    columns = [(b, None) for b in band_grid] + [(b, s) for b in band_grid for s in scan_grid]
+    names = [f"band {b:g}" if s is None else f"band {b:g}, scan {s:g}" for b, s in columns]
+    lines = [
+        "| metric | period | judged | " + " | ".join(names) + " |",
+        "|---|---|---|" + "---|" * len(columns),
+    ]
+    for (metric, period), rows in groups.items():
+        cells = " | ".join(f"{rate(rows, b, s):.1%}" for b, s in columns)
+        lines.append(f"| {metric} | {period} | {len(rows)} | {cells} |")
+    return *chosen, chr(10).join(lines) + chr(10)
