@@ -1,0 +1,91 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Direction D (GAMEPLAN section 11): one dark ground, light text, one amber accent.
+   No gradients, no 3D. The page is dark by design, whatever the system setting.
+   The names are shadcn/ui's, so its components and our pages share one palette:
+   background = the ground, card = a panel, border = a rule, foreground = ink,
+   muted-foreground = secondary text, primary = the amber accent. `dim` is for labels. */
+:root {
+  color-scheme: dark;
+  --background: #0b0d10;
+  --foreground: #eceef1;
+  --card: #12151a;
+  --card-foreground: #eceef1;
+  --popover: #12151a;
+  --popover-foreground: #eceef1;
+  --primary: #ffb020;
+  --primary-hover: #ffc14d;
+  --primary-foreground: #0b0d10;
+  --secondary: #1a1e24;
+  --secondary-foreground: #eceef1;
+  --muted: #12151a;
+  --muted-foreground: #a3a9b2;
+  --dim: #8b929c;
+  --accent: #1a1e24;
+  --accent-foreground: #eceef1;
+  --destructive: #f2555a;
+  --border: #262b32;
+  --input: #262b32;
+  --ring: #ffb020;
+  --radius: 0.375rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono-face);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
