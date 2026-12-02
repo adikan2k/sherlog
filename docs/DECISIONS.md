@@ -741,3 +741,29 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** leaving it out (then the README cannot recommend a cascade with a held-out number); running it later, after v2 changes (then it would no longer be the frozen system).
 - **Revisit if:** the escalation rate is so high that it costs as much as the agent alone (D-043's condition).
 - **Outcome (2026-12-02, `heldout_olist_cascade.md`, $0.00, every reply replayed):** the B1+ and agent rows match the first report exactly. Cascade: cause type 0.88 [0.78, 0.97], where 0.71, owner 0.82, why 0.56, false causes 0.03, $0.0031 an investigation, 38% escalated. Against the agent: cause type +0.02 [+0.00, +0.05], where +0.07 [+0.02, +0.15] (claimable), owner -0.00, triage +0.02. Against B1+: nothing claimable. Two defects to carry into v2: its stated confidence is inverted (high 0.64 right on 28 runs, medium 0.95 on 92), and it names the cause less often than the agent (why 0.56 against 0.75). The revisit condition is not met: it costs 44% of the agent.
+
+## D-076 The transfer set: the frozen agent on UCI Online Retail (week 4; design 2026-12-02)
+- **Decision:** a second dataset, `online_retail` (UCI Machine Learning Repository, dataset 352; CC BY 4.0; 541,909 invoice lines of a UK online retailer, December 2010 to December 2011), run with configuration only on the agent frozen at `freeze-week4`. About 15 sealed cases, generated from their own seed and run once with six rows (B0, B1+, `b1plus_lead`, Adtributor, agent, cascade). The design is `docs/superpowers/specs/2026-12-02-transfer-set-design.md`; the plan is `docs/superpowers/plans/2026-12-02-transfer-set.md`.
+- **Why:** the gameplan's question, "does it work on data it was not built on?". Every Olist number so far comes from the data the stages and thresholds were built on. Two outputs matter equally: the transfer table, and the list of agent code changes the new data forces.
+- **The owner's rulings (2026-12-02):**
+  - **Approach B:** every kind of config the agent uses on Olist, sized for this data, and a small sealed set.
+  - **The assistant downloads and converts the raw file.** UCI publishes it as Excel; the loader reads CSV.
+  - **Hygiene:** the assistant may read the raw schema and clean weekly totals and run the fixed backtests. It never opens the transfer cases, and reads no transfer score before the one run is committed.
+  - **A crash-only shake-out is allowed:** one throwaway case per template from another seed. Only two things are read from it: whether each template drew, and each row's run and error counts.
+- **The builder's calls (the design's section 8):**
+  - **Three metrics:** invoices (count), revenue (sum), cancellation rate (ratio, in points).
+  - **Four dimensions,** each an attribute of the invoice: market (United Kingdom, Europe, rest of world), customer type (registered, guest), basket value band, basket size band. Country itself is too lopsided: the UK is 85% of sales value and no other country reaches 3%.
+  - **A sale** is a line on an all-digit invoice with a quantity and a price above 0. Postage counts as revenue in version 1.
+  - **One added column, `line_id`:** the row's position in the source file. The raw file has no unique key, and without one the agent's duplicates check is skipped and the data-bug templates cannot run.
+  - **Usable data starts on 2011-01-03,** after the Christmas closure, so no week's history holds an empty week. That leaves 28 weeks that can hold a case.
+  - **Only dated holidays are calendar events.** The autumn rise is a trend, not an event.
+  - **`semantic/causes.yaml` is left as it is,** although its wording is Olist's. Editing it would change Olist's prompts; splitting it per dataset would be an agent change.
+  - **The definition-change case is "revenue reported in euros"** (1.15 per pound). Postage is about 2.6% of revenue, too small for the template's 10% rule.
+  - **A template that cannot draw a case is dropped and reported,** never swapped for another.
+  - **Two new splits:** `shakeout` (open) and `transfer` (sealed like held-out, with its own deny rule).
+- **Alternatives:**
+  - A, minimal (two metrics, business and data-bug cases only): half a day, but it would not test triage, routing or change-log reading.
+  - C, about 40 cases: only about 28 weeks can hold a case, so cases would pile onto the same few weeks.
+- **What it costs:** one and a half to two days. The one run is capped at $1.50 and the shake-out at $1.
+- **Limits, stated before the run:** about 15 cases support no significance claim (an interval is about +/-0.25). Thresholds are set from about 28 weeks where Olist had about 80. The model's cause list was written for Olist.
+- **Revisit if:** the new data forces so many agent changes that "config-only" is no longer a fair description; then say so in the report's first line.
