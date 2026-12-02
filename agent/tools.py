@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_core import to_jsonable_python
 
 from agent.adtributor import RatioCell, explained_shares, ratio_parts
+from agent.attribute import segment_cells
 from agent.baseline import judge_week
 from agent.changes import load_changelog
 from agent.config import resolve
@@ -29,7 +30,6 @@ from agent.metrics import (
     _aggregates,
     _value,
     _where,
-    segment_totals,
     weekly_segments,
 )
 from agent.reconcile import dashboard_series, reconcile_stage
@@ -37,7 +37,7 @@ from agent.record import Evidence, Investigation, Pair, ToolCall
 from agent.restore import restore
 from agent.retrieve import search
 from agent.scan import SCAN_BAND_K
-from agent.stats import BASELINE_WEEKS, HISTORY_MAX, median
+from agent.stats import BASELINE_WEEKS, median
 from agent.validate import CHECKS
 
 MAX_SUMMARY_ROWS = 50
@@ -131,12 +131,20 @@ def _metric(inv, ctx):
 
 def _segment_history(inv, ctx, a: SegmentArgs):
     m, week = _metric(inv, ctx), inv.alert.week_start
-    first = week - timedelta(weeks=HISTORY_MAX + BASELINE_WEEKS)
+    first = week - ctx.period.history
     segments, ev = weekly_segments(ctx.con, m, a.dimension, first, week, ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     values = {w: v.value for w, v in segments[a.segment].items()}
-    r = judge_week(values, week, m.change_as, ctx.config.data_start, k=SCAN_BAND_K)
+    r = judge_week(
+        values,
+        week,
+        m.change_as,
+        ctx.config.data_start,
+        k=SCAN_BAND_K,
+        period=ctx.period,
+        skip=ctx.skip_weeks,
+    )
     recent = sorted(values)[-8:]
     summary = {
         "weeks": {w.isoformat(): values[w] for w in recent},
@@ -198,30 +206,20 @@ def _timing(inv, ctx, a: TimingArgs):
 
 def _mix_within(inv, ctx, a: DimensionArgs):
     m, week = _metric(inv, ctx), inv.alert.week_start
-    before, ev0 = segment_totals(
-        ctx.con, m, a.dimension, week - timedelta(weeks=BASELINE_WEEKS), week
-    )
-    now, ev1 = segment_totals(ctx.con, m, a.dimension, week, week + timedelta(days=7))
-    names = sorted(set(before) | set(now))
-    zero = (0.0, 0.0)
+    found = segment_cells(ctx, m, a.dimension, week)
+    if found is None:
+        raise ToolError("too little history: fewer than four usable days to compare with")
+    both, queries = found
     if m.kind == "ratio":
-        cells = {
-            n: RatioCell(
-                before.get(n, zero)[0],
-                before.get(n, zero)[1] or 0.0,
-                now.get(n, zero)[0],
-                now.get(n, zero)[1] or 0.0,
-            )
-            for n in names
-        }
+        cells = {n: RatioCell(b[0], b[1] or 0.0, v[0], v[1] or 0.0) for n, (b, v) in both.items()}
         parts = ratio_parts(cells)
         segments = {n: {"within": w, "mix": x} for n, (w, x) in parts.items()}
     else:
-        pairs = {n: (before.get(n, zero)[0] / BASELINE_WEEKS, now.get(n, zero)[0]) for n in names}
+        pairs = {n: (b[0] / BASELINE_WEEKS, v[0]) for n, (b, v) in both.items()}
         segments = {n: {"explained_share": s} for n, s in explained_shares(pairs).items()}
     return {"dimension": a.dimension, "segments": segments}, Evidence(
         label=f"{a.dimension}: how each segment moved the {m.name}",
-        queries=ev0.queries + ev1.queries,
+        queries=queries,
         function="agent.adtributor.ratio_parts"
         if m.kind == "ratio"
         else "agent.adtributor.explained_shares",

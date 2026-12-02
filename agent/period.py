@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
-from agent.stats import BASELINE_WEEKS
+from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 
 Grain = Literal["week", "day"]
 
@@ -63,6 +63,12 @@ class Period:
             return [p - self.step * i for i in range(1, n + 1)]
         found = [d for i in range(1, REACH + 1) if (d := p - self.step * i) not in skip]
         return found[:n] if len(found) >= n else None
+
+    @property
+    def history(self) -> timedelta:
+        """How far back a series must reach so that every period of a band's history has its
+        own baseline."""
+        return self.step * (HISTORY_MAX + (BASELINE_WEEKS if self.grain == "week" else REACH))
 
     def walk(self, first: date, last: date) -> Iterator[date]:
         """Every period start from first to last, both included."""

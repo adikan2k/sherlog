@@ -11,7 +11,8 @@ from datetime import date, timedelta
 
 from agent.config import MetricConfig
 from agent.metrics import WeekValue
-from agent.stats import BASELINE_WEEKS, HISTORY_MAX, HISTORY_MIN, MAD_SCALE, median
+from agent.period import WEEKLY, Period
+from agent.stats import HISTORY_MAX, HISTORY_MIN, MAD_SCALE, median
 
 WEEK = timedelta(weeks=1)
 
@@ -60,11 +61,13 @@ def contributions(
     segments: dict[str, dict[date, WeekValue]],
     week: date,
     data_start: date | None = None,
+    period: Period = WEEKLY,
+    skip: frozenset[date] = frozenset(),
 ) -> dict[str, float | None]:
     """Every segment's contribution in one week; empty when its 4 baseline weeks are
     not all inside the data."""
-    prior = [week - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
-    if data_start is not None and prior[-1] < data_start:
+    prior = period.comparable(week, skip=skip)
+    if prior is None or (data_start is not None and prior[-1] < data_start):
         return {}
 
     def total(w: date) -> WeekValue:
@@ -92,13 +95,14 @@ def contribution_history(
     week: date,
     data_start: date | None = None,
     skip_weeks: frozenset[date] = frozenset(),
+    period: Period = WEEKLY,
 ) -> dict[date, dict[str, float | None]]:
     """Each past week's contributions (up to 20 weeks back), event weeks left out."""
     out = {}
     for i in range(1, HISTORY_MAX + 1):
         past = week - WEEK * i
         if past not in skip_weeks:
-            out[past] = contributions(m, segments, past, data_start)
+            out[past] = contributions(m, segments, past, data_start, period, skip_weeks)
     return out
 
 
