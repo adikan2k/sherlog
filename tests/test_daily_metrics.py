@@ -145,4 +145,4 @@ def test_an_entry_dated_after_the_alert_day_is_too_late_for_the_lead():
 
 def test_the_report_names_the_alert_day(toy_daily_ctx):
     inv = run_b1(Alert(metric="sales", week_start=WED), toy_daily_ctx)
-    assert f"{WED} to {WED} " in render_report(inv, DAY)
+    assert f"Day: {WED} " in render_report(inv, DAY)
