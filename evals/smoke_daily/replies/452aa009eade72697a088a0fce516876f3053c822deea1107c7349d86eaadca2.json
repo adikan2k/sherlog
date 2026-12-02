@@ -1,0 +1,1 @@
+{"output": {"cause_type": "dashboard_logic_bug", "object": "sales_daily", "cause_id": "wrong_date_column"}, "usage": {"input_tokens": 1359, "cached_tokens": 0, "output_tokens": 1311, "usd": 0.0007913999999999999, "cached": false}}

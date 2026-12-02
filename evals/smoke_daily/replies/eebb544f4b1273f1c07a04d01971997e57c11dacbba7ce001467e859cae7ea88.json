@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "changelog", "args_json": "{\"object\":null,\"days\":14}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 3896, "cached_tokens": 0, "output_tokens": 263, "usd": 0.0005211, "cached": false}}

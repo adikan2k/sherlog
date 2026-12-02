@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "reconcile", "args_json": "{}", "hypothesis_ids": [], "reason": "Compare the dashboard value with the official sales-count definition to characterize the mismatch.", "cites": []}, "usage": {"input_tokens": 1618, "cached_tokens": 0, "output_tokens": 81, "usd": 0.0002023, "cached": false}}

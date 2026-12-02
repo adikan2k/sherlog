@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sales\"}", "hypothesis_ids": [], "reason": "Check the source table for data-quality or ingestion issues that could account for the sudden drop.", "cites": []}, "usage": {"input_tokens": 3255, "cached_tokens": 0, "output_tokens": 230, "usd": 0.0004405, "cached": false}}

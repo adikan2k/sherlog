@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"2024-06-26 north region web sales decline business changes calendar events past incidents\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 1677, "cached_tokens": 0, "output_tokens": 123, "usd": 0.00022920000000000001, "cached": false}}

@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"sales 2024-06-26 zero rows load_sales pipeline completeness\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 1980, "cached_tokens": 0, "output_tokens": 111, "usd": 0.0002535, "cached": false}}

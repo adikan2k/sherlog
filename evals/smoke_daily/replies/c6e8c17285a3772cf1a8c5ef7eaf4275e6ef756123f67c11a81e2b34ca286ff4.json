@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sale_facts\"}", "hypothesis_ids": ["h1"], "reason": "Check whether the 100\u00d7 amount anomaly is present in the table used to calculate the alerted metric.", "cites": ["ev-1"]}, "usage": {"input_tokens": 1935, "cached_tokens": 0, "output_tokens": 228, "usd": 0.0003075, "cached": false}}

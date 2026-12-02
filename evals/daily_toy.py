@@ -26,6 +26,7 @@ BEFORE = DAY - timedelta(days=1)
 class Expect(BaseModel):
     cause_type: CauseType
     owner: list[str]
+    why: str = "unknown"  # a cause id from semantic/causes.yaml, when the cause was planted
     dimension: str | None = None  # the segment that should be named, for a business cause
     segment: str | None = None
     first_low_day: date | None = None  # what the timing tool should say of that segment
@@ -45,7 +46,7 @@ def _on(first: date, last: date) -> str:
 
 
 def _case(name: str, cause: CauseType, owner: list[str], metric: str = "sales", **kw) -> DailyCase:
-    where = {k: kw.pop(k) for k in ("dimension", "segment", "first_low_day") if k in kw}
+    where = {k: kw.pop(k) for k in ("dimension", "segment", "first_low_day", "why") if k in kw}
     return DailyCase(
         name=name,
         alert=Alert(metric=metric, week_start=DAY),
@@ -101,12 +102,14 @@ def daily_cases() -> list[DailyCase]:
             "pipeline_data_bug",
             ["shop-data"],
             sql=f"DELETE FROM sales WHERE {today}",
+            why="missing_load",
         ),
         _case(
             "duplicate_day",
             "pipeline_data_bug",
             ["shop-data"],
             sql=f"INSERT INTO sales SELECT * FROM sales WHERE {today}",
+            why="duplicate_load",
         ),
         _case(
             "unit_change",
@@ -114,6 +117,7 @@ def daily_cases() -> list[DailyCase]:
             ["shop-data"],
             "takings",
             sql=f"UPDATE sales SET amount = amount * 100 WHERE {today}",
+            why="unit_change",
         ),
         _case(
             "mix_shift",
@@ -139,7 +143,7 @@ def daily_cases() -> list[DailyCase]:
             sql=f"DELETE FROM sales WHERE sale_id % 10 < 5 AND {today}",
             event=Event(id="toy-day", name="SIMULATED toy event", start=DAY, end=DAY, source="toy"),
         ),
-        _case("quiet_day", "no_real_change", []),
+        _case("quiet_day", "no_real_change", [], why="none"),
     ]
 
 

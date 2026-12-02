@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sales\"}", "hypothesis_ids": [], "reason": "Check whether the source table is missing the alert-day data or has another integrity issue.", "cites": []}, "usage": {"input_tokens": 1532, "cached_tokens": 0, "output_tokens": 160, "usd": 0.00023320000000000003, "cached": false}}
