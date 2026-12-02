@@ -15,9 +15,21 @@ CORPUS = repo_root() / "corpus" / "olist"
 CONFIG = load_config(repo_root() / "semantic" / "olist")
 
 
+# what each real dataset's hand-written corpus holds (olist: DESIGN 4.1; online_retail: D-076)
+EXPECTED = {
+    "olist": {"docs": (20, 32), "incidents": (8, 10)},
+    "online_retail": {"docs": (11, 11), "incidents": (3, 3)},
+}
+
+
+@pytest.fixture(scope="module", params=sorted(EXPECTED))
+def dataset(request) -> str:
+    return request.param
+
+
 @pytest.fixture(scope="module")
-def docs() -> list[Doc]:
-    return load_corpus(CORPUS)
+def docs(dataset) -> list[Doc]:
+    return load_corpus(repo_root() / "corpus" / dataset)
 
 
 def with_version_two(config):
@@ -28,8 +40,9 @@ def with_version_two(config):
     return config.model_copy(update={"metrics": metrics})
 
 
-def test_every_doc_has_valid_front_matter(docs):
-    assert 20 <= len(docs) <= 32  # with the 4 generated definitions: 25 to 35 (DESIGN 4.1)
+def test_every_doc_has_valid_front_matter(docs, dataset):
+    low, high = EXPECTED[dataset]["docs"]  # olist, with its 4 generated definitions: 25 to 35
+    assert low <= len(docs) <= high
     assert len({d.id for d in docs}) == len(docs)
     for d in docs:
         assert d.title and d.body.strip(), d.id
@@ -65,17 +78,20 @@ def test_simulated_flag_matches_kind(docs):
             assert "simulated" in d.body.splitlines()[0].lower(), d.id  # it says so first
 
 
-def test_incident_count(docs):
-    assert 8 <= sum(d.kind == "incident" for d in docs) <= 10
+def test_incident_count(docs, dataset):
+    low, high = EXPECTED[dataset]["incidents"]
+    assert low <= sum(d.kind == "incident" for d in docs) <= high
 
 
-def test_one_note_per_table_and_view(docs):
+def test_one_note_per_table_and_view(docs, dataset):
+    config = load_config(repo_root() / "semantic" / dataset)
     noted = {d.id.removeprefix("table-") for d in docs if d.kind == "table_note"}
-    assert noted == set(CONFIG.tables) | set(CONFIG.views)
+    assert noted == set(config.tables) | set(config.views)
 
 
-def test_one_doc_per_calendar_event_with_its_dates(docs):
-    events = {e.id: e for e in load_events(repo_root() / "context" / "olist")}
+def test_one_doc_per_calendar_event_with_its_dates(docs, dataset):
+    events = {e.id: e for e in load_events(repo_root() / "context" / dataset)}
+    assert events, dataset
     written = {d.id.removeprefix("event-"): d for d in docs if d.kind == "event"}
     assert set(written) == set(events)
     for key, e in events.items():

@@ -1,0 +1,39 @@
+# REAL public holidays in England and Wales that fall inside the usable data. Not
+# simulated: each entry says where its dates come from. The band leaves the weeks they
+# touch (and the week after) out of its history (decision D-044), and B1+'s calendar rule
+# reads them (D-048). No sales figure here is quoted from outside; the trading-day counts
+# are Sherlog's own (2026-12-02).
+#
+# The autumn rise in orders (September to November) is NOT listed: it is a trend, not a
+# dated event (decision D-076).
+events:
+  - id: easter_2011
+    name: Easter 2011
+    start: 2011-04-22
+    end: 2011-04-25
+    source: "public UK calendar: Good Friday 22 April and Easter Monday 25 April 2011"
+    note: the weeks of 18 and 25 April each have 4 trading days in the data, not the usual 6
+  - id: royal_wedding_2011
+    name: Royal wedding bank holiday
+    start: 2011-04-29
+    end: 2011-04-29
+    source: "public UK calendar: a one-off bank holiday on Friday 29 April 2011"
+    note: the second short week in a row, with Easter Monday four days earlier
+  - id: early_may_bank_holiday_2011
+    name: Early May bank holiday
+    start: 2011-05-02
+    end: 2011-05-02
+    source: "public UK calendar: Monday 2 May 2011"
+    note: the week of 2 May has 5 trading days in the data
+  - id: spring_bank_holiday_2011
+    name: Spring bank holiday
+    start: 2011-05-30
+    end: 2011-05-30
+    source: "public UK calendar: Monday 30 May 2011"
+    note: the week of 30 May has 5 trading days in the data
+  - id: summer_bank_holiday_2011
+    name: Summer bank holiday
+    start: 2011-08-29
+    end: 2011-08-29
+    source: "public UK calendar: Monday 29 August 2011"
+    note: the week of 29 August has 5 trading days in the data

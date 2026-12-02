@@ -184,3 +184,50 @@ def test_a_segment_with_no_invoices_has_no_rate(ctx):
             for week, v in series.items():
                 assert v.value is None or 0 <= v.value <= 1, (dimension, name, week)
                 assert (v.value is None) == (not v.den), (dimension, name, week)
+
+
+# --- the simulated context (Task 4). These need no database. ---------------------------
+
+
+def test_every_metric_table_pipeline_and_dimension_has_an_owner():
+    import yaml
+
+    from agent.paths import context_src_dir
+
+    config = load_config(dataset_dir(NAME))
+    owners = yaml.safe_load((context_src_dir(NAME) / "owners.yaml").read_text(encoding="utf-8"))
+    teams = set(owners["teams"])
+    assert set(owners["metrics"]) == set(config.metrics)
+    assert set(owners["tables"]) == set(config.tables)
+    assert set(owners["pipelines"]) == set(config.pipelines)
+    assert set(owners["dimensions"]) == set(SEGMENTS)
+    assert set(owners["dashboards"]) == {f"{m}_weekly" for m in config.metrics}
+    for group in ("metrics", "tables", "pipelines", "dimensions", "dashboards"):
+        assert set(owners[group].values()) <= teams, group
+
+
+def test_the_calendar_holds_the_five_public_holidays_of_2011():
+    from agent.calendar import load_events
+    from agent.paths import context_src_dir
+
+    events = {e.id: (e.start, e.end) for e in load_events(context_src_dir(NAME))}
+    assert events == {
+        "easter_2011": (date(2011, 4, 22), date(2011, 4, 25)),
+        "royal_wedding_2011": (date(2011, 4, 29), date(2011, 4, 29)),
+        "early_may_bank_holiday_2011": (date(2011, 5, 2), date(2011, 5, 2)),
+        "spring_bank_holiday_2011": (date(2011, 5, 30), date(2011, 5, 30)),
+        "summer_bank_holiday_2011": (date(2011, 8, 29), date(2011, 8, 29)),
+    }
+
+
+def test_the_background_change_log_is_simulated_and_inside_the_data():
+    import json
+
+    from agent.paths import context_src_dir
+
+    lines = (context_src_dir(NAME) / "changelog.jsonl").read_text(encoding="utf-8").splitlines()
+    entries = [json.loads(line) for line in lines]
+    assert len(entries) == 140  # 80 technical and 60 harmless business entries, as on Olist
+    assert all(e["simulated"] is True for e in entries)
+    assert all("2010-12-01" <= e["date"] <= "2011-12-09" for e in entries)
+    assert {e["kind"] for e in entries} >= {"business_change", "pipeline_deploy"}
