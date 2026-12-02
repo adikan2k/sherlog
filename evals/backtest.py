@@ -40,7 +40,7 @@ class BacktestRow(BaseModel):
     # in the window names (D-064); None when no entry is in the window
     worst_claim: float | None = None  # the largest claim_stat in those entries' dimensions
     segment: str | None = None  # "dimension=segment" on a lead backtest row (D-071)
-    lead_stat: float | None = None  # its claim_stat if putting it back closes half the move
+    lead_stat: float | None = None  # its lead_stat if putting it back closes half the move
 
     @property
     def flagged(self) -> bool:
@@ -259,7 +259,7 @@ def choose_k(
         if r.status != "too_little_history" and r.excluded_reason is None:
             groups.setdefault(r.metric, {}).setdefault(r.period, []).append(r)
     lines = [
-        "| metric | period | judgeable weeks | " + " | ".join(f"k={k:g}" for k in grid) + " |",
+        "| metric | period | rows judged | " + " | ".join(f"k={k:g}" for k in grid) + " |",
         "|---|---|---|" + "---|" * len(grid),
     ]
     chosen: dict[str, float | None] = {}

@@ -7,6 +7,7 @@
     python -m evals.cli backtest  --dataset NAME            false alarms on clean data
     python -m evals.cli events    --dataset NAME            real events and their quoted figures
     python -m evals.cli generate  --dataset NAME --split dev   seeds -> the development cases
+                                  (--split heldout: once, at the freeze; prints only a count)
     python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
     python -m evals.cli eval      --dataset NAME --split dev --rows b0,b1plus,agent,ablation
                                   --runs 3 --max-usd 10 --out FILE   the week-2 eval (real API)
@@ -34,7 +35,7 @@ from agent.runner import run_b1
 from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
-from evals.generate import GenerationError, Workspace, generate_cases
+from evals.generate import GenerationError, Workspace, generate_cases, heldout_cases
 from evals.phrases import background_business, background_named
 from evals.recipes import load_case, load_eval_config, save_case
 from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
@@ -221,7 +222,7 @@ def _lead_backtest(args: argparse.Namespace, eval_config) -> int:
     )
     body = (
         f"Rows counted: every judged segment (5% share or more) of every clean week, as if a "
-        f"written entry named it; a row is a false alarm when its claim_stat reaches k and "
+        f"written entry named it; a row is a false alarm when its lead_stat reaches k and "
         f"putting it back closes at least half of the total's move.{chr(10)}{chr(10)}"
         f"{table}{chr(10)}Weeks behind each period's segment rows (M5: a plateau period "
         f"is short):{chr(10)}{chr(10)}| metric | period | weeks |{chr(10)}|---|---|---|"
@@ -244,11 +245,10 @@ def _events_command(args: argparse.Namespace) -> int:
 
 
 def _generate_command(args: argparse.Namespace) -> int:
-    if args.split == "heldout":
-        print(
-            "held-out cases are generated at the week-4 freeze, never before (DESIGN 5.2)",
-            file=sys.stderr,
-        )
+    cases_root = paths.repo_root() / "evals" / "cases"
+    sealed = cases_root / "heldout"
+    if args.split == "heldout" and any(sealed.glob("*.yaml")):
+        print("held-out cases already exist; they are generated once (D-073)", file=sys.stderr)
         return 2
     config = load_config(paths.dataset_dir(args.dataset))
     eval_config = load_eval_config(eval_config_path(args.dataset))
@@ -261,13 +261,25 @@ def _generate_command(args: argparse.Namespace) -> int:
         context_src=src,
         out_root=cases_dir(args.dataset),
     )
-    plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
     try:
-        cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
+        if args.split == "heldout":
+            dev = [load_case(p) for p in sorted((cases_root / "dev").glob("*.yaml"))]
+            dev_weeks = {
+                (c.alert.metric, c.alert.week_start) for c in dev if c.dataset == args.dataset
+            }
+            cases = heldout_cases(ws, dev_weeks)
+        else:
+            plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
+            cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
     except GenerationError as error:
         print(str(error), file=sys.stderr)
         return 2
-    folder = paths.repo_root() / "evals" / "cases" / "dev"
+    if args.split == "heldout":  # sealed: nothing but the count (DESIGN 5.2)
+        for case in cases:
+            save_case(case, sealed / f"{case.id}.yaml")
+        print(f"{len(cases)} held-out cases written to {sealed}")
+        return 0
+    folder = cases_root / "dev"
     for case in cases:
         save_case(case, folder / f"{case.id}.yaml")
         print(

@@ -138,7 +138,9 @@ def _passes(template, ws: Workspace, built, base_con, alert, params, seed: str) 
         return inv.baseline.status == template.expect
 
 
-def _one_case(split, seed, index, template, ws, base_con, fingerprint, templates) -> Case:
+def _one_case(
+    split, seed, index, template, ws, base_con, fingerprint, templates, avoid=frozenset()
+) -> Case:
     for redraw in range(MAX_REDRAWS + 1):
         case_seed = f"{seed}:{split}:{index}:{redraw}"
         env = DrawEnv(
@@ -152,6 +154,8 @@ def _one_case(split, seed, index, template, ws, base_con, fingerprint, templates
         try:
             alert, params = template.draw(env)
         except DrawError:
+            continue
+        if (alert.metric, alert.week_start) in avoid:  # a dev case's week (D-073)
             continue
         case = Case(
             id=f"{split}-{index:03d}",
@@ -195,9 +199,15 @@ def _one_case(split, seed, index, template, ws, base_con, fingerprint, templates
 
 
 def generate_cases(
-    split: str, seed: int, plan: list[tuple[str, int]], ws: Workspace, templates=TEMPLATES
+    split: str,
+    seed: int,
+    plan: list[tuple[str, int]],
+    ws: Workspace,
+    templates=TEMPLATES,
+    avoid: frozenset[tuple[str, date]] = frozenset(),
 ) -> list[Case]:
-    """Generate the plan's cases in order, with ids <split>-001 upward."""
+    """Generate the plan's cases in order, with ids <split>-001 upward. A draw on an
+    `avoid` (metric, week) pair is redrawn."""
     fingerprint = base_fingerprint(ws.base_db)
     cases, index = [], 0
     with duckdb.connect(str(ws.base_db), read_only=True) as base_con:
@@ -206,7 +216,26 @@ def generate_cases(
                 index += 1
                 cases.append(
                     _one_case(
-                        split, seed, index, templates[name], ws, base_con, fingerprint, templates
+                        split,
+                        seed,
+                        index,
+                        templates[name],
+                        ws,
+                        base_con,
+                        fingerprint,
+                        templates,
+                        avoid,
                     )
                 )
     return cases
+
+
+def heldout_cases(
+    ws: Workspace, dev_weeks: set[tuple[str, date]], templates=TEMPLATES
+) -> list[Case]:
+    """The held-out set (D-073): its own seed and plan, never on a dev case's week."""
+    ec = ws.eval_config
+    if ec.heldout_seed is None or not ec.heldout_plan:
+        raise GenerationError("the eval config has no heldout_seed and heldout_plan (D-073)")
+    plan = [(step["template"], step["count"]) for step in ec.heldout_plan]
+    return generate_cases("heldout", ec.heldout_seed, plan, ws, templates, frozenset(dev_weeks))

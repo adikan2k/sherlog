@@ -237,3 +237,33 @@ dev_plan:
   - {template: injection_changelog, count: 2}
   - {template: missing_day_unlogged, count: 1}
   - {template: duplicate_load_unlogged, count: 1}
+
+# D-073: the held-out set, generated once at the freeze. Its own seed, chosen before any
+# held-out case was drawn; a third of each dev template, rounded, at least one each (40).
+# No real-event cases (the three are hand-written and in dev). Never on a dev case's week.
+heldout_seed: 20261201
+heldout_plan:
+  - {template: segment_drop, count: 3}
+  - {template: two_dim_drop, count: 2}
+  - {template: mix_shift, count: 3}
+  - {template: two_causes, count: 2}
+  - {template: missing_day, count: 1}
+  - {template: duplicate_load, count: 1}
+  - {template: unit_change, count: 1}
+  - {template: partial_day, count: 1}
+  - {template: timezone_shift, count: 1}
+  - {template: truncation, count: 1}
+  - {template: double_count_join, count: 1}
+  - {template: wrong_date_column, count: 1}
+  - {template: freight_excluded, count: 1}
+  - {template: counting_rule_changed, count: 1}
+  - {template: currency_changed, count: 1}
+  - {template: nothing_happened, count: 4}
+  - {template: segment_drop_traced, count: 3}
+  - {template: two_dim_traced, count: 2}
+  - {template: mix_shift_traced, count: 3}
+  - {template: two_causes_traced, count: 2}
+  - {template: red_herring_trace, count: 2}
+  - {template: injection_changelog, count: 1}
+  - {template: missing_day_unlogged, count: 1}
+  - {template: duplicate_load_unlogged, count: 1}

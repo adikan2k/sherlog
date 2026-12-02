@@ -132,7 +132,7 @@ def test_a_claim_covering_the_whole_total_never_fully_explains(dropped):
     assert r.rest_change is None and r.verdict != "explains"
 
 
-# D-071: the scan's own put-back number, shared by the lead test and the flag rule (D-072)
+# D-071: the scan's own put-back number, used by the lead test
 
 
 def test_closes_half():

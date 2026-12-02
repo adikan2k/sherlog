@@ -5,7 +5,14 @@ import yaml
 
 from agent.record import Alert
 from evals.cli import main as evals_main
-from evals.generate import MAX_REDRAWS, GenerationError, Workspace, eligible_weeks, generate_cases
+from evals.generate import (
+    MAX_REDRAWS,
+    GenerationError,
+    Workspace,
+    eligible_weeks,
+    generate_cases,
+    heldout_cases,
+)
 from evals.recipes import ExcludedWindow, Labels, load_eval_config
 from evals.templates import TEMPLATES
 from evals.templates.base import Applied, Template
@@ -111,9 +118,35 @@ def test_failed_draws_leave_no_build_behind(toy_config, toy_db, tmp_path):
     assert len(builds) == 1  # the kept draw; "_base" holds the untouched data's context
 
 
-def test_heldout_is_refused(capsys):
+# --- D-073: the held-out set, generated once at the freeze ---------------------------
+
+
+def test_heldout_cases_never_land_on_a_dev_week(toy_config, toy_db, tmp_path):
+    ws = workspace(toy_config, toy_db, tmp_path)
+    weeks = eligible_weeks(ws, "sales")
+    dev_weeks = {("sales", w) for w in weeks[::2]}  # every other week is a dev case's
+    ws.eval_config = EVAL.model_copy(
+        update={"heldout_seed": 9, "heldout_plan": [{"template": "stub", "count": 6}]}
+    )
+    cases = heldout_cases(ws, dev_weeks, {"stub": stub(0)})
+    assert [c.id for c in cases] == [f"heldout-00{i}" for i in range(1, 7)]
+    assert all(c.split == "heldout" and c.seed.startswith("9:heldout:") for c in cases)
+    assert not {("sales", c.alert.week_start) for c in cases} & dev_weeks
+    assert any(c.redraws for c in cases)  # some draws did land on a dev week
+
+
+def test_heldout_needs_its_own_seed_and_plan(toy_config, toy_db, tmp_path):
+    with pytest.raises(GenerationError, match="heldout_seed"):
+        heldout_cases(workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
+
+
+def test_heldout_is_generated_only_once(capsys, monkeypatch, tmp_path):
+    folder = tmp_path / "evals" / "cases" / "heldout"
+    folder.mkdir(parents=True)
+    (folder / "heldout-001.yaml").write_text("sealed", encoding="utf-8")
+    monkeypatch.setattr("evals.cli.paths.repo_root", lambda: tmp_path)
     assert evals_main(["generate", "--dataset", "olist", "--split", "heldout"]) == 2
-    assert "week-4 freeze" in capsys.readouterr().err
+    assert "already" in capsys.readouterr().err
 
 
 def test_templates_used_by_the_plan_exist():

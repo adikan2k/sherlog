@@ -1,8 +1,8 @@
 # Lead test on clean data: olist
 
-Rows counted: every judged segment (5% share or more) of every clean week, as if a written entry named it; a row is a false alarm when its claim_stat reaches k and putting it back closes at least half of the total's move.
+Rows counted: every judged segment (5% share or more) of every clean week, as if a written entry named it; a row is a false alarm when its lead_stat reaches k and putting it back closes at least half of the total's move.
 
-| metric | period | judgeable weeks | k=2 | k=2.5 | k=3 | k=3.5 | k=4 | k=4.5 | k=5 | k=5.5 | k=6 | k=6.5 | k=7 | k=7.5 | k=8 |
+| metric | period | rows judged (segment-weeks) | k=2 | k=2.5 | k=3 | k=3.5 | k=4 | k=4.5 | k=5 | k=5.5 | k=6 | k=6.5 | k=7 | k=7.5 | k=8 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | orders | growth (2017) | 682 | 0.7% | 0.4% | 0.1% | 0.1% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
 | orders | plateau (2018) | 329 | 2.4% | 1.8% | 1.5% | 0.6% | 0.6% | 0.3% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |

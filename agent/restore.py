@@ -58,7 +58,7 @@ def restored_total(
 
 
 def closes_half(restored_change: float | None, gap: float | None) -> bool:
-    """Does putting the rows back close at least half of the total's move? (D-071, D-072)"""
+    """Does putting the rows back close at least half of the total's move? (D-071)"""
     if restored_change is None or gap is None:
         return False
     return abs(restored_change) <= PART * abs(gap)

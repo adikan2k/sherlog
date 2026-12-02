@@ -689,3 +689,19 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
     - Making the answer follow code's supported "no real change" instead would leave the business losses.
     - Either way the rule fails, so C is off without a second run.
 - **For later (after the freeze; not tuned on dev now):** C limited to the band flag, with a check that the put-back moves the total toward its baseline (one-sided), is the version the evidence points to. It would help B1+, not the agent. Separately, the agent's answer does not always follow code's supported "no real change" (F-021).
+
+## D-073 The freeze, and the held-out set (week 4; the owner's go-ahead 2026-12-01)
+- **Decision:**
+  - **B1+ stays as it is** (the owner's call). It is the baseline D-059's target was written against. The `b1plus_lead` row is reported next to it on held-out, with the plain reading that on dev the lead bar explains most of the agent's cause-type gain.
+  - **The freeze.** `week-4` is merged into main and main is tagged `freeze-week4`. From the tag until the held-out run is scored, nothing under `agent/`, `context/`, `corpus/`, `semantic/` or `dashboards/olist/` changes. The only edits allowed are the eval harness's held-out command (below) and wording that changes no behaviour. After the run, every agent change is logged as made after the freeze.
+  - **The held-out set.** Seed 20261201, chosen before any case was drawn. The plan is a third of each dev template, rounded, with at least one of each: 40 cases (business 20, of them 10 traced; red herrings 2; quiet weeks 4; data bugs 8, 2 of them unlogged; dashboard bugs 2; definition changes 3; injection 1). There are no real-event cases: the three real events are hand-written and already in dev.
+  - **No copies of dev cases.** A held-out draw may not land on a (metric, week) pair any dev case uses. A draw that does is redrawn and counted like any other redraw, so a quiet held-out week is never a dev quiet week again.
+  - **Sealed.** `generate --split heldout` writes the cases once into `evals/cases/heldout/`, prints only their count, and refuses if the folder already holds cases. A deny rule in `.claude/settings.json` blocks reading the folder, so the assistant cannot open it. Only the scorers read the labels, as for dev.
+  - **The one run.** Rows: B0, B1+, `b1plus_lead`, Adtributor, agent (3 runs each), as in the week-3 final eval plus `b1plus_lead`. The owner confirms the run and its budget first. The result is reported against D-059's target as it is.
+- **Why:** D-012 and D-059 fixed the shape (a new seed, generated at the freeze, in proportion, reported whatever it says). This entry fixes the rest before any case exists. A third rather than the original quarter keeps every template present and narrows the interval a little (about +/-0.11 rather than +/-0.13), for about $0.70 of agent calls.
+- **Alternatives:**
+  - The original ratio (about 10 of 44): too few to keep every template.
+  - As many held-out cases as dev: the interval would narrow to about +/-0.07, but at three times the cost, and the plan's ratio was set before any result.
+  - Allowing dev weeks: simpler, but a quiet held-out case could be a dev case copied.
+- **Limit (D-012):** held-out cases are new draws of known case types on the same Olist data, so they test tuning to the dev cases, not new ground. The second dataset does that.
+- **Revisit if:** generation cannot fill a template without dev weeks (then say so and allow the template's dev weeks rather than drop it).

@@ -103,6 +103,8 @@ class EvalConfig(BaseModel):
     events: list[EventCheck] = []
     dev_seed: int | None = None
     dev_plan: list[dict] = []
+    heldout_seed: int | None = None  # D-073: chosen before any held-out case was drawn
+    heldout_plan: list[dict] = []
 
     def excluded(self, week: date) -> str | None:
         """The reason a week may not be planted in, or None."""
