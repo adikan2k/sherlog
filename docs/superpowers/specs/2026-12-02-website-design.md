@@ -1,6 +1,6 @@
 # The website (design, 2026-12-02)
 
-**Status:** for the owner's approval, revised after the builder check. Nothing is built until it is approved.
+**Status:** approved by the owner on 2026-12-02, after the builder check.
 **Owner's choices (2026-12-02):** the gameplan's full stack (Next.js, Tailwind, shadcn/ui,
 Motion, anime.js v4, Magic UI / React Bits pieces sparingly); hosted on Vercel; the
 emilkowalski animation skills and the impeccable design-review plugin installed (both done).
