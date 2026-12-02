@@ -12,7 +12,7 @@ const LINKS = [
 export function Nav() {
   return (
     <header className="border-b border-border">
-      <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-4">
+      <nav className="page-width flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
         <Link href="/" className="font-mono text-sm font-semibold tracking-[0.2em] uppercase">
           Sherlog
         </Link>

@@ -1,3 +1,4 @@
+import { DrawnLine } from "@/components/DrawnLine";
 import type { Replay } from "@/lib/data";
 import { capital, count, monthLabel, weekLabel } from "@/lib/format";
 
@@ -42,15 +43,7 @@ export function MetricGraph({ r }: { r: Replay }) {
           className="stroke-primary/60"
           strokeDasharray="2 4"
         />
-        <polyline
-          points={line}
-          fill="none"
-          className="stroke-foreground"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        <circle cx={x(at)} cy={y(points[at].value)} r={5} className="fill-primary" />
+        <DrawnLine points={line} cx={x(at)} cy={y(points[at].value)} />
         <text
           x={x(at)}
           y={y(points[at].value) + 22}

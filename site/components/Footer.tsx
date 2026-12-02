@@ -3,7 +3,7 @@ import { REPO_URL, replay } from "@/lib/data";
 export function Footer() {
   return (
     <footer className="mt-24 border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-10 text-xs leading-relaxed text-dim">
+      <div className="page-width flex flex-col gap-3 py-10 text-xs leading-relaxed text-dim">
         <p>
           Data:{" "}
           {replay.credits.map((c, i) => (

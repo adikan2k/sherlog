@@ -3,6 +3,7 @@ import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
+import { BOOT_SCRIPT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 // Direction D (GAMEPLAN section 11): Archivo, condensed through its width axis, for the
@@ -35,7 +36,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={cn("dark h-full antialiased", display.variable, body.variable, mono.variable)}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Runs before paint; adds classes React did not render, hence suppressHydrationWarning. */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <Nav />
         <div className="flex-1">{children}</div>

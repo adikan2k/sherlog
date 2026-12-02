@@ -20,9 +20,9 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="mx-auto w-full max-w-6xl scroll-mt-8 px-6 py-16">
+    <section id={id} className="page-width scroll-mt-8 py-16">
       <p className="font-mono text-xs tracking-[0.2em] text-dim uppercase">{label}</p>
-      <h2 className="mt-3 mb-10 font-display text-4xl leading-none font-bold [font-stretch:75%] sm:text-5xl">
+      <h2 className="mt-3 mb-10 font-display text-4xl leading-none font-bold [font-stretch:75%] sm:text-5xl xl:text-6xl">
         {title}
       </h2>
       {children}
@@ -36,7 +36,7 @@ export default function Home() {
     <main className="flex flex-col">
       <Hero r={r} />
       <Section id="replay" label="The investigation" title="What moved, and what Sherlog did">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-16">
           <div className="lg:sticky lg:top-8 lg:self-start">
             <MetricGraph r={r} />
           </div>

@@ -1,3 +1,4 @@
+import { TypedLog } from "@/components/TypedLog";
 import type { Replay } from "@/lib/data";
 import { duration } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,11 @@ export function InvestigationLog({ r }: { r: Replay }) {
         {c.tool_calls} tool calls · {c.loop_steps} loop steps · {c.checks_passed} of {c.checks}{" "}
         data checks passed
       </p>
-      <ol className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4 font-mono text-[13px] leading-relaxed sm:p-5">
+      <TypedLog className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-4 font-mono text-[13px] leading-relaxed sm:p-5">
         {r.log.map((l, i) => (
           <li
             key={i}
+            data-pending=""
             className={cn(
               "grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3",
               l.kind === "stage" && "text-foreground",
@@ -30,7 +32,7 @@ export function InvestigationLog({ r }: { r: Replay }) {
             </span>
           </li>
         ))}
-      </ol>
+      </TypedLog>
       <p className="font-mono text-xs leading-relaxed text-dim">
         Each line is written by code from the run&apos;s saved record ({r.source.run_file}) and
         its trace ({r.source.trace_file}), with each stage&apos;s recorded duration.

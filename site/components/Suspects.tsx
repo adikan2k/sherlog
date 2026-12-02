@@ -1,3 +1,4 @@
+import { StrikeOnScroll } from "@/components/StrikeOnScroll";
 import type { Suspect } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +10,7 @@ const TAG: Record<Suspect["state"], string> = {
 
 export function Suspects({ items }: { items: Suspect[] }) {
   return (
+    <StrikeOnScroll>
     <ol className="flex flex-col divide-y divide-border border-y border-border">
       {items.map((s, i) => (
         <li
@@ -36,15 +38,21 @@ export function Suspects({ items }: { items: Suspect[] }) {
               </span>
             </p>
             <p
+              data-accent={s.state === "supported" ? "" : undefined}
               className={cn(
                 "font-display text-2xl leading-tight font-bold text-balance [font-stretch:85%] sm:text-3xl",
-                s.state === "struck" &&
-                  "text-muted-foreground line-through decoration-foreground/70 decoration-2",
+                s.state === "struck" && "text-muted-foreground",
                 s.state === "open" && "text-muted-foreground",
                 s.state === "supported" && "text-primary",
               )}
             >
-              {s.title}
+              {s.state === "struck" ? (
+                <span data-strike="" className="text-foreground/70">
+                  <span className="text-muted-foreground">{s.title}</span>
+                </span>
+              ) : (
+                s.title
+              )}
             </p>
           </div>
           <p className="self-end text-sm leading-relaxed text-muted-foreground sm:pb-1">
@@ -53,5 +61,6 @@ export function Suspects({ items }: { items: Suspect[] }) {
         </li>
       ))}
     </ol>
+    </StrikeOnScroll>
   );
 }

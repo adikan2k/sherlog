@@ -81,6 +81,39 @@
   }
 }
 
+/* One page width for every section: it uses a large monitor, up to 1920 px of content,
+   with side margins that grow with the window. */
+@utility page-width {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 120rem;
+  padding-inline: clamp(1.5rem, 4vw, 6rem);
+}
+
+/* The four animations (D-078). The page is built in its final state. These rules set the
+   start state only when JavaScript runs (the `js` class, set before paint in the layout)
+   and motion is allowed, so reduced motion, `?reduced` and no-JS all show the final page.
+   Each component removes its marker as its animation starts. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not(.reduce-motion) [data-pending] {
+    opacity: 0;
+  }
+  html.js:not(.reduce-motion) [data-strike] {
+    background-size: 0% 2px;
+  }
+  html.js:not(.reduce-motion) [data-accent] {
+    color: var(--muted-foreground);
+  }
+}
+
+/* A strike-through drawn as a background, so it can grow across a title that wraps. */
+[data-strike] {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 100% 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
