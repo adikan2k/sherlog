@@ -132,7 +132,7 @@ def _metric(inv, ctx):
 def _segment_history(inv, ctx, a: SegmentArgs):
     m, week = _metric(inv, ctx), inv.alert.week_start
     first = week - timedelta(weeks=HISTORY_MAX + BASELINE_WEEKS)
-    segments, ev = weekly_segments(ctx.con, m, a.dimension, first, week)
+    segments, ev = weekly_segments(ctx.con, m, a.dimension, first, week, ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     values = {w: v.value for w, v in segments[a.segment].items()}
@@ -158,7 +158,7 @@ def _segment_history(inv, ctx, a: SegmentArgs):
 def _compare_weeks(inv, ctx, a: CompareArgs):
     m = _metric(inv, ctx)
     weeks = sorted({w - timedelta(days=w.weekday()) for w in a.weeks})
-    segments, ev = weekly_segments(ctx.con, m, a.dimension, weeks[0], weeks[-1])
+    segments, ev = weekly_segments(ctx.con, m, a.dimension, weeks[0], weeks[-1], ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     series = segments[a.segment]
@@ -295,7 +295,7 @@ def _definition_versions(inv, ctx, a: NoArgs):
 
 def _changelog(inv, ctx, a: ChangelogArgs):
     week = inv.alert.week_start
-    first, last = week - timedelta(days=a.days), week + timedelta(days=6)
+    first, last = week - timedelta(days=a.days), ctx.period.end(week)
     entries = [
         e
         for e in load_changelog(ctx.context_dir)
@@ -333,7 +333,7 @@ def _put_it_back(inv, ctx, a: PairsArgs):
 def _search_docs(inv, ctx, a: SearchArgs):
     if not ctx.index_path.is_file():
         raise ToolError("no document index for this world; search_docs cannot run")
-    hits = search(ctx.index_path, a.query, as_of=inv.alert.week_start)
+    hits = search(ctx.index_path, a.query, as_of=inv.alert.week_start, period=ctx.period)
     summary = {"hits": [h.model_dump(mode="json") for h in hits]}
     return summary, Evidence(label="document search (corpus; incidents are simulated)", queries=[])
 

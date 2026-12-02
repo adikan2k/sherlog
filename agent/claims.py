@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from agent.changes import BUSINESS
 from agent.context import RunContext
 from agent.links import linked_pairs
+from agent.period import WEEKLY, Period
 from agent.record import Hypothesis, Investigation, Pair, SegmentFinding
 from agent.restore import closes_half
 
@@ -106,14 +107,16 @@ def _lead(inv: Investigation) -> Hypothesis | None:
     return None
 
 
-def lead_timing_ok(inv: Investigation, entry_date: date, dimension: str, segment: str) -> bool:
+def lead_timing_ok(
+    inv: Investigation, entry_date: date, dimension: str, segment: str, period: Period = WEEKLY
+) -> bool:
     """The lead's timing, checked by code against the entry's own date, not the model's
     (D-070's window for an announced change; final review I1): the entry is not dated
     after the alert week, and the segment's first low day, if it has one, is at most
     TIMING_DAYS before the entry. With no timing result for the segment, no lower bar."""
     from agent.verdicts import TIMING_DAYS  # verdicts imports this module
 
-    if entry_date > inv.alert.week_start + timedelta(days=6):
+    if entry_date > period.end(inv.alert.week_start):
         return False
     earliest = entry_date - timedelta(days=TIMING_DAYS)
     for c in inv.tool_calls:
@@ -144,7 +147,7 @@ def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
         if (
             (f.dimension, f.segment) in wanted
             and not f.any_flag
-            and lead_timing_ok(inv, entry.date, f.dimension, f.segment)
+            and lead_timing_ok(inv, entry.date, f.dimension, f.segment, ctx.period)
             and stat is not None
             and stat >= k
             and closes_half(f.restored_change, gap)

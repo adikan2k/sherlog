@@ -43,12 +43,12 @@ def _table(ctx: RunContext, alert: Alert) -> tuple[str, list[float], list[str]]:
     m = ctx.config.metrics[alert.metric]
     first = alert.week_start - timedelta(weeks=BASELINE_WEEKS)
     weeks = [first + timedelta(weeks=i) for i in range(BASELINE_WEEKS + 1)]
-    total, ev = weekly_series(ctx.con, m, first, alert.week_start)
+    total, ev = weekly_series(ctx.con, m, first, alert.week_start, ctx.period)
     rows = [("total", {w: total[w].value for w in weeks if w in total})]
     queries = list(ev.queries)
     weight = sum((total[w].den if m.kind == "ratio" else total[w].num) or 0 for w in total)
     for dimension in m.dimensions:
-        segments, sev = weekly_segments(ctx.con, m, dimension, first, alert.week_start)
+        segments, sev = weekly_segments(ctx.con, m, dimension, first, alert.week_start, ctx.period)
         queries += sev.queries
         for segment, series in sorted(segments.items()):
             size = sum((v.den if m.kind == "ratio" else v.num) or 0 for v in series.values())

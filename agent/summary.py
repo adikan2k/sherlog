@@ -56,7 +56,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
     m = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
     built = ", ".join(m.depends_on)
-    events = [e for e in ctx.events if e.start <= week + timedelta(days=6) and e.end >= week]
+    events = [e for e in ctx.events if e.start <= ctx.period.end(week) and e.end >= week]
     head = (
         f"Alert: {m.name} ({m.kind} over {m.source}, built from {built}) for the week of "
         f"{week}. Dimensions: {', '.join(m.dimensions)}."
@@ -96,7 +96,7 @@ def summarize(inv: Investigation, ctx: RunContext) -> str:
             f"{_num(r.max_gap_before)}; mismatch: {'yes' if r.mismatch else 'no'}."
         )
 
-    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6))
+    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), ctx.period.end(week))
     lines.append(
         "Definition: no new version in the window."
         if not new

@@ -22,7 +22,7 @@ from agent.env import load_env
 from agent.graph import investigate
 from agent.llm import Budget, ModelUnavailable, OpenAIClient, load_prices
 from agent.load import LoadError, load_dataset
-from agent.period import check_start
+from agent.period import Period, check_start
 from agent.record import Alert
 from agent.report import render_report, save_run
 from agent.runner import run_b1
@@ -99,7 +99,7 @@ def _run(args: argparse.Namespace) -> int:
         inv = run_b1(alert, ctx)
     out = args.out or paths.data_dir() / "runs" / args.dataset / f"{args.metric}_{week}.json"
     save_run(inv, out)
-    print(render_report(inv))
+    print(render_report(inv, Period(config.grain)))
     print(f"saved {out}")
     return 0
 

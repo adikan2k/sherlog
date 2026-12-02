@@ -116,7 +116,9 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
 
     findings, evidence = [], []
     for dimension in metric.dimensions:
-        segments, seg_evidence = weekly_segments(ctx.con, metric, dimension, first, week)
+        segments, seg_evidence = weekly_segments(
+            ctx.con, metric, dimension, first, week, ctx.period
+        )
         judged = judge_segments(
             dimension,
             segments,

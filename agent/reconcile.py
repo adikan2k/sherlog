@@ -12,15 +12,16 @@ from pathlib import Path
 
 from agent.context import RunContext
 from agent.metrics import weekly_series
+from agent.period import Period
 from agent.record import Evidence, Investigation, ReconcileResult
 from agent.stats import BASELINE_WEEKS
 
 GAP_THRESHOLD = 0.01  # a new gap larger than 1% of the official value is a mismatch
 
 
-def _query(path: Path, first_week: date, last_week: date) -> str:
+def _query(path: Path, first_week: date, last_week: date, period: Period) -> str:
     sql = path.read_text(encoding="utf-8")
-    end = last_week + timedelta(days=7)
+    end = last_week + period.length
     return sql.replace("{start}", f"DATE '{first_week.isoformat()}'").replace(
         "{end}", f"DATE '{end.isoformat()}'"
     )
@@ -36,13 +37,13 @@ def dashboard_series(
     path = ctx.dashboards_dir / f"{metric}.sql"
     if not path.is_file():
         return None
-    sql = _query(path, first_week, last_week)
+    sql = _query(path, first_week, last_week, ctx.period)
     found = {week: value for week, value in ctx.con.execute(sql).fetchall()}
     series = {}
     week = first_week
     while week <= last_week:
         series[week] = found.get(week)
-        week += timedelta(days=7)
+        week += ctx.period.step
     evidence = Evidence(
         label=f"{metric}_weekly dashboard",
         queries=[sql],
@@ -68,7 +69,7 @@ def reconcile_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     if dashboard is None:
         return inv.model_copy(update={"reconcile": None})
     reported, dash_evidence = dashboard
-    official, official_evidence = weekly_series(ctx.con, metric, first, week)
+    official, official_evidence = weekly_series(ctx.con, metric, first, week, ctx.period)
 
     gaps = {w: gap(official[w].value, reported[w]) for w in official}
     before = [g for w, g in gaps.items() if w != week and g is not None]

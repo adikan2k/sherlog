@@ -28,9 +28,7 @@ def classify_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     failed = [c for c in inv.checks if not c.passed]
     status = inv.baseline.status if inv.baseline else "too_little_history"
     findings = inv.scan.findings if inv.scan else []
-    new_versions = versions_in(
-        metric, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6)
-    )
+    new_versions = versions_in(metric, week - timedelta(weeks=BASELINE_WEEKS), ctx.period.end(week))
 
     if failed:
         result = Classification(

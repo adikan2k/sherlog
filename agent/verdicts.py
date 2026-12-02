@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from agent.config import versions_in
 from agent.context import RunContext
+from agent.period import WEEKLY, Period
 from agent.record import Hypothesis, Investigation, Pair
 from agent.stats import BASELINE_WEEKS
 
@@ -65,7 +66,7 @@ def _dashboard_ok(h: Hypothesis, inv: Investigation) -> str | None:
 def _definition_ok(h: Hypothesis, inv: Investigation, ctx: RunContext) -> str | None:
     m = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
-    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6))
+    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), ctx.period.end(week))
     if _cited(h, inv, "definition_versions") and new:
         return None
     return "no cited definition version takes effect in the window"
@@ -115,11 +116,11 @@ def _announced(h: Hypothesis, inv: Investigation) -> bool:
     return any(c.id == h.source and c.kind == "business_change" for c in inv.changes)
 
 
-def _timing_ok(h: Hypothesis, inv: Investigation) -> str | None:
+def _timing_ok(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> str | None:
     if h.starts_on is None or not h.pairs:
         return None
     first = (h.pairs[0].dimension, h.pairs[0].segment)
-    week_end = inv.alert.week_start + timedelta(days=6)
+    week_end = period.end(inv.alert.week_start)
     for args, result in _cited(h, inv, "timing"):
         if (args.get("dimension"), args.get("segment")) == first and result.get("first_low_day"):
             low = date.fromisoformat(result["first_low_day"])
@@ -138,14 +139,14 @@ def _timing_ok(h: Hypothesis, inv: Investigation) -> str | None:
     return None
 
 
-def _business_decision(h: Hypothesis, inv: Investigation) -> str | None:
+def _business_decision(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> str | None:
     if not something_happened(inv, h.pairs):
         return "nothing happened to explain: the total is inside its band and no pair is flagged"
     verdict = restore_verdict(h, inv)
     if verdict in ("explains", "explains_part"):
-        return _timing_ok(h, inv)
+        return _timing_ok(h, inv, period)
     if verdict in (None, "cannot_run"):  # D-035's band-or-30% rule decides instead
-        return _business_ok(h, inv) or _timing_ok(h, inv)
+        return _business_ok(h, inv) or _timing_ok(h, inv, period)
     return "putting these segments back does not bring the total back"
 
 
@@ -154,7 +155,7 @@ def decide(h: Hypothesis, inv: Investigation, ctx: RunContext) -> Hypothesis:
     model ruled it out (D-050); otherwise the model's rule-out stands, or unclear with the
     reason."""
     if h.cause_type in BUSINESS:
-        problem = _business_decision(h, inv)
+        problem = _business_decision(h, inv, ctx.period)
     elif h.cause_type == "pipeline_data_bug":
         problem = _data_bug_ok(h, inv)
     elif h.cause_type == "dashboard_logic_bug":

@@ -118,7 +118,7 @@ def baseline_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     week = inv.alert.week_start
     # 20 weeks of history, each needing its own 4 earlier weeks: 24 weeks before the alert.
     first = week - WEEK * (HISTORY_MAX + BASELINE_WEEKS)
-    series, series_evidence = weekly_series(ctx.con, metric, first, week)
+    series, series_evidence = weekly_series(ctx.con, metric, first, week, ctx.period)
     values = {w: v.value for w, v in series.items()}
 
     result = judge_week(

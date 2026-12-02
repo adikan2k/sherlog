@@ -17,6 +17,7 @@ from datetime import date, timedelta
 
 from agent.config import PipelineConfig
 from agent.context import RunContext
+from agent.period import Period
 from agent.record import CheckResult, Evidence, Investigation
 from agent.stats import median
 
@@ -34,17 +35,18 @@ PRECISION_MAX_SHIFT = 0.30  # the share of values with cents moved more than thi
 PRECISION_MIN_SHARE = 0.20  # judged only for columns that usually have cents
 
 
-def _days(week: date) -> list[date]:
-    return [week + timedelta(days=i) for i in range(7)]
+def _days(week: date, period: Period) -> list[date]:
+    """The days of the alert's period."""
+    return [week + timedelta(days=i) for i in range(period.length.days)]
 
 
 def _lit(d: date) -> str:
     return f"DATE '{d.isoformat()}'"
 
 
-def _window(week: date) -> tuple[date, date]:
-    """From four weeks before the alert week to the end of it (end exclusive)."""
-    return week - timedelta(weeks=VALIDATE_LOOKBACK_WEEKS), week + timedelta(days=7)
+def _window(week: date, period: Period) -> tuple[date, date]:
+    """From four weeks before the alert's period to the end of it (end exclusive)."""
+    return week - timedelta(weeks=VALIDATE_LOOKBACK_WEEKS), week + period.length
 
 
 def _pipelines(ctx: RunContext, metric_name: str) -> list[tuple[str, PipelineConfig]]:
@@ -80,7 +82,7 @@ def _check_pipeline_log(ctx, name, pipeline, week) -> CheckResult | None:
             run = json.loads(line)
             if run["pipeline"] == name:
                 runs[run["run_date"]] = run["status"]
-    days = _days(week)
+    days = _days(week, ctx.period)
     bad = pipeline_log_failures(runs, days)
     detail = (
         "every day has a successful run"
@@ -113,14 +115,14 @@ def completeness_failures(
 
 
 def _check_completeness(ctx, name, pipeline, week) -> CheckResult:
-    start, end = _window(week)
+    start, end = _window(week, ctx.period)
     sql = (
         f"SELECT load_date, COUNT(*) AS n FROM ({pipeline.rows_sql}) "
         f"WHERE load_date >= {_lit(start)} AND load_date < {_lit(end)} "
         f"GROUP BY 1 ORDER BY 1"
     )
     counts = dict(ctx.con.execute(sql).fetchall())
-    bad = completeness_failures(counts, _days(week))
+    bad = completeness_failures(counts, _days(week, ctx.period))
     detail = (
         "no day is far below its usual row count"
         if not bad
@@ -143,7 +145,7 @@ def _check_duplicates(ctx, name, pipeline, week) -> CheckResult | None:
     sql = (
         f"SELECT load_date, COUNT(*) AS repeated_keys FROM ("
         f"SELECT {key}, MIN(load_date) AS load_date FROM ({pipeline.rows_sql}) "
-        f"WHERE load_date >= {_lit(week)} AND load_date < {_lit(week + timedelta(days=7))} "
+        f"WHERE load_date >= {_lit(week)} AND load_date < {_lit(week + ctx.period.length)} "
         f"GROUP BY {key} HAVING COUNT(*) > 1"
         f") GROUP BY 1 ORDER BY 1"
     )
@@ -176,7 +178,7 @@ def units_failures(usual: float | None, daily: dict[date, float]) -> list[tuple[
 def _check_units(ctx, name, pipeline, week) -> CheckResult | None:
     if not pipeline.numeric_columns:
         return None
-    start, end = _window(week)
+    start, end = _window(week, ctx.period)
     queries, notes, bad_days, results = [], [], set(), {}
     for column in pipeline.numeric_columns:
         # One query: the NULL group is the four weeks before; each alert-week day is its own group.
@@ -228,7 +230,7 @@ def tod_failures(
 def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
     if not pipeline.time_column:
         return None
-    start, end = _window(week)
+    start, end = _window(week, ctx.period)
     sql = (
         f"SELECT load_date, CAST(hour({pipeline.time_column}) // 6 AS INTEGER) AS block, "
         f"COUNT(*) AS n FROM ({pipeline.rows_sql}) "
@@ -244,7 +246,7 @@ def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
         return {b: n / total for b, n in counts.get(day, {}).items()} if total else {}
 
     bad, notes, results = [], [], {}
-    for day in _days(week):
+    for day in _days(week, ctx.period):
         prior = [day - timedelta(weeks=k) for k in range(1, VALIDATE_LOOKBACK_WEEKS + 1)]
         prior_shares = [shares(p) for p in prior if shares(p)]
         if not prior_shares:
@@ -265,7 +267,7 @@ def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
         n = sum(totals.values())
         return ({b: v / n for b, v in totals.items()} if n else {}), n
 
-    week_shares, week_rows = pooled(_days(week))
+    week_shares, week_rows = pooled(_days(week, ctx.period))
     before = [week - timedelta(days=i) for i in range(1, 7 * VALIDATE_LOOKBACK_WEEKS + 1)]
     usual_week, rows_before = pooled(before)
     results["week"] = {"shares": week_shares, "usual": usual_week}
@@ -273,7 +275,7 @@ def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
     if not bad and tod_failures(
         week_shares, usual_week, week_rows, weekly_rows_expected / 7, limit=TOD_MAX_TVD_WEEK
     ):
-        bad = [d for d in _days(week) if counts.get(d)]
+        bad = [d for d in _days(week, ctx.period) if counts.get(d)]
         notes.append(
             f"the week's rows moved between times of day (distance {tvd(week_shares, usual_week):.2f})"
         )
@@ -298,7 +300,7 @@ def precision_failures(usual: float | None, today: float | None) -> bool:
 def _check_precision(ctx, name, pipeline, week) -> CheckResult | None:
     if not pipeline.numeric_columns:
         return None
-    start, end = _window(week)
+    start, end = _window(week, ctx.period)
     queries, notes, bad_days, results = [], [], set(), {}
     for column in pipeline.numeric_columns:
         sql = (

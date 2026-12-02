@@ -5,9 +5,9 @@ nothing, so every number a reader sees is a field in the saved JSON, next to
 the SQL that produced it. Plain ASCII, so it prints anywhere.
 """
 
-from datetime import timedelta
 from pathlib import Path
 
+from agent.period import WEEKLY, Period
 from agent.record import BaselineResult, Investigation
 
 VERDICTS = {
@@ -78,9 +78,9 @@ def _who(inv: Investigation) -> str:
     return "B1: statistics only, no model"
 
 
-def render_report(inv: Investigation) -> str:
+def render_report(inv: Investigation, period: Period = WEEKLY) -> str:
     a = inv.alert
-    week_end = a.week_start + timedelta(days=6)
+    week_end = period.end(a.week_start)
     out = [
         f"SHERLOG investigation report  ({_who(inv)})",
         f"Metric: {a.metric}   Week: {a.week_start} to {week_end}   Dataset: {inv.dataset}",

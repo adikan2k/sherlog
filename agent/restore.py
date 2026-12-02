@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from agent.config import MetricConfig, resolve
 from agent.context import RunContext
-from agent.metrics import MISSING, WeekValue, _aggregates, _where
+from agent.metrics import MISSING, WeekValue, _aggregates, bucket, periods_where
 from agent.record import Evidence, Investigation, Pair
 from agent.stats import BASELINE_WEEKS, change, median
 
@@ -150,14 +150,15 @@ def restore(
             function="agent.restore.restore",
         )
     first = week - WEEK * BASELINE_WEEKS
+    span = periods_where(m, first, week, ctx.period)
     seg_sql = (
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
-        f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} AND ({pairs_filter(pairs)}) "
+        f"SELECT {bucket(m, ctx.period)}, {_aggregates(m)} "
+        f"FROM {m.source} WHERE {span} AND ({pairs_filter(pairs)}) "
         f"GROUP BY 1 ORDER BY 1"
     )
     total_sql = (
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
-        f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} GROUP BY 1 ORDER BY 1"
+        f"SELECT {bucket(m, ctx.period)}, {_aggregates(m)} "
+        f"FROM {m.source} WHERE {span} GROUP BY 1 ORDER BY 1"
     )
     names = ", ".join(f"{p.dimension} = {p.segment}" for p in pairs)
     evidence = Evidence(

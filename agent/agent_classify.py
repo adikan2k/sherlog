@@ -59,7 +59,7 @@ def check_proposal(p: ClassProposal, inv: Investigation, ctx: RunContext) -> Cla
     week = inv.alert.week_start
     failed = [c for c in inv.checks if not c.passed]
     flagged = any(f.any_flag for f in (inv.scan.findings if inv.scan else []))  # review I7
-    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6))
+    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), ctx.period.end(week))
     valid_id = p.cause_id if p.cause_id in cause_ids() else "unknown"
     b1 = inv.classification or Classification(cause_type=None, object=None, rule="none")
 
