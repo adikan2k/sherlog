@@ -32,6 +32,7 @@ from agent.metrics import (
     _where,
     weekly_segments,
 )
+from agent.period import REACH
 from agent.reconcile import dashboard_series, reconcile_stage
 from agent.record import Evidence, Investigation, Pair, ToolCall
 from agent.restore import restore
@@ -165,7 +166,10 @@ def _segment_history(inv, ctx, a: SegmentArgs):
 
 def _compare_weeks(inv, ctx, a: CompareArgs):
     m = _metric(inv, ctx)
-    weeks = sorted({w - timedelta(days=w.weekday()) for w in a.weeks})
+    weeks = sorted({ctx.period.start(w) for w in a.weeks})
+    weekday = inv.alert.week_start.weekday()  # a day is compared with its own weekday (D-080)
+    if other := [w for w in weeks if w.weekday() != weekday]:
+        raise ToolError(f"{other[0]} is not a {inv.alert.week_start:%A}, the alert's weekday")
     segments, ev = weekly_segments(ctx.con, m, a.dimension, weeks[0], weeks[-1], ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
@@ -177,7 +181,14 @@ def _compare_weeks(inv, ctx, a: CompareArgs):
 def _timing(inv, ctx, a: TimingArgs):
     week = inv.alert.week_start
     m = resolve(_metric(inv, ctx), week)
-    start, end = week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=7)
+    period = ctx.period
+    if period.grain == "week":  # the week's own days, against the four weeks before
+        watched = [week + timedelta(days=i) for i in range(7)]
+        start = week - timedelta(weeks=BASELINE_WEEKS)
+    else:  # the alert day and the six before it, so a start up to a week back still shows
+        watched = [week - timedelta(days=i) for i in range(6, -1, -1)]
+        start = watched[0] - timedelta(weeks=REACH)
+    end = week + period.length
     where = _where(m, start, end)
     params = []
     if a.dimension and a.segment is not None:
@@ -191,9 +202,8 @@ def _timing(inv, ctx, a: TimingArgs):
         sql = sql.replace("?", "'" + a.segment.replace("'", "''") + "'")
     found = {d: _value(m, num or 0.0, den) for d, num, den in ctx.con.execute(sql).fetchall()}
     days, first_low = {}, None
-    for i in range(7):
-        day = week + timedelta(days=i)
-        before = [found.get(day - timedelta(weeks=k)) for k in range(1, BASELINE_WEEKS + 1)]
+    for day in watched:
+        before = [found.get(d) for d in period.comparable(day, skip=ctx.skip_weeks) or []]
         before = [v for v in before if v is not None]
         usual = median(before) if before else None
         value = found.get(day, 0.0 if m.kind != "ratio" else None)
@@ -452,6 +462,12 @@ def call_tool(
             args=raw_args,
             evidence_id=None,
             error=f"bad arguments: {problems}",
+        )
+        return _logged(inv, call), call, None
+    except KeyError as err:  # a lookup the tool did not guard: a refusal, not a crash (D-080)
+        error = f"the tool could not read {err.args[0]}"
+        call = ToolCall(
+            step=step, tool=name, args=raw_args, evidence_id=None, error=error, phase=phase
         )
         return _logged(inv, call), call, None
     except (ToolError, SqlRejected, ValueError, duckdb.Error) as err:
