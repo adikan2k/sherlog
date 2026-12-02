@@ -1,36 +1,76 @@
 # Sherlog
 
-**An on-call business analyst agent.** *Sherlock + log: a detective that works
-through an investigation log.*
+[![ci](https://github.com/adikan2k/sherlog/actions/workflows/ci.yml/badge.svg)](https://github.com/adikan2k/sherlog/actions/workflows/ci.yml)
 
-When a business number moves ("orders down 38% this week"), Sherlog investigates
-it on its own. It starts with the question every analyst asks first: **is the
-number wrong, or is the number right and the business changed?** It checks the
-data pipeline, the dashboard's query and the metric's definition before it looks
-for a business cause. Then it finds where the change happened, proves the cause
-with read-only SQL, and names **the team that owns it**. When the evidence is
-weak, it says "I don't know". A person approves every report before it goes out.
+**An on-call business analyst agent.** When a business number moves, Sherlog answers the
+two questions an on-call analyst asks first: **is the number wrong, and whose problem is
+it?** *Sherlock + log: a detective that works through an investigation log.*
+
+It checks the data pipeline, the dashboard's query and the metric's definition before it
+looks for a business cause. Then it finds where the change happened, tests the cause with
+read-only SQL, and names **the team that owns it**. Every number in its report was computed
+by code and re-run before the report was written. A person approves every report before it
+goes out.
+
+## Results
+
+Measured on 40 **sealed held-out cases**, generated after the agent was frozen, never
+opened while building it, and run once (`docs/EVAL_REPORT.md`). Each model row ran three
+times per case; numbers are the share of cases right, with 95% intervals in the report.
+
+| Row | What it is | Cause type | Where | Owner | Triage | $ / investigation |
+|---|---|---|---|---|---|---|
+| **Sherlog agent** | the model plans and explains; code decides | **0.86** | 0.63 | **0.82** | 0.96 | 0.007 |
+| Cascade | rules first, the agent only when they cannot name a cause | 0.88 | 0.71 | 0.82 | 0.97 | 0.003 |
+| B1+ | Sherlog's statistics and rules, no model | 0.85 | 0.68 | 0.75 | 0.97 | 0 |
+| B1+ with the lead bar | B1+ plus the agent's lower bar for a named segment | 0.88 | 0.70 | 0.78 | 0.97 | 0 |
+| B0 | one model call over a weekly table | 0.53 | 0.53 | 0.38 | 0.72 | 0.0005 |
+| Adtributor | a classical root-cause attribution method | 0.23 | 0.20 | 0.20 | 0.75 | 0 |
+
+*Triage* is "is the number wrong?": a data or dashboard bug, against everything else.
+The cascade ran after the other rows had been seen, so it is reported as an add-on, not a
+blind result.
+
+**What this shows, plainly:**
+
+- **The target set in advance was missed.** The goal was to beat B1+ by +0.15 on cause
+  type. The agent ties it: +0.01, with an interval from −0.05 to +0.07. The target was not
+  moved after the result.
+- **Rules and statistics do most of the work, for nothing.** B1+ gets the cause type right
+  on 85% of cases and triage right on 97%.
+- **A single prompt is not enough.** One model call over the data called nearly every data
+  bug a business change; the agent beats it by +0.33 on cause type and +0.44 on owner.
+- **What the model adds over the rules** is the written report, whose every cited number
+  re-ran to the same value (validity 1.00), and its reading of change-log entries.
+  Running the rules first and the model only when needed kept the accuracy at under half
+  the cost.
+- **On a second dataset** (a UK online retailer), the frozen agent ran with configuration
+  only, no agent code change. Every statistics-based row lost about 0.2 on cause type
+  there (agent 0.67, B1+ 0.60, on 15 cases). The code carried over; the statistics, set on
+  the first dataset, carried over less well.
+
+The development cases, where the thresholds were tuned, gave the agent +0.06 over B1+;
+the gap between that and the sealed result is itself part of the finding.
 
 ## What makes it different
 
-Most analytics agents ask a model to read the data and write an answer. Sherlog
-lets the model plan and explain, and lets code decide everything else.
+Most analytics agents ask a model to read the data and write an answer. Sherlog lets the
+model plan and explain, and lets code decide everything else.
 
-- **Numbers come from code.** The model never produces a figure that reaches the
-  report. It writes words around placeholders; code fills in every number.
-- **Every claim is re-run.** Before a report is written, an adjudicator executes
-  each cited query again and checks the result matches.
-- **Code decides what is proven.** The model can propose causes and rule them
-  out, but only a passing test can mark a cause as supported. The main test is
-  "put it back": restore the segment the cause names, and the metric should
-  return to normal. The cause must also start when the data says the change did.
-- **Owners are looked up, never guessed.** A catalog file says who owns each
-  metric, table, pipeline and dashboard.
-- **Read-only, fenced SQL.** The database is opened read-only, and every
-  generated query must parse as a single SELECT on allowed tables, with a row
-  limit and a timeout.
-- **Untrusted text stays data.** Alert text, change-log entries and retrieved
-  documents are never treated as instructions.
+- **Numbers come from code.** The model never produces a figure that reaches the report.
+  It writes words around placeholders; code fills in every number.
+- **Every claim is re-run.** Before a report is written, an adjudicator executes each cited
+  query again and checks the result matches.
+- **Code decides what is proven.** The model can propose causes and rule them out, but only
+  a passing test can mark a cause as supported. The main test is "put it back": restore the
+  segment the cause names, and the metric should return to normal. The cause must also
+  start when the data says the change did.
+- **Owners are looked up, never guessed.** A catalog file says who owns each metric, table,
+  pipeline and dashboard.
+- **Read-only, fenced SQL.** The database is opened read-only, and every generated query
+  must parse as a single SELECT on allowed tables, with a row limit and a timeout.
+- **Untrusted text stays data.** Alert text, change-log entries and retrieved documents are
+  never treated as instructions.
 
 ## Cause types and who gets the report
 
@@ -45,33 +85,39 @@ lets the model plan and explain, and lets code decide everything else.
 
 ## How an investigation runs
 
+```mermaid
+flowchart LR
+  A["Alert<br/>metric + week"] --> B["Did it move?<br/>noise band from earlier weeks,<br/>known events left out"]
+  B --> C["Is the number right?<br/>change log, data checks,<br/>dashboard vs. definition"]
+  C --> D["Where did it move?<br/>segment scan with<br/>calibrated tests"]
+  D --> E["Propose causes<br/>reads the change log<br/>and documents"]
+  E --> F["Test them<br/>read-only tools,<br/>fenced SQL"]
+  F --> G["Decide<br/>put it back, timing;<br/>every cited query re-run"]
+  G --> H["Who acts?<br/>looked up in<br/>the owners file"]
+  H --> I{"A person<br/>approves"}
+  I --> J["Report to the<br/>owning team"]
+  classDef model fill:#fff4dc,stroke:#c98a00,color:#111
+  class E,F model
 ```
-alert
-  -> did it move?        a noise band built from earlier weeks, with known events left out
-  -> is the number ok?   change log, data checks, dashboard vs. definition, definition versions
-  -> where did it move?  a segment scan with calibrated tests (band, contribution, share shift)
-  -> what could it be?   relevant documents retrieved; the model proposes a few causes
-  -> test them           the model calls read-only tools; code runs the required tests
-  -> decide              code labels each cause supported or unclear, and re-runs every cited query
-  -> who acts?           the cause type and the affected object, looked up in the owners file
-  -> report              one page, every number next to its SQL; a person approves, edits or rejects
-```
+
+The two highlighted steps use the model; every other step is code. The model can also
+answer "I don't know", though on the held-out cases it did so in only 2% of runs; when it
+stated high confidence it was right 89% of the time.
 
 ## How it is measured
 
-The agent has to earn its place against simpler methods, scored on the same cases:
+The agent has to earn its place against simpler methods, scored on the same cases: B0 (one
+model call), B1+ (Sherlog's own statistics and rules, no model), B1+ with the agent's lower
+bar for a named segment, a rules-first cascade, and Adtributor (a classical attribution
+method from the research literature).
 
-- **B0:** a single model call over a weekly table.
-- **B1+:** statistics and rules only, no model.
-- **Adtributor:** a classical root-cause attribution method from the research literature.
-
-The cases are planted into real data from a seed, so the right answer is known.
-They include deliberate traps: mix shifts, red herrings, data glitches, changed
-definitions, prompt-injection attempts, and weeks where nothing happened. Each
-model-based method runs several times per case, results carry bootstrap
-confidence intervals, and a held-out set is kept sealed until the end. Cause
-type, location and owner are scored separately, and so is whether every cited
-number re-runs to the same value.
+The cases are planted into real data from a seed, so the right answer is known. They
+include deliberate traps: mix shifts, red herrings, data glitches, changed definitions,
+prompt-injection attempts, and weeks where nothing happened. There are three sets: 115
+development cases (thresholds tuned here), 40 sealed held-out cases (run once, after a
+freeze), and 15 sealed cases on a second dataset. Cause type, location, owner and triage
+are scored separately, and so are false alarms, missed changes, misroutes and whether every
+cited number re-runs to the same value. Every result is in `docs/EVAL_REPORT.md`.
 
 ## Data
 
@@ -132,6 +178,7 @@ OpenAI models, the MCP Python SDK, pytest and uv.
 
 ## More
 
+- `docs/EVAL_REPORT.md`: every result, development, held-out and the second dataset, with what failed
 - `docs/GAMEPLAN.md`: the plan and the reasoning behind it
 - `docs/PRIOR_ART.md`: what earlier projects did, and where this one differs
 - `docs/DECISIONS.md`: every design decision, with the alternatives considered
@@ -140,4 +187,5 @@ OpenAI models, the MCP Python SDK, pytest and uv.
 ## Licence
 
 The code is MIT-licensed; see `LICENSE`. The datasets are not covered by it:
-Olist data is CC BY-NC-SA 4.0 and is not committed. See `LICENSE-DATA.md`.
+Olist data is CC BY-NC-SA 4.0 and UCI Online Retail is CC BY 4.0; neither is committed.
+See `LICENSE-DATA.md`.
