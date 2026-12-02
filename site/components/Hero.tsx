@@ -22,11 +22,16 @@ export function Hero({ r }: { r: Replay }) {
         </p>
       </div>
       <div className="flex max-w-2xl flex-col gap-8 lg:pb-4">
-        <h1 className="text-xl leading-snug text-balance sm:text-2xl xl:text-3xl">
-          {capital(r.alert.metric)} fell to {count(r.value)} against a usual{" "}
-          {count(r.baseline)}. Is the number wrong, or did the business change? Sherlog finds
-          out, proves it with SQL, and names the team that owns it.
-        </h1>
+        <div className="flex flex-col gap-4">
+          <h1 className="text-2xl leading-snug text-balance text-foreground sm:text-3xl">
+            {capital(r.alert.metric)} fell to {count(r.value)} against a usual{" "}
+            {count(r.baseline)}.
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Is the number wrong, or did the business change? Sherlog finds out, proves it with
+            SQL, and names the team that owns it.
+          </p>
+        </div>
         <div className="flex flex-wrap gap-3">
           <a href="#replay" className={cn(buttonVariants({ size: "lg" }), "px-4")}>
             Replay the investigation
@@ -38,7 +43,7 @@ export function Hero({ r }: { r: Replay }) {
             Read the verdict
           </a>
         </div>
-        <p className="font-mono text-xs leading-relaxed text-dim">
+        <p className="text-sm leading-relaxed text-muted-foreground">
           Run {s.run_index} of {s.runs_total}, replayed as saved: the first run, so none was
           picked for looking good. {agreed} reached the same verdict, with{" "}
           {s.runs_confidence.join(" or ")} confidence.

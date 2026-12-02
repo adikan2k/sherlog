@@ -2047,3 +2047,60 @@ moved into place); `test_the_note_claims_re_runs_only_when_numbers_were_cited` (
 what is true: re-run share, nothing cited, or a budget-reached draft);
 `test_no_dataset_found_says_where_it_looked`. The README now passes `SHERLOG_DATA_DIR` and
 `UV_PROJECT_ENVIRONMENT` to the host, which does not inherit them.
+
+## Gate 53 — The website (D-078)
+
+**What it does.** A static site in `site/` that replays one saved investigation, the
+truckers' strike (dev case `real-002`, run 1 of 3, unedited), and shows the scoreboard, the
+failure log and how Sherlog works. It never calls a model and never runs a query: every
+number on it is read from three JSON files that a Python script writes from saved results.
+
+**File by file.**
+- `scripts/export_site_data.py`: the only source of the site's numbers.
+  - `suspects(inv, evidence, causes)`: code's two checks first (pipeline from `checks`,
+    dashboard from `reconcile`), then the hypotheses ordered ruled out, left open,
+    supported. A reason comes from the put-it-back test the hypothesis cites
+    (`agent.restore.restore`), never from the model's `rule_note`.
+  - `log_lines(inv, trace)`: one line per stage in the trace's order with its recorded
+    `ms`; one line per tool call under the test loop and the verify stage; a note naming
+    each hypothesis ruled out in the loop; it stops at the approval pause.
+  - `weekly_window(con, config, metric, week, before, after)`: `agent.metrics.weekly_series`
+    over the read-only database, clipped to the weeks the data covers.
+  - `parse_md_table`, `parse_failures`, `parse_credits`: read the result reports,
+    `docs/FAILURES.md` (updates attached to their entry; qualified field names kept as
+    labels) and `LICENSE-DATA.md`.
+  - `main`: checks every input exists (a missing one exits 2 and names it), then writes
+    `site/data/replay.json`, `scoreboard.json`, `failures.json`.
+- `tests/test_site_export.py` (9) and `tests/test_site_text.py` (3): the exporter's rules,
+  and a scan that fails if a page shows a typed digit (proved on a canary).
+- `site/lib/data.ts` types the JSON; `site/lib/format.ts` formats numbers (it creates none);
+  `site/lib/motion.ts` holds the ease-out curve, `motionAllowed()`, the boot script that
+  marks `js` and `?reduced` before paint, and `onceInView()`.
+- `site/components/`: `Hero`, `MetricGraph`, `InvestigationLog`, `Suspects`, `Verdict` with
+  `ApproveButton` (reveals the saved message, marked simulated; sends nothing), `ScoreStrip`,
+  `Nav`, `Footer` (credits read from data), `Section`, `Interval`, `Prose`; and the four
+  animations: `CountDown`, `DrawnLine`, `TypedLog`, `StrikeOnScroll`.
+- `site/app/`: the replay (`page.tsx`), `scoreboard/`, `failures/`, `architecture/`;
+  `globals.css` holds direction D's palette under shadcn's token names, the page width, and
+  the animations' start states.
+
+**Worked example.** `uv run python -m scripts.export_site_data` reads
+`runs/eval/olist/real-002_agent_r0.json`: change −0.473, 946 against 1,796, 14 of 14 checks
+passed, 14 tool calls, 12 loop steps. h2 (the bed-bath-table photo refresh) cites ev-13, a
+put-it-back test with verdict `does_not_explain` and `restored_change` −0.459, so its line
+reads "code put those segments back at their usual level: that leaves −45.9% against the
+baseline". h1 cites ev-10 (−0.017), so the strike's line says the total comes back to
+−1.7%. All three runs gave external event with high confidence, so the hero says "All 3 runs
+reached the same verdict". The page shows these values; none is typed in a component.
+
+**How the animations stay honest.** The HTML is built in its final state. CSS start states
+(`[data-pending]` hidden, `[data-strike]` at zero width, `[data-accent]` muted) apply only when
+the boot script has marked `js` and reduced motion is off; each component removes its marker
+as it starts. So reduced motion, `?reduced` and a browser without JavaScript all get the
+finished page.
+
+**Calls made.** Run 1 is the frozen week-4 agent's dev run (`runs/eval`), not week 3's. The
+log ends at the approval pause. anime.js is pinned to v4. shadcn's token names carry
+direction D's values. Pages are `<route>/index.html`. The owner widened the page to use large
+monitors. Check against the production build (`site-static` in `.claude/launch.json`): the
+dev server can keep a stale script in the browser.

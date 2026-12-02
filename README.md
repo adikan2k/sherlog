@@ -12,6 +12,20 @@ read-only SQL, and names **the team that owns it**. Every number in its report w
 by code and re-run before the report was written. A person approves every report before it
 goes out.
 
+**See it:** the website in `site/` replays one saved investigation step by step, with the
+scoreboard and the failure log. It is not deployed yet; to run it locally:
+
+```powershell
+npm --prefix site install
+```
+
+```powershell
+npm --prefix site run dev
+```
+
+Then open http://localhost:3000. Every number on it is read from `site/data/`, written by
+`uv run python -m scripts.export_site_data`.
+
 ## Results
 
 Measured on 40 **sealed held-out cases**, generated after the agent was frozen, never
@@ -181,7 +195,8 @@ An investigation takes about a minute.
 ## Built with
 
 Python 3.12, LangGraph, DuckDB, sqlglot, Pydantic, SQLite full-text search,
-OpenAI models, the MCP Python SDK, pytest and uv.
+OpenAI models, the MCP Python SDK, pytest and uv. The website: Next.js (static export),
+Tailwind CSS, shadcn/ui, Motion and anime.js.
 
 ## More
 

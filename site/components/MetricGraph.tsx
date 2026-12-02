@@ -32,7 +32,7 @@ export function MetricGraph({ r }: { r: Replay }) {
           className="stroke-border"
           strokeDasharray="4 4"
         />
-        <text x={PAD.left} y={y(r.baseline) - 8} className="fill-dim font-mono text-[11px]">
+        <text x={PAD.left} y={y(r.baseline) - 8} className="fill-dim font-mono text-[11px] max-sm:text-[22px]">
           usual: {count(r.baseline)}
         </text>
         <line
@@ -48,7 +48,7 @@ export function MetricGraph({ r }: { r: Replay }) {
           x={x(at)}
           y={y(points[at].value) + 22}
           textAnchor="middle"
-          className="fill-primary font-mono text-[12px] font-semibold"
+          className="fill-primary font-mono text-[12px] font-semibold max-sm:text-[24px]"
         >
           {count(points[at].value)}
         </text>
@@ -56,14 +56,14 @@ export function MetricGraph({ r }: { r: Replay }) {
           x={x(at)}
           y={PAD.top - 18}
           textAnchor="middle"
-          className="fill-primary font-mono text-[11px]"
+          className="fill-primary font-mono text-[11px] max-sm:text-[18px] max-sm:[text-anchor:end]"
         >
           {sameMonday ? `alert week · ${r.event.name} begins` : "alert week"}
         </text>
-        <text x={PAD.left} y={H - 8} className="fill-dim font-mono text-[11px]">
+        <text x={PAD.left} y={H - 8} className="fill-dim font-mono text-[11px] max-sm:text-[22px]">
           {monthLabel(points[0].week)}
         </text>
-        <text x={W - PAD.right} y={H - 8} textAnchor="end" className="fill-dim font-mono text-[11px]">
+        <text x={W - PAD.right} y={H - 8} textAnchor="end" className="fill-dim font-mono text-[11px] max-sm:text-[22px]">
           {monthLabel(points[points.length - 1].week)}
         </text>
       </svg>

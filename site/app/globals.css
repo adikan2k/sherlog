@@ -71,6 +71,11 @@
   }
   html {
     @apply font-sans;
+    scrollbar-color: var(--border) var(--background);
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   body {
     @apply bg-background text-foreground;

@@ -47,7 +47,7 @@ export default function ScoreboardPage() {
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="text-dim">Method</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
               <TableHead className="text-dim">Cause type</TableHead>
               <TableHead className="text-dim">Where</TableHead>
               <TableHead className="text-dim">Owner</TableHead>
@@ -62,7 +62,7 @@ export default function ScoreboardPage() {
                 key={r.row}
                 className={cn("border-border hover:bg-card", r.row === "agent" && "bg-card")}
               >
-                <TableCell className="min-w-56 py-4 whitespace-normal">
+                <TableCell className={cn("sticky left-0 z-10 min-w-36 py-4 whitespace-normal sm:min-w-56", r.row === "agent" ? "bg-card" : "bg-background")}>
                   <p className={cn("font-semibold", r.row === "agent" && "text-primary")}>
                     {r.label}
                     {!r.blind && (
@@ -95,6 +95,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
           The cascade was added after the held-out run was planned, so its row is an add-on and
           not a blind result. The agent&apos;s median time per investigation was{" "}
@@ -116,7 +117,7 @@ export default function ScoreboardPage() {
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="text-dim">Against</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Against</TableHead>
               {scores.map((sc) => (
                 <TableHead key={sc} className="text-dim capitalize">
                   {sc}
@@ -127,7 +128,7 @@ export default function ScoreboardPage() {
           <TableBody>
             {against.map((a) => (
               <TableRow key={a} className="border-border hover:bg-card">
-                <TableCell className="py-4 font-semibold">
+                <TableCell className="sticky left-0 z-10 bg-background py-4 font-semibold">
                   {s.paired.find((p) => p.against === a)!.against_label}
                 </TableCell>
                 {scores.map((sc) => {
@@ -151,6 +152,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
       </Section>
 
       <Section
@@ -167,7 +169,7 @@ export default function ScoreboardPage() {
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="text-dim">Method</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
               <TableHead className="text-dim">Triage right</TableHead>
               <TableHead className="text-dim">False alarms</TableHead>
               <TableHead className="text-dim">Missed changes</TableHead>
@@ -178,7 +180,7 @@ export default function ScoreboardPage() {
           <TableBody>
             {s.kinds.map((k) => (
               <TableRow key={k.row} className="border-border hover:bg-card">
-                <TableCell className="py-4 font-semibold">{k.label}</TableCell>
+                <TableCell className="sticky left-0 z-10 bg-background py-4 font-semibold">{k.label}</TableCell>
                 <TableCell>
                   <Interval v={k.triage} strong />
                 </TableCell>
@@ -198,6 +200,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
       </Section>
 
       <Section
@@ -214,7 +217,7 @@ export default function ScoreboardPage() {
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="text-dim">Method</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
               <TableHead className="text-dim">Cause type, Olist held-out</TableHead>
               <TableHead className="text-dim">Cause type, second dataset</TableHead>
               <TableHead className="text-right text-dim">Change</TableHead>
@@ -223,7 +226,7 @@ export default function ScoreboardPage() {
           <TableBody>
             {s.transfer.map((t) => (
               <TableRow key={t.row} className="border-border hover:bg-card">
-                <TableCell className="py-4 font-semibold">{t.label}</TableCell>
+                <TableCell className="sticky left-0 z-10 bg-background py-4 font-semibold">{t.label}</TableCell>
                 <TableCell>
                   <Interval v={t.olist} />
                 </TableCell>
@@ -237,6 +240,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Sources: {s.sources.join(", ")}. Every result is in docs/EVAL_REPORT.md.
         </p>

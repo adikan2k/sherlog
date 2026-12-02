@@ -33,9 +33,11 @@ export function InvestigationLog({ r }: { r: Replay }) {
           </li>
         ))}
       </TypedLog>
-      <p className="font-mono text-xs leading-relaxed text-dim">
-        Each line is written by code from the run&apos;s saved record ({r.source.run_file}) and
-        its trace ({r.source.trace_file}), with each stage&apos;s recorded duration.
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Each line is written by code from the run&apos;s saved record (
+        <code className="font-mono text-xs">{r.source.run_file}</code>) and its trace (
+        <code className="font-mono text-xs">{r.source.trace_file}</code>), with each
+        stage&apos;s recorded duration.
       </p>
     </div>
   );

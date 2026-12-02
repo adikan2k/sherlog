@@ -25,7 +25,7 @@ export function ScoreStrip({ s }: { s: Scoreboard }) {
       </p>
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-5">
         {items.map((it) => (
-          <div key={it.label} className="flex flex-col gap-2 bg-background p-4">
+          <div key={it.label} className="flex flex-col gap-2 bg-background p-4 last:col-span-2 sm:last:col-span-1">
             <dt className="font-mono text-[11px] leading-snug text-dim uppercase">{it.label}</dt>
             <dd className="font-display text-3xl font-bold tabular-nums [font-stretch:75%]">
               {it.value}
@@ -33,7 +33,7 @@ export function ScoreStrip({ s }: { s: Scoreboard }) {
           </div>
         ))}
       </dl>
-      <Link href="/scoreboard" className="font-mono text-sm text-primary hover:underline">
+      <Link href="/scoreboard" className="text-sm text-primary hover:underline">
         The full scoreboard, with every row and interval →
       </Link>
     </div>

@@ -19,7 +19,7 @@ const FIELDS: { key: keyof Failure; label: string }[] = [
 
 function Card({ f }: { f: Failure }) {
   return (
-    <article className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:p-8">
+    <article className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card p-6 [overflow-wrap:anywhere] sm:p-8">
       <header className="flex flex-col gap-2">
         <p className="font-mono text-xs tracking-wider text-dim uppercase">
           {f.id}
