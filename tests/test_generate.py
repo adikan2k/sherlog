@@ -227,3 +227,22 @@ def test_eligible_weeks_do_not_ask_the_band(toy_config, toy_db, tmp_path):
         if abs(relative) < 0.10:
             expected.append(week)
     assert eligible_weeks(ws, "late_share") == expected
+
+
+def test_the_eval_runs_on_the_heldout_split(capsys, monkeypatch, tmp_path):
+    """D-073: the one held-out run uses the same eval command as dev."""
+    (tmp_path / "evals" / "cases" / "heldout").mkdir(parents=True)
+    monkeypatch.setattr("evals.cli.paths.repo_root", lambda: tmp_path)
+    args = [
+        "eval",
+        "--dataset",
+        "olist",
+        "--split",
+        "heldout",
+        "--rows",
+        "b1plus",
+        "--max-usd",
+        "0",
+    ]
+    assert evals_main(args) == 2
+    assert "no olist cases in" in capsys.readouterr().err

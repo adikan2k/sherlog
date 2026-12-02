@@ -10,6 +10,7 @@
                                   (--split heldout: once, at the freeze; prints only a count)
     python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
     python -m evals.cli eval      --dataset NAME --split dev --rows b0,b1plus,agent,ablation
+                                  (--split heldout: the one held-out run, D-073)
                                   --runs 3 --max-usd 10 --out FILE   the week-2 eval (real API)
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
@@ -462,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = commands.add_parser("eval", help="every row on every case, with intervals (real API)")
     ev.add_argument("--dataset", required=True)
-    ev.add_argument("--split", choices=["dev"], required=True)
+    ev.add_argument("--split", choices=["dev", "heldout"], required=True)  # D-073
     ev.add_argument("--rows", default=",".join(ROWS))
     ev.add_argument("--runs", type=int, default=3)
     ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")
