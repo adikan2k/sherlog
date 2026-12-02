@@ -825,3 +825,11 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Alternatives:** a separate daily pipeline (two code paths that drift); rolling seven-day windows over daily data (no agent change, but an alert about one day would describe seven).
 - **What it costs:** about five days; about $0.10 for the prompt check.
 - **Revisit if:** a dataset needs hourly grain, or the acceptance (every Olist score unchanged) cannot be met.
+
+## D-081 The website replays four stories, not one (week 5; 2026-12-02)
+- **Decision:** the site replays four saved investigations with a switcher: the truckers' strike (`real-002`, an external event), a promotion that ended (`dev-076`, an internal business change), a unit jump (`dev-018`, a pipeline bug) and a currency switch (`dev-026`, a definition change). Each is run 1 of 3, as saved. The strike stays the home page; the others are at `/replay/<slug>/`.
+- **Why:** the gameplan's demo (section 10) tells three stories, and D-078 narrowed the site to one without saying so plainly. The owner asked for more, with high confidence only (2026-12-02). March 2018 (`real-003`), the gameplan's "trap", is left out: the agent abstains on it in all three runs.
+- **How they were chosen, and said so on the page:** from the development cases whose three agent runs all named the right cause, place and owner with high confidence. The exporter computes that set and its size from the saved runs and refuses to write the site if a chosen case is not in it. They are picked because Sherlog got them right, on the split its thresholds were tuned on; the held-out score and the failure log stay one click away.
+- **Honesty rules:** the three planted stories say they are simulated; a theory that passed its test but is not the final answer is shown as that, in neither amber nor struck; the reason for a data-check or definition theory is code's own evidence, never the model's note; "no real change" says whether the total left its band (in `dev-076` it did not: a segment did).
+- **Alternatives:** dashboard-bug cases (right verdict, but some reports blame the wrong mechanism); Black Friday (`real-001`, right, but fewer theories to show).
+- **Revisit if:** the airline replay (D-079) is ready to join them.
