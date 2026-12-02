@@ -1,6 +1,6 @@
 # The MCP server (design, 2026-12-02)
 
-**Status:** for the owner's approval.
+**Status:** approved by the owner on 2026-12-02.
 **Owner's choices (2026-12-02):** add the official MCP Python SDK (`mcp`); approach A, draft only.
 
 ## Intent
