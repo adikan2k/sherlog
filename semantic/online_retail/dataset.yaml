@@ -1,0 +1,29 @@
+# UCI Online Retail: what the raw file is and how it loads (decision D-076).
+# A UK online retailer of gift ware; one row is one line of an invoice.
+# The raw file is NOT in this repository (license: CC BY 4.0, see LICENSE-DATA.md). UCI
+# publishes it as "Online Retail.xlsx"; scripts/online_retail_to_csv.py writes the CSV
+# below into data/raw/online_retail/, adding `line_id` (the row's position in the file)
+# because the raw file has no unique key.
+dataset: online_retail
+
+# First and last full Monday-to-Sunday weeks used, from weekly invoice counts by invoice
+# date (looked at on 2026-12-02, see docs/BUILD_LOG.md):
+#   - the file starts on Wednesday 2010-12-01 and ends on Friday 2011-12-09;
+#   - there are no rows at all from 2010-12-24 to 2011-01-03 (the Christmas closure), so
+#     the week of 2010-12-27 is empty. December 2010 is loaded but not used: starting
+#     after the gap keeps every week's history whole;
+#   - 2011-11-28 is the last full week. The retailer does not trade on Saturdays.
+data_start: 2011-01-03
+data_end: 2011-11-28
+
+tables:
+  invoice_lines:
+    file: online_retail.csv
+    expected_rows: 541909
+    primary_key: [line_id]
+    types:
+      InvoiceNo: VARCHAR
+      StockCode: VARCHAR
+      CustomerID: VARCHAR
+      InvoiceDate: TIMESTAMP
+      UnitPrice: DOUBLE

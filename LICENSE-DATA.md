@@ -9,8 +9,22 @@ every file is present and loads them into DuckDB.
   License: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike).
   Files derived from it in this repo (planted cases, fixtures) are shared under
   the same license.
-- **UCI Online Retail** — UCI Machine Learning Repository, donated by Daqing Chen.
-  License: CC BY 4.0.
+- **UCI Online Retail** — UCI Machine Learning Repository, dataset 352, donated by
+  Daqing Chen. License: CC BY 4.0.
+  Download `online+retail.zip` from
+  <https://archive.ics.uci.edu/dataset/352/online+retail> and unzip
+  `Online Retail.xlsx` into `data/raw/online_retail/`. Then:
+
+  ```
+  python scripts/online_retail_to_csv.py
+  python -m agent.cli load --dataset online_retail
+  ```
+
+  The first command writes `online_retail.csv` beside the Excel file. It changes no
+  value and drops no row; it adds one column, `line_id` (the row's position in the
+  file), because the raw file has no unique key. It needs DuckDB's `excel`
+  extension, which DuckDB downloads once.
 
 The change log, pipeline run log, owners file and dashboard views in `context/`
-and `dashboards/` are simulated for this project. They are not Olist's.
+and `dashboards/` are simulated for this project. They are not Olist's, and they
+are not the UK retailer's.
