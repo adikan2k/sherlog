@@ -2037,3 +2037,13 @@ the server lists Olist's four metrics (2017-01-02 to 2018-08-13) and Online Reta
 - **When money runs out mid-run** the graph finishes with a code-written report and
   `stop_reason: "budget reached"`; the server returns that, still pending approval, and says
   so. (The plan had said it would refuse; the agent's own behaviour is the better one.)
+
+**After the final review (2026-12-02).** Four fixes, each with a test that failed without it:
+`test_the_servers_cap_refuses_once_a_call_was_turned_away` (the cap now checks `exhausted`, and
+a run the total cut short is refused and its file removed);
+`test_a_failed_investigation_is_refused_plainly_and_leaves_nothing` (a DuckDB error becomes
+one sentence, the reserved file is removed, and the record is written to a temporary file and
+moved into place); `test_the_note_claims_re_runs_only_when_numbers_were_cited` (`_note` says
+what is true: re-run share, nothing cited, or a budget-reached draft);
+`test_no_dataset_found_says_where_it_looked`. The README now passes `SHERLOG_DATA_DIR` and
+`UV_PROJECT_ENVIRONMENT` to the host, which does not inherit them.

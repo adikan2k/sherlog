@@ -2,6 +2,7 @@
 A scripted model on the toy north drop; no real API call."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -151,3 +152,71 @@ def test_each_run_sits_under_the_servers_budget(world):
     s = sherlog(world, make_llm=make, per_run=0.15)
     s.investigate("toy", "sales", WEEK)
     assert seen[0].max_usd == 0.15 and seen[0].parent is s.budget
+
+
+# --- the final review's fixes (D-077) -----------------------------------------------------
+
+
+class Charging:
+    """The scripted model, charging its budget before each reply as the real client does."""
+
+    def __init__(self, inner, budget, usd):
+        self.inner, self.budget, self.usd = inner, budget, usd
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    def complete(self, schema, system, user, *, step):
+        if self.budget.would_exceed(self.usd):
+            self.budget.exhausted = True
+            raise BudgetExceeded("no money")
+        self.budget.charge(self.usd)
+        return self.inner.complete(schema, system, user, step=step)
+
+
+def test_the_servers_cap_refuses_once_a_call_was_turned_away(world):  # review issue 2
+    s = sherlog(world, make_llm=lambda budget: Charging(script(), budget, 0.06), total=0.10)
+    with pytest.raises(Refused, match="budget"):
+        s.investigate("toy", "sales", WEEK)  # the second model call would pass $0.10
+    assert s.budget.spent < s.budget.max_usd  # spending stops short of the cap
+    with pytest.raises(Refused, match="budget"):
+        s.investigate("toy", "sales", WEEK)  # and the server keeps refusing
+    _, runs = world
+    assert not list(runs.rglob("sales_*.json"))  # no half report was kept
+
+
+def test_a_failed_investigation_is_refused_plainly_and_leaves_nothing(world, tmp_path):  # issue 3
+    sources, runs = world
+    bad = tmp_path / "bad.duckdb"
+    bad.write_bytes(b"not a database")
+    broken_source = {"toy": sources["toy"].__class__(**{**sources["toy"].__dict__, "db": bad})}
+    s = sherlog((broken_source, runs))
+    with pytest.raises(Refused, match="could not"):
+        s.investigate("toy", "sales", WEEK)
+    assert not list(runs.rglob("*.json"))
+
+
+def test_the_note_claims_re_runs_only_when_numbers_were_cited(world):  # issue 9
+    cited = sherlog(world).investigate("toy", "sales", WEEK)
+    assert cited["validity"] == 1.0 and "re-ran" in cited["note"]
+    none = sherlog(
+        world, make_llm=lambda b: FakeClient({"hypothesize": [BudgetExceeded("spent")]})
+    ).investigate("toy", "sales", WEEK)
+    assert "budget reached" in none["note"]  # the draft says so itself, not only stop_reason
+    from mcp_server.core import _note
+
+    uncited = _note(None, None)
+    assert "re-ran" not in uncited and "no cited evidence" in uncited
+
+
+def test_no_dataset_found_says_where_it_looked():  # review issue 1
+    s = Sherlog(
+        sources={},
+        make_llm=lambda budget: script(),
+        runs_dir=Path("unused"),
+        max_usd_per_run=0.15,
+        budget=Budget(1.0),
+    )
+    for call in (s.list_metrics, lambda: s.investigate("olist", "orders", "2018-05-21")):
+        with pytest.raises(Refused, match="SHERLOG_DATA_DIR"):
+            call()

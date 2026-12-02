@@ -11,11 +11,14 @@ before anything is built or spent.
 """
 
 import json
+import os
 import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+import duckdb
 
 from agent import paths
 from agent.cli import check_request
@@ -71,7 +74,21 @@ class Sherlog:
     def __post_init__(self) -> None:
         self._lock = threading.Lock()  # two calls at once must not take the same report id
 
+    def _no_datasets(self) -> Refused:
+        return Refused(
+            f"no dataset has a loaded database under {paths.data_dir()}; set SHERLOG_DATA_DIR "
+            "in the server's environment to the folder that holds them"
+        )
+
+    def _spent(self) -> Refused:
+        return Refused(
+            f"the server's ${self.budget.max_usd:.2f} budget is spent (it is per process, "
+            "not per day); restart the server to investigate more"
+        )
+
     def list_metrics(self) -> list[dict]:
+        if not self.sources:
+            raise self._no_datasets()
         out = []
         for name, source in self.sources.items():
             config = load_config(source.config_dir)
@@ -97,6 +114,8 @@ class Sherlog:
         return out
 
     def investigate(self, dataset: str, metric: str, week: str) -> dict:
+        if not self.sources:
+            raise self._no_datasets()
         source = self.sources.get(dataset)
         if source is None:
             raise Refused(
@@ -106,11 +125,10 @@ class Sherlog:
         if isinstance(request, str):
             raise Refused(request)
         config, alert, db_path, context_dir = request
-        if self.budget.spent >= self.budget.max_usd:
-            raise Refused(
-                f"the server's ${self.budget.max_usd:.2f} budget is spent; "
-                "restart it to investigate more"
-            )
+        # a call the total turned away marks it exhausted; spending itself stops short of
+        # the cap, so `spent` alone would almost never reach it (final review, issue 2)
+        if self.budget.exhausted or self.budget.spent >= self.budget.max_usd:
+            raise self._spent()
         run_budget = Budget(self.max_usd_per_run, parent=self.budget)
         try:
             llm = self.make_llm(run_budget)
@@ -130,20 +148,34 @@ class Sherlog:
             report_id = f"{alert.metric}_{alert.week_start}_{n}"
             (folder / f"{report_id}.json").write_text("{}", encoding="utf-8")  # take the id
 
-        with open_context(db_path, config, context_dir, source.dashboards) as ctx:
-            # deliver() is the only node that writes to these folders, and it never runs here
-            graph = build_graph(
-                ctx, llm, "agent", None, folder / "graph", folder / "graph", report_id
-            )
-            result = graph.invoke(
-                {"inv": Investigation(dataset=dataset, alert=alert).model_dump(mode="json")},
-                {"configurable": {"thread_id": report_id}},
-            )
+        path = folder / f"{report_id}.json"
+        try:
+            with open_context(db_path, config, context_dir, source.dashboards) as ctx:
+                # deliver() is the only node that writes to these folders; it never runs here
+                graph = build_graph(
+                    ctx, llm, "agent", None, folder / "graph", folder / "graph", report_id
+                )
+                result = graph.invoke(
+                    {"inv": Investigation(dataset=dataset, alert=alert).model_dump(mode="json")},
+                    {"configurable": {"thread_id": report_id}},
+                )
+        except duckdb.Error as error:  # the host would otherwise see no reason at all
+            path.unlink(missing_ok=True)
+            reason = str(error).splitlines()[0]
+            raise Refused(f"the investigation could not read {dataset}'s data: {reason}") from error
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        if run_budget.refused_by_parent:  # the server's total, not this run's cap, ran out
+            path.unlink(missing_ok=True)
+            raise self._spent()
         inv = Investigation.model_validate(result["inv"])
         pause = result["__interrupt__"][0].value  # the graph always stops at `approve`
         reply = _reply(report_id, inv, pause["report"], run_budget.spent)
         record = {"reply": reply, "investigation": inv.model_dump(mode="json")}
-        (folder / f"{report_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+        draft = path.with_suffix(".tmp")
+        draft.write_text(json.dumps(record, indent=2), encoding="utf-8")
+        os.replace(draft, path)  # a reader never sees half a file
         return reply
 
     def get_report(self, report_id: str) -> dict:
@@ -164,6 +196,7 @@ class Sherlog:
 def _reply(report_id: str, inv: Investigation, text: str, spent: float) -> dict:
     a = inv.answer
     adj = inv.adjudication
+    validity = adj.validity if adj is not None and adj.rerun else None
     alert = inv.alert
     command = (
         f"python -m agent.cli investigate --dataset {inv.dataset} "
@@ -181,16 +214,31 @@ def _reply(report_id: str, inv: Investigation, text: str, spent: float) -> dict:
         "segments": [f"{p.dimension} = {p.segment}" for p in a.pairs],
         "owners": a.owners,
         "confidence": a.confidence,
-        "validity": adj.validity if adj is not None and adj.rerun else None,
+        "validity": validity,
         "stop_reason": inv.stop_reason,
         "usd": round(spent, 4),
         "to_approve": (
             f"A person approves, edits or rejects this draft with: {command}. "
             "It re-runs from the saved model replies and asks before delivering anything."
         ),
-        "note": (
-            "Draft only: nothing has been sent to the owners. Every number was computed by "
-            "code and re-run by the adjudicator (validity is the share that matched). The "
-            "owners, change log and pipeline log are simulated."
-        ),
+        "note": _note(validity, inv.stop_reason),
     }
+
+
+def _note(validity: float | None, stop_reason: str | None) -> str:
+    """What the reply can honestly say about its numbers (final review, issue 9)."""
+    parts = ["Draft only: nothing has been sent to the owners."]
+    if validity is None:
+        parts.append("There was no cited evidence to re-run, so validity is not measured.")
+    else:
+        parts.append(
+            "Every number in the report was computed by code, and the adjudicator re-ran the "
+            f"cited evidence: {validity:.0%} re-ran to the same values."
+        )
+    if stop_reason == "budget reached":
+        parts.append(
+            "The model's budget ran out (budget reached), so code wrote this draft from its "
+            "own checks; the approver's re-run on the command line may differ."
+        )
+    parts.append("The owners, change log and pipeline log are simulated.")
+    return " ".join(parts)

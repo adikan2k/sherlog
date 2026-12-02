@@ -94,24 +94,36 @@ Sherlog runs as an MCP server with three tools: `list_metrics`, `investigate_ale
 **pending approval**. Nothing reaches an owner from MCP: a person approves, edits or rejects
 the draft on the command line, which re-runs it from the saved model replies.
 
-Claude Code, from the repository folder:
+A host starts the server as a child process and does not pass on your shell's settings,
+so give it every variable the server needs. If you keep the virtual environment and the
+databases outside the repository (as `scripts/dev-env.ps1` does), pass their folders too,
+as absolute paths; otherwise the server finds no loaded dataset and says so.
+
+Claude Code, from the repository folder (PowerShell):
 
 ```
-claude mcp add sherlog -e SHERLOG_ALLOW_API=1 -- uv run python -m mcp_server
+claude mcp add sherlog -e SHERLOG_ALLOW_API=1 -e SHERLOG_DATA_DIR=$env:LOCALAPPDATA\sherlog\data -e UV_PROJECT_ENVIRONMENT=$env:LOCALAPPDATA\sherlog\venv -- uv run python -m mcp_server
 ```
 
-Claude Desktop, in `claude_desktop_config.json` (absolute paths):
+Claude Desktop, in `claude_desktop_config.json` (absolute paths; replace `you`):
 
 ```json
 {"mcpServers": {"sherlog": {
   "command": "uv",
   "args": ["--directory", "C:/path/to/sherlog", "run", "python", "-m", "mcp_server"],
-  "env": {"SHERLOG_ALLOW_API": "1"}
+  "env": {
+    "SHERLOG_ALLOW_API": "1",
+    "SHERLOG_DATA_DIR": "C:/Users/you/AppData/Local/sherlog/data",
+    "UV_PROJECT_ENVIRONMENT": "C:/Users/you/AppData/Local/sherlog/venv"
+  }
 }}}
 ```
 
-The OpenAI key is read from `.env`. Each investigation is capped by `MAX_USD_PER_RUN`
-(default $0.15) and the whole server process by `SHERLOG_MCP_MAX_USD` (default $1.00).
+Leave out the last two if the databases and the environment are in their default places
+inside the repository. The OpenAI key is read from `.env`. Each investigation is capped by
+`MAX_USD_PER_RUN` (default $0.15) and the whole server process by `SHERLOG_MCP_MAX_USD`
+(default $1.00); the process cap resets when the server restarts, so it is not a daily cap.
+An investigation takes about a minute.
 
 ## Built with
 
