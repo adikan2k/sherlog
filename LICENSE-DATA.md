@@ -25,6 +25,16 @@ every file is present and loads them into DuckDB.
   file), because the raw file has no unique key. It needs DuckDB's `excel`
   extension, which DuckDB downloads once.
 
+- **US airline on-time data** — U.S. Department of Transportation, Bureau of
+  Transportation Statistics (BTS), "Reporting Carrier On-Time Performance (1987-present)",
+  <https://www.transtats.bts.gov/Tables.asp?QO_VQ=EFD>. A work of the US federal
+  government; such works are generally not subject to copyright in the United States
+  (17 U.S.C. § 105). The BTS table page and DOT's web policies state no licence or
+  restriction for it; that was checked on 2026-12-02, and no explicit BTS reuse statement
+  was found. Credit the source as above. Used so far only for the replay brief's Step 0
+  check (`scripts/airline_event_check.py`, which downloads the monthly files into
+  `data/raw/airline/`; they are not committed).
+
 The change log, pipeline run log, owners file and dashboard views in `context/`
 and `dashboards/` are simulated for this project. They are not Olist's, and they
 are not the UK retailer's.
