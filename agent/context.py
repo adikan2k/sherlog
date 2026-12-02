@@ -13,7 +13,7 @@ from pathlib import Path
 
 import duckdb
 
-from agent.calendar import Event, event_weeks, load_events
+from agent.calendar import Event, event_days, event_weeks, load_events
 from agent.config import DatasetConfig
 from agent.period import Period
 
@@ -38,8 +38,10 @@ class RunContext:
 
     @property
     def skip_weeks(self) -> frozenset[date]:
-        """Weeks the bands leave out of their history: event weeks and the week after."""
-        return frozenset(event_weeks(self.events))
+        """Weeks the bands leave out of their history: event weeks and the week after. For
+        daily data, event days and the seven after, left out of a day's baseline too (D-080)."""
+        days = event_days if self.config.grain == "day" else event_weeks
+        return frozenset(days(self.events))
 
 
 @contextmanager

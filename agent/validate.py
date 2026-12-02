@@ -260,6 +260,11 @@ def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
             bad.append(day)
             notes.append(f"{day}: rows moved between times of day")
 
+    detail = "; ".join(notes) if notes else "each day's rows fall at the usual times of day"
+    if ctx.period.grain == "day":  # the pooled check below is about a week's spread (D-080)
+        detail += "; the whole-week time-of-day check does not apply at daily grain"
+        return _time_of_day_result(name, pipeline, sql, results, bad, detail)
+
     # The pooled week against the pooled four weeks before catches a shift that is too
     # small to see on any one day but runs over several days.
     def pooled(days: list[date]) -> tuple[dict[int, float], int]:
@@ -280,6 +285,10 @@ def _check_time_of_day(ctx, name, pipeline, week) -> CheckResult | None:
             f"the week's rows moved between times of day (distance {tvd(week_shares, usual_week):.2f})"
         )
     detail = "; ".join(notes) if notes else "each day's rows fall at the usual times of day"
+    return _time_of_day_result(name, pipeline, sql, results, bad, detail)
+
+
+def _time_of_day_result(name, pipeline, sql, results, bad, detail) -> CheckResult:
     evidence = Evidence(
         label=f"{name}: rows per six-hour block per day",
         queries=[sql],

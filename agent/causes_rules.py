@@ -6,7 +6,7 @@
   a calendar event and no single claimed segment explains the move on its own.
 """
 
-from agent.calendar import event_weeks
+from agent.calendar import event_days, event_weeks
 from agent.context import RunContext
 from agent.record import Hypothesis, Investigation, Pair
 from agent.restore import restore
@@ -38,7 +38,10 @@ def winning_causes(supported: list[Hypothesis]) -> list[Hypothesis]:
 
 
 def in_event_week(inv: Investigation, ctx: RunContext) -> bool:
-    return inv.alert.week_start in event_weeks(ctx.events, buffer_weeks=0)
+    start = inv.alert.week_start
+    if ctx.period.grain == "day":
+        return start in event_days(ctx.events, buffer_days=0)
+    return start in event_weeks(ctx.events, buffer_weeks=0)
 
 
 def external_or_internal(inv: Investigation, ctx: RunContext, pairs: list[Pair]) -> str:

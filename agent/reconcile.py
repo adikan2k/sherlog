@@ -27,6 +27,10 @@ def _query(path: Path, first_week: date, last_week: date, period: Period) -> str
     )
 
 
+def dashboard_name(ctx: RunContext, metric: str) -> str:
+    return f"{metric}_{ctx.period.t('dashboard_suffix')}"
+
+
 def dashboard_series(
     ctx: RunContext, metric: str, first_week: date, last_week: date
 ) -> tuple[dict[date, float | None], Evidence] | None:
@@ -45,7 +49,7 @@ def dashboard_series(
         series[week] = found.get(week)
         week += ctx.period.step
     evidence = Evidence(
-        label=f"{metric}_weekly dashboard",
+        label=f"{dashboard_name(ctx, metric)} dashboard",
         queries=[sql],
         result={w.isoformat(): v for w, v in series.items()},
     )
@@ -77,15 +81,16 @@ def reconcile_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     max_before = max(before) if before else 0.0
     mismatch = gap_alert is not None and gap_alert > GAP_THRESHOLD and gap_alert > max_before
 
+    name = dashboard_name(ctx, metric.name)
     result = ReconcileResult(
-        dashboard=f"{metric.name}_weekly",
+        dashboard=name,
         official={w.isoformat(): v.value for w, v in official.items()},
         reported={w.isoformat(): v for w, v in reported.items()},
         gap_alert=gap_alert,
         max_gap_before=max_before,
         mismatch=mismatch,
         evidence=Evidence(
-            label=f"{metric.name}_weekly dashboard against the official definition",
+            label=f"{name} dashboard against the official definition",
             queries=dash_evidence.queries + official_evidence.queries,
             function="agent.reconcile.gap",
             result={w.isoformat(): g for w, g in gaps.items()},
