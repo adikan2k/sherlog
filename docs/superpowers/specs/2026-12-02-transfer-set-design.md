@@ -1,6 +1,6 @@
 # The transfer set: Sherlog on UCI Online Retail (design, 2026-12-02)
 
-**Status:** for the owner's approval. Nothing is built until it is approved.
+**Status:** approved by the owner on 2026-12-02, with the crash-only shake-out (6.7).
 **Owner's choices so far (2026-12-02):** approach B (full parity, small set); the assistant
 downloads and converts the raw file; the assistant may look at the schema and the clean
 weekly totals, never at the transfer cases or their results before the one run.
@@ -238,7 +238,7 @@ are; that is part of what the transfer tests.
 - Two-dimension and two-cause templates are left out: on about 300 invoices a week their
   draws rarely pass.
 
-**The shake-out (for the owner to allow or refuse).** This dataset has no development
+**The shake-out (allowed by the owner, 2026-12-02).** This dataset has no development
 cases, so without a trial the first template draw and the first agent run on this data
 would be the sealed ones, and a crash would be found mid-run. Proposed:
 
@@ -282,7 +282,7 @@ Agent frozen at `freeze-week4`, plus any forced change (section 4). Output:
 **Decided by the owner:** approach B; the assistant downloads and converts; the hygiene
 ruling; B1+ stays the headline baseline (D-073).
 
-**For the owner to decide on reading this:** whether to allow the crash-only shake-out (6.7).
+**Decided by the owner on reading this:** the crash-only shake-out (6.7) is allowed.
 
 **The builder's calls, unless the owner objects on reading this:**
 - three metrics and the four dimensions of 6.2;
