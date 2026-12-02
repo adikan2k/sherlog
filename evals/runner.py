@@ -45,6 +45,8 @@ COMPARE = [
     ("agent", "b1plus_lead"),
     ("escalating", "agent"),
     ("escalating", "b1plus"),
+    ("cascade", "agent"),  # D-075
+    ("cascade", "b1plus"),
 ]
 ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
 COMPARED = [

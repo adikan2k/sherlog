@@ -442,3 +442,19 @@ def test_report_shows_accuracy_by_stated_confidence():
 def test_a_report_without_traces_or_confidence_leaves_those_tables_out():
     text = kinds_report([kind_score("c1", "b1plus", "no_real_change", "no_real_change")])
     assert "by how the entry names" not in text and "by stated confidence" not in text
+
+
+def test_report_pairs_the_cascade_with_the_agent_and_b1plus():  # D-075
+    from evals.runner import EvalResult
+
+    business = "internal_business_change"
+    scores = [
+        kind_score(case, row, business, business)
+        for case in ("c1", "c2")
+        for row in ("b1plus", "agent", "cascade")
+    ]
+    rows = ["b1plus", "agent", "cascade"]
+    text = eval_report(EvalResult(scores=scores, stopped=None, rows=rows, runs=1, spent=0))
+    for other in ("agent", "b1plus"):
+        for name in ("cause type", "where top 1", "owner", "triage"):
+            assert f"| cascade vs {other} | {name} | +0.00 [+0.00, +0.00] |" in text
