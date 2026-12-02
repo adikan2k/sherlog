@@ -6,6 +6,7 @@ import pytest
 
 from agent.config import load_config
 from agent.context import open_context
+from agent.metrics import segment_totals, weekly_segments, weekly_series
 from agent.paths import base_db, dataset_dir
 
 NAME = "online_retail"
@@ -125,3 +126,61 @@ def test_every_usable_week_has_sale_invoices(ctx):
         assert n >= 150, week  # the thinnest usable week has 213 (measured 2026-12-02)
         week += timedelta(days=7)
     assert ctx.config.data_start == date(2011, 1, 3) and ctx.config.data_end == date(2011, 11, 28)
+
+
+# --- the three metrics (Task 3) --------------------------------------------------------
+
+MID_2011 = date(2011, 6, 13)
+
+
+def test_there_are_three_metrics_one_of_each_kind(ctx):
+    kinds = {name: m.kind for name, m in ctx.config.metrics.items()}
+    assert kinds == {"invoices": "count", "revenue": "sum", "cancellation_rate": "ratio"}
+    assert ctx.config.metrics["cancellation_rate"].change_as == "points"
+    for m in ctx.config.metrics.values():
+        assert m.dimensions == list(SEGMENTS) and m.depends_on == ["invoice_lines"]
+
+
+def test_segments_add_up_to_the_total(ctx):
+    for metric in ctx.config.metrics.values():
+        if metric.kind == "ratio":
+            continue
+        total, _ = weekly_series(ctx.con, metric, MID_2011, MID_2011)
+        for dimension in metric.dimensions:
+            end = MID_2011 + timedelta(days=7)
+            segments, _ = segment_totals(ctx.con, metric, dimension, MID_2011, end)
+            added = sum(num for num, _ in segments.values())
+            assert added == pytest.approx(total[MID_2011].num), f"{metric.name} by {dimension}"
+
+
+def test_ratio_denominators_add_up(ctx):
+    metric = ctx.config.metrics["cancellation_rate"]
+    total, _ = weekly_series(ctx.con, metric, MID_2011, MID_2011)
+    for dimension in metric.dimensions:
+        end = MID_2011 + timedelta(days=7)
+        segments, _ = segment_totals(ctx.con, metric, dimension, MID_2011, end)
+        assert sum(den for _, den in segments.values()) == total[MID_2011].den, dimension
+
+
+def test_the_june_week_matches_the_raw_table(ctx):
+    # the week of 2011-06-13, counted straight from the raw lines
+    raw = ctx.con.execute(
+        """SELECT COUNT(DISTINCT "InvoiceNo"), SUM("Quantity" * "UnitPrice") FROM invoice_lines
+           WHERE regexp_matches("InvoiceNo", '^[0-9]+$') AND "Quantity" > 0 AND "UnitPrice" > 0
+             AND "InvoiceDate" >= DATE '2011-06-13' AND "InvoiceDate" < DATE '2011-06-20'"""
+    ).fetchone()
+    invoices, _ = weekly_series(ctx.con, ctx.config.metrics["invoices"], MID_2011, MID_2011)
+    revenue, _ = weekly_series(ctx.con, ctx.config.metrics["revenue"], MID_2011, MID_2011)
+    assert invoices[MID_2011].value == raw[0] == 370  # measured 2026-12-02
+    assert revenue[MID_2011].value == pytest.approx(raw[1])
+
+
+def test_a_segment_with_no_invoices_has_no_rate(ctx):
+    metric = ctx.config.metrics["cancellation_rate"]
+    start, end = ctx.config.data_start, ctx.config.data_end
+    for dimension in metric.dimensions:
+        segments, _ = weekly_segments(ctx.con, metric, dimension, start, end)
+        for name, series in segments.items():
+            for week, v in series.items():
+                assert v.value is None or 0 <= v.value <= 1, (dimension, name, week)
+                assert (v.value is None) == (not v.den), (dimension, name, week)

@@ -1,0 +1,65 @@
+# UCI Online Retail metric definitions, version 1. Format: decision D-016; choices: D-076.
+#
+# All three are dated by the invoice's date and cut by the same four dimensions (see
+# dataset.yaml). One metric of each kind: a count, a sum and a ratio.
+#
+# The four thresholds under each metric are NOT chosen by hand. Each is copied from the
+# backtest report named beside it, which runs the same rule on this dataset's clean weeks
+# as on Olist's. `null` means the rule found no value that fits, and the test is off.
+
+metrics:
+  invoices:
+    # Sale invoices: all-digit invoice numbers with at least one sale line.
+    version: 1
+    valid_from: 2011-01-03
+    kind: count
+    source: invoice_facts
+    date_column: invoiced_on
+    numerator: COUNT(*)
+    filter: kind = 'sale'
+    dimensions: [market, customer_type, basket_value, basket_size]
+    depends_on: [invoice_lines]
+    # contribution test threshold (D-045): set in Task 6 from the backtest
+    contrib_k: null
+    # share-shift test threshold (D-057): set in Task 6 from the backtest
+    share_k: null
+    # claim test threshold (D-064): set in Task 6 from the backtest
+    claim_k: null
+    # lead test threshold (D-071): set in Task 6 from the backtest
+    lead_k: null
+
+  revenue:
+    # Quantity times unit price over sale lines, in pounds. Postage lines on a sale
+    # invoice are sale lines, so postage is included.
+    version: 1
+    valid_from: 2011-01-03
+    kind: sum
+    source: line_facts
+    date_column: invoiced_on
+    numerator: SUM(line_value)
+    dimensions: [market, customer_type, basket_value, basket_size]
+    depends_on: [invoice_lines]
+    contrib_k: null
+    share_k: null
+    claim_k: null
+    lead_k: null
+
+  cancellation_rate:
+    # Of the week's sale and cancellation invoices, the share that are cancellations
+    # (credit notes, numbered C...). A cancellation is dated when it was raised, not when
+    # the goods were sold. Its change is measured in percentage points.
+    version: 1
+    valid_from: 2011-01-03
+    kind: ratio
+    source: invoice_facts
+    date_column: invoiced_on
+    numerator: SUM(is_cancellation)
+    denominator: COUNT(*)
+    filter: kind <> 'other'
+    change_as: points
+    dimensions: [market, customer_type, basket_value, basket_size]
+    depends_on: [invoice_lines]
+    contrib_k: null
+    share_k: null
+    claim_k: null
+    lead_k: null

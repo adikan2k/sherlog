@@ -48,6 +48,17 @@ def test_olist_dashboards_match_official_everywhere(tmp_path):
         assert_matches_everywhere(ctx)
 
 
+@pytest.mark.skipif(
+    not base_db("online_retail").exists(), reason="Online Retail database not loaded"
+)
+def test_online_retail_dashboards_match_official_everywhere(tmp_path):  # D-076
+    config = load_config(dataset_dir("online_retail"))
+    folder = dashboards_dir("online_retail")
+    assert sorted(p.stem for p in folder.glob("*.sql")) == sorted(config.metrics)
+    with open_context(base_db("online_retail"), config, tmp_path, folder) as ctx:
+        assert_matches_everywhere(ctx)
+
+
 def test_clean_week_has_no_mismatch(toy_ctx):
     r = run(toy_ctx)
     assert r.dashboard == "late_share_weekly" and not r.mismatch
