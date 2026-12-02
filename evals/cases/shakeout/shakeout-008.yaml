@@ -1,0 +1,23 @@
+id: shakeout-008
+dataset: online_retail
+split: shakeout
+template: duplicate_load
+seed: 20261203:shakeout:8:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2011-10-17'
+params:
+  target: 0
+  day: '2011-10-21'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: invoice_lines
+  where_check: duplicates
+  where_object: null
+  mechanism: null
+  why: duplicate_load

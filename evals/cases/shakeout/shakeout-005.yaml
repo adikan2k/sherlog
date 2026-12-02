@@ -1,0 +1,28 @@
+id: shakeout-005
+dataset: online_retail
+split: shakeout
+template: red_herring_trace
+seed: 20261203:shakeout:5:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-10-10'
+params:
+  named:
+    dimension: basket_value
+    segment: 500+
+  trace:
+    form: paraphrase
+    action: Raised shipping fees for
+    variant: 1
+    days_before: 4
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

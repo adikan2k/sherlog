@@ -1,0 +1,27 @@
+# SIMULATED: how the simulated change log's business entries name Online Retail's segments
+# (decisions D-063, D-076). Eval-side only; the agent never reads this file.
+#
+# words:        how an entry says what a dimension's segment is ({} is the segment's words)
+# kinds:        dimensions that share one list of paraphrases (none here)
+# paraphrases:  what a person might write instead of the name. B1+'s keyword rule (D-062)
+#               must not read any of these (tests/test_traces.py checks every one).
+words:
+  market: "customers in {}"
+  customer_type: "{} customers"
+  basket_value: "orders in {} by value"
+  basket_size: "orders in {} by number of lines"
+kinds: {}
+paraphrases:
+  market:
+    United Kingdom: ["the home market", "our domestic base"]
+    Europe: ["continental markets", "the EU export zone"]
+    Rest of world: ["long-haul destinations"]
+  customer_type:
+    registered: ["account-holding", "signed-in"]
+    guest: ["one-off", "walk-up"]
+  basket_value:
+    "500+": ["the top bracket", "the wholesale-sized tier"]
+    "0-100": ["the smallest bracket"]
+  basket_size:
+    "51+": ["the longest bracket"]
+    "1-5": ["the shortest bracket"]

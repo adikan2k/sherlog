@@ -1,0 +1,29 @@
+id: shakeout-002
+dataset: online_retail
+split: shakeout
+template: mix_shift
+seed: 20261203:shakeout:2:12
+redraws: 12
+alert:
+  metric: cancellation_rate
+  week_start: '2011-05-16'
+params:
+  dimension: customer_type
+  segments:
+  - registered
+  fraction: 0.63
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-accounts
+  where:
+  - dimension: customer_type
+    segment: registered
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

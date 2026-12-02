@@ -350,6 +350,22 @@ def _family_table(rows: list[str], by_row: dict) -> list[str]:
     return out
 
 
+def crash_summary(result: EvalResult) -> str:
+    """Did every run finish? Per row: runs and errors; then each distinct error once, and
+    a budget stop if there was one. No answer and no score, by design: the shake-out is
+    read for crashes only (D-076)."""
+    rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
+    lines = ["| row | runs | errors |", "|---|---|---|"]
+    for r in rows:
+        ss = [s for s in result.scores if s.row == r]
+        lines.append(f"| {r} | {len(ss)} | {sum(s.error is not None for s in ss)} |")
+    errors = sorted({s.error for s in result.scores if s.error})
+    lines += ["", *[f"- {e}" for e in errors]] if errors else ["", "No run raised an error."]
+    if result.stopped:
+        lines += ["", result.stopped]
+    return "\n".join(lines) + "\n"
+
+
 def _kinds_table(rows: list[str], by_row: dict) -> list[str]:
     """Triage and the error kinds (D-074), with the number of cases each is counted over."""
     out = ["", "**Error kinds and triage** (mean [95% interval] (cases counted)):", ""]

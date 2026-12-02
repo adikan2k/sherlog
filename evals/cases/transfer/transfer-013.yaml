@@ -1,0 +1,23 @@
+id: transfer-013
+dataset: online_retail
+split: transfer
+template: double_count_join
+seed: 20261202:transfer:13:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-11-28'
+params:
+  target: 0
+  switch: '2011-11-28'
+labels:
+  cause_type: dashboard_logic_bug
+  owner:
+  - bi-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: invoices_weekly
+  mechanism: null
+  why: double_count_join

@@ -9,8 +9,12 @@ from agent.paths import repo_root
 
 def test_no_dataset_names_in_code():
     """No real table or file name may appear in agent/ or evals/ code. They belong in YAML."""
-    cfg = yaml.safe_load((repo_root() / "semantic" / "olist" / "dataset.yaml").read_text())
-    banned = {"olist"} | set(cfg["tables"]) | {t["file"] for t in cfg["tables"].values()}
+    banned = set()
+    for dataset in ("olist", "online_retail"):  # every real dataset (D-076)
+        path = repo_root() / "semantic" / dataset / "dataset.yaml"
+        cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+        banned |= {dataset} | set(cfg["tables"]) | {t["file"] for t in cfg["tables"].values()}
+    assert {"olist", "orders", "online_retail", "invoice_lines"} <= banned
     sources = [*(repo_root() / "agent").rglob("*.py"), *(repo_root() / "evals").rglob("*.py")]
     assert sources
     for py in sources:

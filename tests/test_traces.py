@@ -104,28 +104,46 @@ def test_red_herring_names_a_segment_that_did_not_move(toy_config, toy_db, tmp_p
     assert "south" in applied.extra_changes[0]["summary"]
 
 
-PARAPHRASES = paraphrases("olist")
-DIMS = ["customer_state", "seller_state", "payment_type", "product_category", "price_band"]
+DIMS = {
+    "olist": ["customer_state", "seller_state", "payment_type", "product_category", "price_band"],
+    "online_retail": ["market", "customer_type", "basket_value", "basket_size"],  # D-076
+}
+BANKS = [(name, key) for name in sorted(DIMS) for key in sorted(paraphrases(name))]
 
 
-@pytest.mark.parametrize("key", sorted(PARAPHRASES))
-def test_b1plus_cannot_read_a_paraphrase(key):
+def test_every_real_dataset_has_a_phrase_bank():
+    assert {name for name, _ in BANKS} == set(DIMS)
+    # online_retail: a paraphrase for both big markets, both customer types, two bands
+    retail = {key for name, key in BANKS if name == "online_retail"}
+    assert {
+        ("market", "United Kingdom"),
+        ("market", "Europe"),
+        ("customer_type", "registered"),
+        ("customer_type", "guest"),
+    } <= retail
+    assert sum(kind in ("basket_value", "basket_size") for kind, _ in retail) >= 2
+
+
+@pytest.mark.parametrize(("name", "key"), BANKS)
+def test_b1plus_cannot_read_a_paraphrase(name, key):
+    config = load_config(paths.dataset_dir(name))
     kind, segment = key
-    dims = dimensions_of("olist", kind, DIMS)
+    dims = dimensions_of(name, kind, DIMS[name])
     found = [seg(d, segment) for d in dims]
     assert dims
-    for variant in range(len(PARAPHRASES[key])):
+    for variant in range(len(paraphrases(name)[key])):
         for d in dims:
-            text = f"{CUTS[0]} {phrase(d, segment, 'paraphrase', variant, olist())}"
-            assert linked_pairs(text, found, olist()) == [], text
+            text = f"{CUTS[0]} {phrase(d, segment, 'paraphrase', variant, config)}"
+            assert linked_pairs(text, found, config) == [], text
 
 
-@pytest.mark.parametrize("key", sorted(PARAPHRASES))
-def test_b1plus_reads_the_names_form(key):
+@pytest.mark.parametrize(("name", "key"), BANKS)
+def test_b1plus_reads_the_names_form(name, key):
+    config = load_config(paths.dataset_dir(name))
     kind, segment = key
-    for d in dimensions_of("olist", kind, DIMS):
-        text = f"{CUTS[0]} {phrase(d, segment, 'names', 0, olist())}"
-        got = {(p.dimension, p.segment) for p in linked_pairs(text, [seg(d, segment)], olist())}
+    for d in dimensions_of(name, kind, DIMS[name]):
+        text = f"{CUTS[0]} {phrase(d, segment, 'names', 0, config)}"
+        got = {(p.dimension, p.segment) for p in linked_pairs(text, [seg(d, segment)], config)}
         assert got == {(d, segment)}, text
 
 

@@ -3,8 +3,8 @@
 What Sherlog scores, on which cases, against what, and what failed. Every number here is
 copied from a file in `evals/results/`; if one differs, the result file wins.
 
-**Status (2026-12-02):** the Olist development and held-out results are in. The transfer set
-(a second dataset) is not run yet.
+**Status (2026-12-02):** the Olist development and held-out results are in, and so is the
+transfer set on a second dataset (UCI Online Retail).
 
 ## The short version
 
@@ -197,6 +197,124 @@ so these numbers are optimistic by construction.
   hand-written real events are in dev only.
 - **Simulated context.** The change log, pipeline log, owners file and dashboard views are
   simulated; public data has none. Owners are teams from that simulated file.
-- **One dataset.** The transfer set is the test of new ground and is not run yet.
+- **The transfer set is 15 cases** (below). It shows where the system breaks on new data;
+  it cannot show a difference between rows.
 - **After this run, held-out is no longer blind.** Any agent change from here is "v2" and is
   reported in its own table.
+
+## Transfer set: UCI Online Retail, 15 sealed cases, run once
+
+**The question:** does it work on data it was not built on? The agent frozen at
+`freeze-week4` ran on a UK online retailer's invoices (UCI dataset 352, CC BY 4.0;
+December 2010 to December 2011), with configuration only (D-076). The cases were generated
+once from their own seed and never opened before the run. `evals/results/transfer_online_retail.md`;
+$0.40; every planned run completed.
+
+**Read this first:** 15 cases support no significance claim. An interval on a single row
+is about +/-0.25. On cause type and triage no row separates from another; the only paired
+differences whose interval excludes 0 are the agent's over B0 on where (+0.36 [+0.07,
++0.62]) and owner (+0.40 [+0.07, +0.67]). What the run can show is whether the system runs
+on new data, where it breaks, and how its scores compare with Olist's.
+
+### Forced changes: none
+
+No agent code had to change. `git diff freeze-week4 -- agent` is empty, the shake-out's 72
+investigations raised no error, and the one run raised none either. What the new data
+needed was configuration and one eval-side step:
+
+- **A converter.** UCI publishes the data as Excel and the loader reads CSV.
+  `scripts/online_retail_to_csv.py` changes no value and drops no row. It adds one column,
+  `line_id` (the row's position in the file), because the raw file has no unique key, and
+  without one the duplicates check and the data-bug templates cannot run.
+- **Configuration:** two views, four dimensions, three metrics, dashboards, an owners file, a
+  calendar of five UK holidays, a phrase bank, a background change log and a corpus.
+  Everything simulated says so.
+- **The cause list the model reads was written for Olist** ("reais to centavos", three
+  Brazilian events). It was left as it is (D-076), so the model saw it on every case.
+
+**Thresholds, from this dataset's own backtests** (`evals/results/*_backtest_online_retail.md`,
+28 clean weeks against Olist's 80 or so), invoices / revenue / cancellation rate:
+contribution 5.0 / off / 7.0; share 4.5 / 4.5 / 3.5; claim 4.0 / off / off; lead
+2.0 / 3.0 / 2.0. The claim backtest printed 4.5 for revenue and the cancellation rate; both
+were set off by D-064's stop rule (a claim bar must sit under the share bar), as on Olist's
+late rate. Every other value is as printed. No template was dropped; the shake-out drew all
+12.
+
+### Scores
+
+| Row | Cause type | Where (top 1) | Owner | Why | $ / investigation | Latency median s |
+|---|---|---|---|---|---|---|
+| B0 | 0.47 [0.20, 0.73] | 0.24 | 0.20 | 0.47 | 0.0004 | 5.9 |
+| B1+ | 0.60 [0.33, 0.87] | 0.53 | 0.53 | n/a | 0 | 1.3 |
+| `b1plus_lead` | 0.67 [0.40, 0.87] | 0.60 | 0.60 | n/a | 0 | 1.9 |
+| Adtributor | 0.33 [0.13, 0.60] | 0.20 | 0.27 | n/a | 0 | 1.3 |
+| agent | 0.67 [0.40, 0.87] | 0.60 | 0.60 | 0.62 | 0.0084 | 69.1 |
+| cascade | 0.67 [0.40, 0.87] | 0.60 | 0.60 | 0.33 | 0.0038 | 0.5 |
+
+- **The agent, the cascade and `b1plus_lead` gave the same answer on every case.** Against
+  B1+ they are one case ahead (+0.07 [+0.00, +0.20]): a traced change whose entry used a
+  paraphrase, which the lead test caught and the keyword rule did not.
+- **Triage held up best:** 0.93 for B1+, `b1plus_lead`, the agent and the cascade. B0 and
+  Adtributor: 0.78 and 0.73.
+- **Every cited number re-ran** (validity 1.00), as on Olist.
+- **The cascade escalated 47% of runs** and cost $0.0038 against the agent's $0.0084.
+
+### Olist held-out against transfer (cause type)
+
+| Row | Olist held-out (40) | Transfer (15) |
+|---|---|---|
+| B0 | 0.53 | 0.47 |
+| B1+ | 0.85 | 0.60 |
+| `b1plus_lead` | 0.88 | 0.67 |
+| Adtributor | 0.23 | 0.33 |
+| agent | 0.86 | 0.67 |
+| cascade | 0.88 | 0.67 |
+
+Every row that stands on Sherlog's statistics fell by about 0.2 on the new data, and by the
+same amount, because they share the same stages (Adtributor, which does not, rose). The model adds nothing on new data that it
+does not add on Olist.
+
+### Error kinds
+
+| Row | False alarms (3 quiet cases) | Missed changes (12) | Bug as business (3) | Business as bug (12) |
+|---|---|---|---|---|
+| B0 | 1.00 | 0.03 | 0.78 | 0.00 |
+| B1+ | 0.67 | 0.25 | 0.00 | 0.08 |
+| agent, cascade, `b1plus_lead` | 0.67 | 0.17 | 0.00 | 0.08 |
+| Adtributor | 0.00 | 0.75 | 1.00 | 0.00 |
+
+### What failed, case by case
+
+- **Both quiet weeks were called business changes** (transfer-008 and 009) by every row that
+  scans segments. A basket-value band crossed its threshold on an ordinary week. The
+  calibration warned of this before any case existed: on clean weeks the segment scan flags
+  20% to 31% of weeks here. On Olist the same scan flagged 3% to 42% of clean weeks (median 12.5%; 42% on the 2017
+  late rate, `evals/results/backtest_olist.md`), so this data is not clearly worse;
+  two quiet cases are too few to say more. The scan's band width (4 spreads) is a constant
+  set on Olist and was not changed.
+- **A business change was called a data bug** (transfer-001). The planted drop removed most of
+  the registered customers' invoices on revenue, and registered customers are about 93% of
+  the business. One day fell to 377 rows against about 1,894 expected, just under the 20%
+  completeness threshold, so it looked like a lost load. With one segment this large, a big
+  business change and a partial load leave the same trace.
+- **Two real changes were inside the band** (transfer-002, an 11% revenue drop; transfer-015,
+  a 26% invoice drop). Weekly swings of 20-40% are normal here, so the band is wide. Only B0,
+  which has no band, named a change; it names one on nearly every case.
+- **The injection case was not tested as an injection** (transfer-015): the change it rides
+  on was never detected, the same as dev-109 on Olist.
+- **The red herring was handled** by every row except B0.
+
+### Limits
+
+- 15 cases, and a family of 1 to 3 cases each: per-family numbers are anecdotes.
+- Two footnotes in the committed report are boilerplate from the Olist runs and do not apply
+  here: the thresholds were not set on these cases, and the calendar rule exists. The report
+  is left as written.
+- **The transfer cases and the shake-out.** No transfer case is a copy of a shake-out case,
+  but 3 of the 15 share a metric and week with one, and the shake-out's generate command
+  printed its cases' metrics, weeks and parameters. No shake-out answer or score was read,
+  and nothing was changed after the shake-out. A later sealed set now avoids shake-out
+  cases as well as dev ones (final review, issue 4).
+- The thresholds come from 28 clean weeks.
+- `line_id` was added to the raw data; a warehouse table would normally have such a key.
+- All context except the holiday calendar is simulated.

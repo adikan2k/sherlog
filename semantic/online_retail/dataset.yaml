@@ -1,0 +1,129 @@
+# UCI Online Retail: what the raw file is and how it loads (decision D-076).
+# A UK online retailer of gift ware; one row is one line of an invoice.
+# The raw file is NOT in this repository (license: CC BY 4.0, see LICENSE-DATA.md). UCI
+# publishes it as "Online Retail.xlsx"; scripts/online_retail_to_csv.py writes the CSV
+# below into data/raw/online_retail/, adding `line_id` (the row's position in the file)
+# because the raw file has no unique key.
+dataset: online_retail
+
+# First and last full Monday-to-Sunday weeks used, from weekly invoice counts by invoice
+# date (looked at on 2026-12-02, see docs/BUILD_LOG.md):
+#   - the file starts on Wednesday 2010-12-01 and ends on Friday 2011-12-09;
+#   - there are no rows at all from 2010-12-24 to 2011-01-03 (the Christmas closure), so
+#     the week of 2010-12-27 is empty. December 2010 is loaded but not used: starting
+#     after the gap keeps every week's history whole;
+#   - 2011-11-28 is the last full week. The retailer does not trade on Saturdays.
+data_start: 2011-01-03
+data_end: 2011-11-28
+
+tables:
+  invoice_lines:
+    file: online_retail.csv
+    expected_rows: 541909
+    primary_key: [line_id]
+    types:
+      InvoiceNo: VARCHAR
+      StockCode: VARCHAR
+      CustomerID: VARCHAR
+      InvoiceDate: TIMESTAMP
+      UnitPrice: DOUBLE
+
+# One row per fact, with every dimension as a column. Metrics read only from these.
+# Both views keep the raw table's own key name, InvoiceNo: a planted case removes whole
+# invoices from the raw table by the keys it reads from a view.
+#
+# Four dimensions, the same four in both views, each an attribute of the whole invoice
+# (every line of an invoice has one country, one date and one customer; checked 2026-12-02):
+#   market         United Kingdom, Europe or Rest of world, from Country. Country itself
+#                  is too lopsided to cut by: the UK has 90% of invoices and no other
+#                  country reaches 3%.
+#   customer_type  registered (the invoice has a CustomerID) or guest
+#   basket_value   the invoice's goods value in pounds, as an absolute amount so that a
+#                  cancellation gets a band too: 0-100, 100-250, 250-500, 500+
+#   basket_size    the invoice's number of lines: 1-5, 6-20, 21-50, 51+
+#
+# What an invoice is (`kind`):
+#   cancellation   its number starts with C (a credit note; quantities are negative)
+#   sale           its number is all digits and it has at least one sale line
+#   other          everything else: three bad-debt adjustments (A...) and about 2,100
+#                  all-digit invoices with no sale line (stock write-offs, zero-price rows)
+# A sale line is a line of an all-digit invoice with a quantity and a unit price above 0.
+# Goods are lines whose stock code contains a digit; codes without one are postage, fees,
+# discounts and manual adjustments (POST, DOT, M, D, S, BANK CHARGES, AMAZONFEE, CRUK, B).
+#
+# Left out on purpose:
+#   - country: see market. No dimension may roll up another.
+#   - product: there are about 4,000 stock codes and no category column.
+#   - customer: a single customer is too small to plant a visible change in.
+views:
+  invoice_facts: |
+    WITH per_invoice AS (
+      SELECT "InvoiceNo",
+             MIN(CAST("InvoiceDate" AS DATE)) AS invoiced_on,
+             MIN("Country") AS country,
+             MIN("CustomerID") AS customer_id,
+             COUNT(*) AS line_count,
+             SUM(CASE WHEN regexp_matches("StockCode", '[0-9]')
+                      THEN "Quantity" * "UnitPrice" ELSE 0 END) AS goods_value,
+             SUM(CASE WHEN "Quantity" > 0 AND "UnitPrice" > 0 THEN 1 ELSE 0 END) AS sale_lines
+      FROM invoice_lines
+      GROUP BY 1
+    )
+    SELECT
+      "InvoiceNo",
+      invoiced_on,
+      CASE WHEN "InvoiceNo" LIKE 'C%' THEN 'cancellation'
+           WHEN regexp_matches("InvoiceNo", '^[0-9]+$') AND sale_lines > 0 THEN 'sale'
+           ELSE 'other' END AS kind,
+      CASE WHEN "InvoiceNo" LIKE 'C%' THEN 1 ELSE 0 END AS is_cancellation,
+      CASE WHEN country = 'United Kingdom' THEN 'United Kingdom'
+           WHEN country IN ('Germany', 'France', 'EIRE', 'Belgium', 'Spain', 'Netherlands',
+                            'Switzerland', 'Portugal', 'Italy', 'Finland', 'Sweden', 'Norway',
+                            'Channel Islands', 'Poland', 'Denmark', 'Cyprus', 'Austria',
+                            'Malta', 'Iceland', 'Greece', 'Czech Republic',
+                            'European Community', 'Lithuania') THEN 'Europe'
+           ELSE 'Rest of world' END AS market,
+      CASE WHEN customer_id IS NULL THEN 'guest' ELSE 'registered' END AS customer_type,
+      CASE WHEN abs(goods_value) < 100 THEN '0-100'
+           WHEN abs(goods_value) < 250 THEN '100-250'
+           WHEN abs(goods_value) < 500 THEN '250-500'
+           ELSE '500+' END AS basket_value,
+      CASE WHEN line_count <= 5 THEN '1-5'
+           WHEN line_count <= 20 THEN '6-20'
+           WHEN line_count <= 50 THEN '21-50'
+           ELSE '51+' END AS basket_size,
+      goods_value
+    FROM per_invoice
+
+  # One row per sale line: its own value; its invoice's date and four dimensions.
+  # Postage lines on a sale invoice are sale lines, so revenue (version 1) includes postage.
+  line_facts: |
+    SELECT
+      l.line_id,
+      f."InvoiceNo",
+      f.invoiced_on,
+      l."Quantity" * l."UnitPrice" AS line_value,
+      f.market,
+      f.customer_type,
+      f.basket_value,
+      f.basket_size
+    FROM invoice_lines l
+    JOIN invoice_facts f ON f."InvoiceNo" = l."InvoiceNo"
+    WHERE regexp_matches(l."InvoiceNo", '^[0-9]+$') AND l."Quantity" > 0 AND l."UnitPrice" > 0
+
+# How the table is loaded (SIMULATED: the retailer publishes no pipeline information).
+# rows_sql returns the table's rows plus the day they would have been loaded, taken here
+# as the day of the invoice.
+pipelines:
+  load_invoice_lines:
+    table: invoice_lines
+    rows_sql: |
+      SELECT l.*, CAST(l."InvoiceDate" AS DATE) AS load_date
+      FROM invoice_lines l
+    numeric_columns: [UnitPrice]
+    time_column: InvoiceDate
+
+# Other names a segment is written as (D-062). Only what a person would really write.
+aliases:
+  market:
+    United Kingdom: [UK, Britain]

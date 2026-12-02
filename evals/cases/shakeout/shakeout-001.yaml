@@ -1,0 +1,28 @@
+id: shakeout-001
+dataset: online_retail
+split: shakeout
+template: segment_drop
+seed: 20261203:shakeout:1:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-09-12'
+params:
+  dimension: customer_type
+  segment: registered
+  fraction: 0.69
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-accounts
+  where:
+  - dimension: customer_type
+    segment: registered
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

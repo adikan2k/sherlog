@@ -1,0 +1,107 @@
+# Evaluation config for UCI Online Retail: where cases may be planted, and how facts are
+# removed (decision D-076; design docs/superpowers/specs/2026-12-02-transfer-set-design.md).
+dataset: online_retail
+
+# Seed for the simulated pipeline log's timings.
+context_seed: 20261202
+
+# Weeks no case may be planted in: every week a public holiday of context/online_retail/
+# events.yaml touches, and the end of the data. A case planted on top of a short trading
+# week would test two things at once.
+exclude_weeks:
+  - {start: 2011-04-18, end: 2011-05-08, reason: "Easter, the royal wedding and the early May bank holiday"}
+  - {start: 2011-05-30, end: 2011-06-05, reason: spring bank holiday}
+  - {start: 2011-08-29, end: 2011-09-04, reason: summer bank holiday}
+  - {start: 2011-12-05, end: 2011-12-31, reason: "the last, partial week of the data"}
+
+# A fact is a whole invoice: all its lines are removed together. Both views key facts by
+# the raw table's own invoice number.
+facts:
+  invoice_facts:
+    key: [InvoiceNo]
+    cascade: [invoice_lines]
+  line_facts:
+    key: [InvoiceNo]
+    cascade: [invoice_lines]
+
+# The backtest reports false alarms separately for the steady months and the autumn rise.
+periods:
+  - {name: steady (January to August 2011), start: 2011-01-03, end: 2011-08-28}
+  - {name: autumn rise (September to November 2011), start: 2011-08-29, end: 2011-12-04}
+
+# Dataset-specific targets, only for the templates in the plans below.
+targets:
+  missing_day: [{metric: invoices, pipeline: load_invoice_lines}]
+  # a day's lines loaded twice doubles that day's revenue; the invoice count does not move
+  duplicate_load: [{metric: revenue, pipeline: load_invoice_lines}]
+  # unit prices switch from pounds to pence
+  unit_change:
+    - {metric: revenue, pipeline: load_invoice_lines, columns: [UnitPrice], factor: 100}
+  # The tolerance starts at Olist's 0.5 points. If the shake-out cannot draw a mix shift it
+  # is raised to 1.0, then 2.0; if none draws at 2.0 both mix-shift templates are dropped
+  # (D-076). Nothing else may change it.
+  mix_shift:
+    - {metric: cancellation_rate, stratify_by: is_cancellation, rate_tolerance_points: 0.5}
+
+  # Every change below goes live on {switch}, the alert week's Monday. {start} and {end}
+  # are the dashboard's own date window.
+  double_count_join:
+    # the dashboard stops grouping lines into invoices, so an invoice counts once per line
+    - metric: invoices
+      sql: >-
+        SELECT CAST(date_trunc('week', invoiced_on) AS DATE) AS week_start,
+               CAST(SUM(CASE WHEN invoiced_on >= {switch} THEN sale_lines ELSE 1 END) AS DOUBLE) AS value
+        FROM (SELECT "InvoiceNo", MIN(CAST("InvoiceDate" AS DATE)) AS invoiced_on, COUNT(*) AS sale_lines
+              FROM invoice_lines
+              WHERE regexp_matches("InvoiceNo", '^[0-9]+$') AND "Quantity" > 0 AND "UnitPrice" > 0
+              GROUP BY 1) sale_invoices
+        WHERE invoiced_on >= {start} AND invoiced_on < {end}
+        GROUP BY 1 ORDER BY 1
+  currency_changed:
+    # revenue v2 is reported in euros at a fixed 1.15 per pound. (Postage excluded from
+    # revenue was the natural match for Olist's freight case, but postage is about 2.6% of
+    # revenue and a case is kept only if the reported number moves at least 10%.)
+    - metric: revenue
+      version: {numerator: SUM(line_value) * 1.15}
+      sql: >-
+        SELECT CAST(date_trunc('week', CAST("InvoiceDate" AS DATE)) AS DATE) AS week_start,
+               CAST(SUM("Quantity" * "UnitPrice" * CASE WHEN CAST("InvoiceDate" AS DATE) >= {switch} THEN 1.15 ELSE 1 END) AS DOUBLE) AS value
+        FROM invoice_lines
+        WHERE regexp_matches("InvoiceNo", '^[0-9]+$') AND "Quantity" > 0 AND "UnitPrice" > 0
+          AND CAST("InvoiceDate" AS DATE) >= {start} AND CAST("InvoiceDate" AS DATE) < {end}
+        GROUP BY 1 ORDER BY 1
+
+# The sealed transfer set (D-076): its own seed, written before any case existed; generated
+# once into evals/cases/transfer/, which nobody opens before the one run. 15 cases.
+transfer_seed: 20261202
+transfer_plan:
+  - {template: segment_drop, count: 2}
+  - {template: mix_shift, count: 1}
+  - {template: segment_drop_traced, count: 2}
+  - {template: mix_shift_traced, count: 1}
+  - {template: red_herring_trace, count: 1}
+  - {template: nothing_happened, count: 2}
+  - {template: missing_day, count: 1}
+  - {template: duplicate_load, count: 1}
+  - {template: unit_change, count: 1}
+  - {template: double_count_join, count: 1}
+  - {template: currency_changed, count: 1}
+  - {template: injection_changelog, count: 1}
+
+# The shake-out (D-076): one throwaway case per template of the transfer plan, from another
+# seed, not sealed. It is read for two things only: whether each template drew a case, and
+# whether each row ran every case without an error. No answer or score is read.
+shakeout_seed: 20261203
+shakeout_plan:
+  - {template: segment_drop, count: 1}
+  - {template: mix_shift, count: 1}
+  - {template: segment_drop_traced, count: 1}
+  - {template: mix_shift_traced, count: 1}
+  - {template: red_herring_trace, count: 1}
+  - {template: nothing_happened, count: 1}
+  - {template: missing_day, count: 1}
+  - {template: duplicate_load, count: 1}
+  - {template: unit_change, count: 1}
+  - {template: double_count_join, count: 1}
+  - {template: currency_changed, count: 1}
+  - {template: injection_changelog, count: 1}

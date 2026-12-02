@@ -1,0 +1,36 @@
+# SIMULATED ownership map. The retailer's public data says nothing about who owns what;
+# these teams are invented for this project, the way a data catalog would record them.
+# Routing is a lookup in this file, never a guess (CLAUDE.md, hard rules).
+teams:
+  - data-platform        # data engineering: the invoice load
+  - sales-analytics      # owns the sales metrics
+  - returns-analytics    # owns the cancellation metric
+  - export-sales         # business area: markets (UK, Europe, rest of world)
+  - customer-accounts    # business area: registered and guest customers
+  - trade-pricing        # business area: basket value
+  - merchandising        # business area: basket size
+  - bi-analytics         # maintains the BI dashboards
+
+metrics:
+  invoices: sales-analytics
+  revenue: sales-analytics
+  cancellation_rate: returns-analytics
+
+tables:
+  invoice_lines: data-platform
+
+pipelines:
+  load_invoice_lines: data-platform
+
+# One business area per dimension: who acts when that dimension's segment moved.
+dimensions:
+  market: export-sales
+  customer_type: customer-accounts
+  basket_value: trade-pricing
+  basket_size: merchandising
+
+# The saved BI dashboards (simulated), one per metric, and who maintains them.
+dashboards:
+  invoices_weekly: bi-analytics
+  revenue_weekly: bi-analytics
+  cancellation_rate_weekly: bi-analytics

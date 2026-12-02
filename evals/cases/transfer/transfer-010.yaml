@@ -1,0 +1,23 @@
+id: transfer-010
+dataset: online_retail
+split: transfer
+template: missing_day
+seed: 20261202:transfer:10:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-09-12'
+params:
+  target: 0
+  day: '2011-09-14'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: invoice_lines
+  where_check: completeness
+  where_object: null
+  mechanism: null
+  why: missing_load

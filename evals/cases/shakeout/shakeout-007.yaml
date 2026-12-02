@@ -1,0 +1,23 @@
+id: shakeout-007
+dataset: online_retail
+split: shakeout
+template: missing_day
+seed: 20261203:shakeout:7:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-11-28'
+params:
+  target: 0
+  day: '2011-11-29'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: invoice_lines
+  where_check: completeness
+  where_object: null
+  mechanism: null
+  why: missing_load

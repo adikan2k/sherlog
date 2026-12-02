@@ -10,7 +10,8 @@
                                   (--split heldout: once, at the freeze; prints only a count)
     python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
     python -m evals.cli eval      --dataset NAME --split dev --rows b0,b1plus,agent,ablation
-                                  (--split heldout: the one held-out run, D-073)
+                                  (--split heldout | transfer: a sealed set's one run;
+                                   --split shakeout --crash-only: did it run? D-076)
                                   --runs 3 --max-usd 10 --out FILE   the week-2 eval (real API)
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
@@ -36,10 +37,17 @@ from agent.runner import run_b1
 from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
-from evals.generate import GenerationError, Workspace, case_key, generate_cases, heldout_cases
+from evals.generate import (
+    SEALED,
+    GenerationError,
+    Workspace,
+    case_key,
+    generate_cases,
+    split_cases,
+)
 from evals.phrases import background_business, background_named
 from evals.recipes import load_case, load_eval_config, save_case
-from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
+from evals.runner import MODEL_ROWS, Job, crash_summary, eval_report, run_eval
 from evals.score import score_case, scoreboard
 from evals.simulate import background_changelog, build_context, read_jsonl, write_jsonl
 
@@ -245,11 +253,28 @@ def _events_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def already_sealed(split: str, cases_root: Path) -> bool:
+    """A sealed split that already holds cases: it is generated once (D-073, D-076)."""
+    return split in SEALED and any((cases_root / split).glob("*.yaml"))
+
+
+def open_case_keys(cases_root: Path, dataset: str) -> set[tuple]:
+    """The `case_key` of every case of this dataset in an open split (dev, shake-out): a
+    sealed split may copy none of them (F-022; the final review of D-076, issue 4)."""
+    keys = set()
+    for split in ("dev", "shakeout"):
+        for path in sorted((cases_root / split).glob("*.yaml")):
+            c = load_case(path)
+            if c.dataset == dataset:
+                keys.add(case_key(c.template, c.alert, c.params))
+    return keys
+
+
 def _generate_command(args: argparse.Namespace) -> int:
     cases_root = paths.repo_root() / "evals" / "cases"
-    sealed = cases_root / "heldout"
-    if args.split == "heldout" and any(sealed.glob("*.yaml")):
-        print("held-out cases already exist; they are generated once (D-073)", file=sys.stderr)
+    folder = cases_root / args.split
+    if already_sealed(args.split, cases_root):
+        print(f"{args.split} cases already exist; they are generated once", file=sys.stderr)
         return 2
     config = load_config(paths.dataset_dir(args.dataset))
     eval_config = load_eval_config(eval_config_path(args.dataset))
@@ -263,24 +288,19 @@ def _generate_command(args: argparse.Namespace) -> int:
         out_root=cases_dir(args.dataset),
     )
     try:
-        if args.split == "heldout":
-            dev = [load_case(p) for p in sorted((cases_root / "dev").glob("*.yaml"))]
-            dev_keys = {
-                case_key(c.template, c.alert, c.params) for c in dev if c.dataset == args.dataset
-            }
-            cases = heldout_cases(ws, dev_keys)
-        else:
+        if args.split == "dev":
             plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
             cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
+        else:  # its own seed and plan; never a copy of one of this dataset's open cases
+            cases = split_cases(args.split, ws, open_case_keys(cases_root, args.dataset))
     except GenerationError as error:
         print(str(error), file=sys.stderr)
         return 2
-    if args.split == "heldout":  # sealed: nothing but the count (DESIGN 5.2)
+    if args.split in SEALED:  # sealed: nothing but the count (DESIGN 5.2)
         for case in cases:
-            save_case(case, sealed / f"{case.id}.yaml")
-        print(f"{len(cases)} held-out cases written to {sealed}")
+            save_case(case, folder / f"{case.id}.yaml")
+        print(f"{len(cases)} {args.split} cases written to {folder}")
         return 0
-    folder = cases_root / "dev"
     for case in cases:
         save_case(case, folder / f"{case.id}.yaml")
         print(
@@ -382,6 +402,9 @@ def _eval_command(args: argparse.Namespace) -> int:
         escalate_model=args.escalate_model,
         workers=args.workers,
     )
+    if args.crash_only:  # the shake-out (D-076): did it run? No answer or score is shown
+        print(crash_summary(result))
+        return 1 if any(s.error for s in result.scores) or result.stopped else 0
     title = f"# Eval: {args.dataset}, {args.split} cases, model {args.model}"
     if args.escalate_model:
         title += f" (escalating to {args.escalate_model} at the step limit)"
@@ -452,7 +475,9 @@ def main(argv: list[str] | None = None) -> int:
 
     generate = commands.add_parser("generate", help="generate the development cases from seeds")
     generate.add_argument("--dataset", required=True)
-    generate.add_argument("--split", choices=["dev", "heldout"], required=True)
+    generate.add_argument(
+        "--split", choices=["dev", "heldout", "shakeout", "transfer"], required=True
+    )
     generate.set_defaults(handler=_generate_command)
 
     score = commands.add_parser("score", help="run B1 on every case and print the scoreboard")
@@ -463,7 +488,12 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = commands.add_parser("eval", help="every row on every case, with intervals (real API)")
     ev.add_argument("--dataset", required=True)
-    ev.add_argument("--split", choices=["dev", "heldout"], required=True)  # D-073
+    ev.add_argument("--split", choices=["dev", "heldout", "shakeout", "transfer"], required=True)
+    ev.add_argument(
+        "--crash-only",
+        action="store_true",
+        help="print only run and error counts per row; no report, no score (D-076)",
+    )
     ev.add_argument("--rows", default=",".join(ROWS))
     ev.add_argument("--runs", type=int, default=3)
     ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")

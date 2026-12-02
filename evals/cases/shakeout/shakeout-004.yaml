@@ -1,0 +1,38 @@
+id: shakeout-004
+dataset: online_retail
+split: shakeout
+template: mix_shift_traced
+seed: 20261203:shakeout:4:0
+redraws: 0
+alert:
+  metric: cancellation_rate
+  week_start: '2011-06-13'
+params:
+  dimension: basket_value
+  segments:
+  - 0-100
+  fraction: 0.71
+  trace:
+    form: names
+    action: Ended the free-shipping promotion for
+    variant: 1
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - trade-pricing
+  where:
+  - dimension: basket_value
+    segment: 0-100
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: customer_type
+    segment: registered
+  - dimension: basket_size
+    segment: 1-5
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

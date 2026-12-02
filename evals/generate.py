@@ -237,11 +237,16 @@ def generate_cases(
     return cases
 
 
-def heldout_cases(ws: Workspace, dev: set[tuple], templates=TEMPLATES) -> list[Case]:
-    """The held-out set (D-073): its own seed and plan, never a copy of a dev case
-    (`case_key`; F-022: dev uses nearly every eligible week)."""
-    ec = ws.eval_config
-    if ec.heldout_seed is None or not ec.heldout_plan:
-        raise GenerationError("the eval config has no heldout_seed and heldout_plan (D-073)")
-    plan = [(step["template"], step["count"]) for step in ec.heldout_plan]
-    return generate_cases("heldout", ec.heldout_seed, plan, ws, templates, frozenset(dev))
+SEALED = ("heldout", "transfer")  # generated once, never opened before their one run
+
+
+def split_cases(split: str, ws: Workspace, avoid: set[tuple], templates=TEMPLATES) -> list[Case]:
+    """The cases of a split that has its own seed and plan in the eval config: held-out
+    (D-073), and the second dataset's shake-out and transfer sets (D-076). Never a copy
+    of an `avoid` case (`case_key`; F-022: dev uses nearly every eligible week)."""
+    seed = getattr(ws.eval_config, f"{split}_seed", None)
+    steps = getattr(ws.eval_config, f"{split}_plan", None)
+    if seed is None or not steps:
+        raise GenerationError(f"the eval config has no {split}_seed and {split}_plan")
+    plan = [(step["template"], step["count"]) for step in steps]
+    return generate_cases(split, seed, plan, ws, templates, frozenset(avoid))
