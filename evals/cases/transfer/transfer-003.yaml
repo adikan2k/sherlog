@@ -1,0 +1,36 @@
+id: transfer-003
+dataset: online_retail
+split: transfer
+template: mix_shift
+seed: 20261202:transfer:3:4
+redraws: 4
+alert:
+  metric: cancellation_rate
+  week_start: '2011-11-14'
+params:
+  dimension: basket_value
+  segments:
+  - 100-250
+  - 250-500
+  fraction: 0.7
+labels:
+  cause_type: internal_business_change
+  owner:
+  - trade-pricing
+  where:
+  - dimension: basket_value
+    segment: 100-250
+  - dimension: basket_value
+    segment: 250-500
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: customer_type
+    segment: registered
+  - dimension: basket_size
+    segment: 6-20
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

@@ -1,0 +1,37 @@
+id: transfer-004
+dataset: online_retail
+split: transfer
+template: segment_drop_traced
+seed: 20261202:transfer:4:1
+redraws: 1
+alert:
+  metric: invoices
+  week_start: '2011-11-28'
+params:
+  dimension: basket_value
+  segment: 250-500
+  fraction: 0.78
+  trace:
+    form: names
+    action: Switched the delivery partner for
+    variant: 0
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - trade-pricing
+  where:
+  - dimension: basket_value
+    segment: 250-500
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: customer_type
+    segment: registered
+  - dimension: basket_size
+    segment: 6-20
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

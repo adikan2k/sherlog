@@ -1,0 +1,23 @@
+id: transfer-012
+dataset: online_retail
+split: transfer
+template: unit_change
+seed: 20261202:transfer:12:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2011-05-23'
+params:
+  target: 0
+  day: '2011-05-26'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: invoice_lines
+  where_check: units
+  where_object: null
+  mechanism: null
+  why: unit_change

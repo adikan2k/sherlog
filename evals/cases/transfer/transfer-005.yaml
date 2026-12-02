@@ -1,0 +1,35 @@
+id: transfer-005
+dataset: online_retail
+split: transfer
+template: segment_drop_traced
+seed: 20261202:transfer:5:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2011-10-24'
+params:
+  dimension: basket_value
+  segment: 250-500
+  fraction: 0.69
+  trace:
+    form: paraphrase
+    action: Paused paid search ads for
+    variant: 0
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - trade-pricing
+  where:
+  - dimension: basket_value
+    segment: 250-500
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: customer_type
+    segment: registered
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

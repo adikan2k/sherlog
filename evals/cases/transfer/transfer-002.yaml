@@ -1,0 +1,32 @@
+id: transfer-002
+dataset: online_retail
+split: transfer
+template: segment_drop
+seed: 20261202:transfer:2:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2011-08-08'
+params:
+  dimension: customer_type
+  segment: guest
+  fraction: 0.32
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-accounts
+  where:
+  - dimension: customer_type
+    segment: guest
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: basket_value
+    segment: 500+
+  - dimension: basket_size
+    segment: 51+
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

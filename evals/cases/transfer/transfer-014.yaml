@@ -1,0 +1,23 @@
+id: transfer-014
+dataset: online_retail
+split: transfer
+template: currency_changed
+seed: 20261202:transfer:14:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2011-08-15'
+params:
+  target: 0
+  switch: '2011-08-15'
+labels:
+  cause_type: definition_change
+  owner:
+  - sales-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: revenue
+  mechanism: null
+  why: currency_changed

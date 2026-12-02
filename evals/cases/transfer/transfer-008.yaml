@@ -1,0 +1,20 @@
+id: transfer-008
+dataset: online_retail
+split: transfer
+template: nothing_happened
+seed: 20261202:transfer:8:0
+redraws: 0
+alert:
+  metric: invoices
+  week_start: '2011-07-25'
+params: {}
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

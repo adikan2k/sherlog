@@ -1,0 +1,39 @@
+id: transfer-006
+dataset: online_retail
+split: transfer
+template: mix_shift_traced
+seed: 20261202:transfer:6:1
+redraws: 1
+alert:
+  metric: cancellation_rate
+  week_start: '2011-10-31'
+params:
+  dimension: basket_size
+  segments:
+  - 51+
+  - 6-20
+  fraction: 0.62
+  trace:
+    form: names
+    action: Ended the free-shipping promotion for
+    variant: 1
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - merchandising
+  where:
+  - dimension: basket_size
+    segment: 51+
+  - dimension: basket_size
+    segment: 6-20
+  correlated:
+  - dimension: market
+    segment: United Kingdom
+  - dimension: customer_type
+    segment: registered
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown
