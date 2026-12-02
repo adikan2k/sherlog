@@ -816,3 +816,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **The four projects, in order:** daily grain in the agent (its own design, D-080); the replay (archive, landing folder, replayer, daily check, incidents, dated documents with no hindsight); approval and robustness (local page, checkpointer, statistics-only fallback, limits); Postgres.
 - **Alternatives:** the brief's order (a weekly config-only transfer first, Postgres from day one); rolling seven-day windows instead of daily grain (see D-080).
 - **Revisit if:** the daily-grain acceptance (every Olist score unchanged) cannot be met, or a daily backtest shows the airline data too noisy for a useful false-alarm rate.
+
+## D-080 Daily grain: one code path, a dataset setting (v2; design 2026-12-02)
+- **Decision:** a dataset has `grain: week | day` (`semantic/<dataset>/dataset.yaml`), and `week` is the default. A frozen `Period` helper (`agent/period.py`), built from it and held on the run context, answers when a period starts, how long it is, which earlier periods it is compared with, and what words to use. A day is compared with the same weekday in earlier weeks, so the seven-day step stays; what changes is the period's length, its SQL bucket, and the few rules that look inside a week. Design: `docs/superpowers/specs/2026-12-02-daily-grain-design.md`; plan: `docs/superpowers/plans/2026-12-02-daily-grain.md`.
+- **The owner's answers (2026-12-02):** on daily data known event days are left out of the four-day normal, replaced by the next earlier same weekday; the false-alarm budget for a daily dataset is 5% of quiet days, and the backtest chooses the two band widths; the daily prompts are run once on the real model on toy data (cap $0.50) and recorded as a second smoke set.
+- **Why:** the airline replay (D-079) raises alerts by day. This is **v2** work: it changes agent code after `freeze-week4`.
+- **What must not change:** nothing weekly. Every weekly prompt byte, record field and score stays as it is; the smoke gate, a cache-only re-run of the dev eval and the existing tests prove it.
+- **Alternatives:** a separate daily pipeline (two code paths that drift); rolling seven-day windows over daily data (no agent change, but an alert about one day would describe seven).
+- **What it costs:** about five days; about $0.10 for the prompt check.
+- **Revisit if:** a dataset needs hourly grain, or the acceptance (every Olist score unchanged) cannot be met.
