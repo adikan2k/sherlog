@@ -3,32 +3,11 @@
 import { Hero } from "@/components/Hero";
 import { InvestigationLog } from "@/components/InvestigationLog";
 import { MetricGraph } from "@/components/MetricGraph";
+import { Section } from "@/components/Section";
 import { ScoreStrip } from "@/components/ScoreStrip";
 import { Suspects } from "@/components/Suspects";
 import { Verdict } from "@/components/Verdict";
 import { replay, scoreboard } from "@/lib/data";
-
-function Section({
-  id,
-  label,
-  title,
-  children,
-}: {
-  id?: string;
-  label: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section id={id} className="page-width scroll-mt-8 py-16">
-      <p className="font-mono text-xs tracking-[0.2em] text-dim uppercase">{label}</p>
-      <h2 className="mt-3 mb-10 font-display text-4xl leading-none font-bold [font-stretch:75%] sm:text-5xl xl:text-6xl">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 export default function Home() {
   const r = replay;
