@@ -1728,3 +1728,132 @@ B1+'s 3 (the limit is +1); none of B1+'s false alarms came from a claim flag.
 dev result is optimistic. D-059's target (+0.15 on cause type on the held-out cases) is
 not met on dev: the agent is level with B1+ on cause type and ahead only on owner.
 
+
+## Gate 46 — The lead test: a lower bar for the agent's one written lead (D-071)
+
+**What it is for.** In 14 dev cases a real business change was answered "no real change"
+by both B1+ and the agent, because the total sat inside a normal band too wide to see the
+move (2017 holds Olist's launch ramp-up). In 8 of them the model had named the right
+change-log entry and the right segment, and that segment scored 2.2 to 3.9 spreads: below
+the claim bar (revenue 4.0). The lead test gives the agent's single best written lead a
+lower bar, set on clean data, so a correctly read trace can show that something happened.
+
+**File by file.**
+- `agent/restore.py`: `closes_half(restored_change, gap)` is true when the total, with the
+  rows put back, is within half of its move from the baseline. `single_restored_change`
+  computes that total for one segment from the scan's own weekly series (the segments add
+  up to the total), the same arithmetic as the put-it-back tool, with no extra query.
+- `agent/scan.py` and `agent/record.py`: every judged segment now carries
+  `restored_change`.
+- `evals/backtest.py`, `evals/cli.py`: `backtest --lead` treats every segment of every
+  clean week as if an entry named it, and counts the ones that would pass. The bar is the
+  smallest k with at most 10% of segment-weeks passing in every period.
+- `semantic/olist/metrics.yaml`: `lead_k: 2.0` for all four metrics (the grid's floor).
+- `agent/claims.py`: `flag_lead` finds the lead (the first of the model's live business
+  hypotheses that cites a business entry in the window) and claim-flags up to two of its
+  segments when each reaches `lead_k`, closes half the gap, and the timing rule passes.
+- `agent/verify.py`: after code has run every hypothesis's tests, `flag_lead` runs; if it
+  flagged anything, every hypothesis is decided again on the new flags.
+- `tests/test_lead.py`: the lead is supported below the band; nothing changes without a
+  bar, a source, or when the segment does not close the gap; only the first lead counts;
+  a lead dated after the change shows up fails; an external event is never the lead; and a
+  passing lead blocks "no real change" (deferred minor M3).
+
+**Worked example** (numbers from the saved runs of `evals/results/week4_push_a.md`).
+dev-074 is revenue in the week of 2018-01-29, with credit card cut by 36%:
+- The total fell 36.8%, inside its band (low edge -42.3%), so nothing looked wrong.
+- In 2 of 3 runs the model cited CHG-0092 for payment_type = credit_card. The entry reads
+  "Removed the discount banner for orders paid with instalment plans on cards" and is
+  dated 2018-01-24, 5 days before the week.
+- Credit card's own move was 2.53 spreads and its contribution 3.20, so `lead_stat` is
+  3.20. That is under the claim bar (4.0) but over `lead_k` (2.0).
+- Putting credit card back leaves revenue 2.8% below its baseline, which closes far more
+  than half of the 36.8% gap.
+- The lead passes, and the agent names the business change, routed to its owner.
+- In the third run the model never cited the entry (it tried a pipeline bug, which the
+  checks ruled out), so there was no lead and the answer was "no real change". The agent
+  scored 2/3; in week 3 it scored 0/3.
+- `b1plus_lead` also got dev-074 right, so B1+'s keyword rule does link an entry to
+  credit card here. What held B1+ back was the bar, not the reading. (A draft of this
+  example said the rule never linked that entry, before it was measured; that was wrong.)
+
+**The numbers behind the bar** (`evals/results/lead_backtest_olist.md`): at k = 2.0 the
+segment-week rate is 1.8% to 4.3% in every period, for every metric.
+
+**Calls made.**
+- **Why the rate is per segment, not per week:** the agent tests one lead, while B1+ tests
+  every entry it links. That multiple-testing difference is the honest reason the agent may
+  use the lower bar. The `b1plus_lead` row (Task 4) shows what happens without the reading.
+- **The grid is not extended below 2.0.** It is D-045's grid, and it stays fixed after a
+  result has been seen.
+- **"Closes half" is checked per segment**, which is how the bar was calibrated.
+- **The one fix (after the first eval):** the lead's statistic leaves out the share move.
+  In dev-106 a red-herring lead passed on its share alone. A share can jump because other
+  segments moved, so it says little about the named one. This was chosen after seeing the
+  case, so the dev result is optimistic.
+
+**What the eval showed.** The agent's cause type is 0.88 against B1+'s 0.82, a gap of
++0.06 [+0.01, +0.12]. False alarms did not rise, so D-071 passes. But `b1plus_lead` (B1+
+with the same bar) also reaches 0.88, so on dev most of the gain comes from the bar, not
+the reading. That fired D-071's own "revisit if", and it is the owner's call.
+
+
+## Gate 47 — A segment flag must account for the move (D-072) — tried, switched off
+
+> **Status: tried and reverted (2026-12-01).** It fixed B1+'s three quiet weeks but lost
+> five business cases in both rows: mix shifts flagged by the share test, and a segment drop
+> whose put-back overshoots. The agent's false alarms barely fell, because its answer did not
+> follow code's "no real change". D-072's pass rule failed, and no single fix could pass it,
+> so the code below is no longer in the agent. The walkthrough is kept as the record of what
+> was tried. Numbers: `evals/results/week4_push_c_tried.md`, D-072, F-021.
+
+**What it is for.** On three quiet late-rate weeks (dev-069, dev-072, dev-108), both B1+ and the
+agent answered "business change". A small segment's late rate jumped out of its own band, but
+the total barely moved (0.0003 to 0.0006 points), and the total was inside its band. A flag
+like that has no move to explain. Now, when the total is inside its band, a flag counts only
+if putting that segment back closes at least half of the total's move. It is a code rule with
+no reading, so B1+ gets it too, and it is not counted as an agent gain.
+
+**File by file.**
+- `agent/record.py`: `SegmentFinding.accounts` is `True`, `False` or `None` (not judged).
+  `any_flag` is now "some test flagged it, and `accounts` is not `False`". Every rule that
+  counts a flag reads `any_flag`: B1+'s classification, the agent's "something happened" gate,
+  the no-change test, code's own hypotheses, the summary and the answer. So one line carries
+  the rule everywhere.
+- `agent/scan.py`: `account_for_move(findings, baseline)`. When the total's status is
+  "no_real_change" (inside its band), each finding gets `accounts =
+  closes_half(restored_change, baseline.change)`. When there is no put-back number, `accounts`
+  is `None`. Outside the band nothing changes. It runs last in `scan_stage`, after every flag
+  (band, contribution, share, B1+'s claim) is set, and before the sort, so flags that do not
+  count sink below the ones that do.
+- `agent/claims.py`: `flag_lead` sets `accounts=True` on the segments it flags. It has just
+  checked `closes_half` itself.
+- Tests: four in `tests/test_scan.py`:
+  - inside the band, a flag that does not account is ignored;
+  - one that accounts still counts;
+  - outside the band nothing changes;
+  - with no put-back number the flag stands.
+
+  One in `tests/test_classify.py`: 20% of north's week-25 sales are relabelled south, so the
+  total is unchanged. North is flagged but does not account, and B1+ answers "no real change".
+
+**Worked example** (numbers from the saved dev runs). In dev-069 the late rate is 5.55%
+against a baseline of 5.49%, so it rose by +0.06 points, inside its band of -2.5 to +4.5
+points. Two segments were flagged on their own bands:
+- MG: its late rate fell from 3.2% to 0.9%.
+- cool_stuff: its late rate fell from 7.2% to 3.8%.
+
+Putting MG back leaves the total +0.40 points from its baseline, and cool_stuff +0.29. Both
+are further away than the +0.06 that was observed, so neither closes half of it. Both flags
+stop counting, and the week is "no real change". dev-072 has four such flags (all further
+away), and dev-108 has one (cool_stuff: -0.52 against -0.05).
+
+**Calls made.**
+- **Where the rule sits:** in `any_flag`, rather than in each reader, so no reader can miss it.
+- **When the put-back number is missing:** the flag stands. The rule only removes flags it
+  can check.
+- **The same `PART` (0.5) as the lead test and the put-it-back tool:** no new threshold to
+  calibrate.
+- **A known risk (D-072's "revisit if"):** a business change made of two segments that each
+  close less than half of the move would lose both flags. The eval checks this. No business,
+  data, dashboard or definition case may get worse.

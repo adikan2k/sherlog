@@ -6,7 +6,7 @@ otherwise they are a symptom or an echo of something else. It judges *which* seg
 explains a move; whether there was a move at all is decided elsewhere (DESIGN-WEEK3 3.2).
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel
@@ -55,6 +55,50 @@ def restored_total(
         return num
     den = (observed.den or 0.0) - (matched.den or 0.0) + (matched_base.den or 0.0)
     return num / den if den else None
+
+
+def closes_half(restored_change: float | None, gap: float | None) -> bool:
+    """Does putting the rows back close at least half of the total's move? (D-071)"""
+    if restored_change is None or gap is None:
+        return False
+    return abs(restored_change) <= PART * abs(gap)
+
+
+def single_restored_change(
+    m: MetricConfig,
+    segments: dict[str, dict[date, WeekValue]],
+    name: str,
+    week: date,
+    total_baseline: float | None,
+) -> float | None:
+    """The total's change against its baseline with one segment put back at its 4-week
+    level, from the scan's own series (the segments partition the metric, MISSING
+    included): the same arithmetic as `restore`, with no extra query (D-071)."""
+    series = segments.get(name, {})
+    base_weeks = [week - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
+    if total_baseline is None or not any(w in series for w in base_weeks):
+        return None
+    if m.change_as == "relative" and total_baseline == 0:
+        return None
+    zero = WeekValue(num=0.0, den=0.0, value=None)
+
+    def at(s, w):
+        return s.get(w, zero)
+
+    total_now = WeekValue(
+        num=sum(at(s, week).num for s in segments.values()),
+        den=sum(at(s, week).den or 0.0 for s in segments.values()),
+        value=None,
+    )
+    matched_base = WeekValue(
+        num=median([at(series, w).num for w in base_weeks]),
+        den=median([at(series, w).den or 0.0 for w in base_weeks]),
+        value=None,
+    )
+    restored = restored_total(m, total_now, at(series, week), matched_base)
+    if restored is None:
+        return None
+    return change(restored, total_baseline, m.change_as)
 
 
 def _rest_change(m, week, base_weeks, totals, rows) -> float | None:

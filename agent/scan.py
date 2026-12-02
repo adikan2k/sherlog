@@ -21,6 +21,7 @@ from agent.contribution import (
 )
 from agent.metrics import MISSING, WeekValue, weekly_segments
 from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
+from agent.restore import single_restored_change
 from agent.share import flag_share_moves, share_history, share_moves
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 
@@ -99,6 +100,9 @@ def judge_segments(
                 contrib_flagged=contrib_flagged,
                 share_move=share_move,
                 share_distance=contribution_distance(share_past, share_move),
+                restored_change=single_restored_change(
+                    metric, segments, name, week, total_baseline
+                ),
             )
         )
     return findings

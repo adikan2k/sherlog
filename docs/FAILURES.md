@@ -184,3 +184,26 @@ once a fix is approved.
 - **Root cause:** the timing rule (D-041) reads the claimed start as the day the change began. A change-log entry is written when the change is decided or announced, up to 6 days before it shows in the data; the model, correctly, gave the entry's date.
 - **Fix:** D-070. With a cited business entry, the change may show after the claimed start, up to the end of the alert week; a low day more than 2 days before it still fails. Two tests.
 - **Before / after:** same code otherwise, 115 dev cases, 3 runs; the loop's model replies all came from the cache ($0.06). Agent cause type 0.75 -> 0.81; against B1+ -0.07 [-0.12, -0.02] -> -0.01 [-0.05, +0.03] (level); owner -0.02 -> +0.06 [+0.01, +0.13] (ahead); traced family 0.54 -> 0.70 (B1+ 0.67); abstentions 0.08 -> 0.02. Ten cases gained, none lost (dev-005, 009, 079, 082, 086, 096, 097, 099, 100, 110). Reports: `evals/results/week3_final_eval_before_d070.md`, `evals/results/week3_final_eval.md`.
+
+### F-020 Business changes hidden inside a band too wide to see them
+- **Date:** 2026-12-01 (week 4 push, from the week-3 final eval's error analysis)
+- **What broke:** 14 dev business changes were answered "no real change" by both B1+ and the agent, every one at the "something happened" gate: the total sat inside its normal band and no segment was flagged. The 2017 bands are very wide because their history holds Olist's launch ramp-up (dev-014: revenue fell 38% with the band's low edge at -38.1%). In 8 traced cases the model had named the right entry and the right segment, and putting that segment back restored the total, but the segment scored 2.2 to 3.9 spreads, under the claim bar (revenue 4.0, orders 3.5).
+- **How it was found:** error analysis of the saved runs of every business case both rows missed.
+- **Root cause:** one bar for every flag. A segment the model reads from a written entry is held to the same bar as any segment of any week, which was set for B1+'s keyword rule testing every entry it links.
+- **Fix:** D-071, the lead test. The agent's one written lead gets `lead_k` 2.0 (from a per-segment-week backtest on clean data), if putting the segment back closes at least half of the move and the timing rule passes. One fix after the first eval: the lead's statistic leaves out the share move (dev-106, a red herring that passed on its share alone); chosen after seeing that case.
+- **Before / after:** 115 dev cases, 3 runs, replies cached ($0.00). Agent cause type 0.81 -> 0.88; against B1+ -0.01 [-0.05, +0.03] -> +0.06 [+0.01, +0.12]; owner +0.06 -> +0.13 [+0.06, +0.21]; traced family 0.70 -> 0.96 (B1+ 0.67). Eight cases gained (dev-073, 074, 076, 077, 087, 088, 098, 101), none lost. Quiet and red-herring wrong runs 4.0 -> 4.0 cases. First run before the one fix: cause type 0.87, wrong runs 4.33 (dev-106 1/3). The 6 untraced business misses (no entry to read) are still missed: that needs a growth-aware band (approach B, not built).
+- **What it taught me:** the extra row was worth building. `b1plus_lead` (B1+ with the same bar) also reaches 0.88 with no new false alarm, so on dev the gain comes from the lower bar and the "closes half" check more than from the model's reading. The multiple-testing argument for keeping the bar from B1+ did not show on 18 quiet and red-herring cases. Reports: `evals/results/week4_push_a_first.md`, `evals/results/week4_push_a.md`.
+
+### F-021 Quiet late-rate weeks flagged by a segment that does not move the total
+- **Date:** 2026-12-01 (week 4 push)
+- **What broke:** on three quiet late-rate weeks (dev-069, dev-072, dev-108) both B1+ and the agent answered "business change". A small segment's late rate left its own band while the total moved 0.0003 to 0.0006 points, inside its band; putting the segment back moves the total *further* from its baseline (dev-069: MG +0.40 points, cool_stuff +0.29, against +0.06 observed).
+- **How it was found:** the week-3 final eval's error analysis.
+- **Fix tried:** D-072. With the total inside its band, a flag counts only if putting the segment back closes half of the move.
+- **Before / after (`evals/results/week4_push_a.md` -> `evals/results/week4_push_c_tried.md`, $0.66):**
+  - B1+'s quiet and red-herring misses went 3 -> 0.
+  - The agent's went 4.0 -> 2.67 cases; it needed to fall by 2.
+  - Five business cases got worse in both rows (dev-004, 011, 039, 041, 042), and "business, no trace" fell 0.80 -> 0.63. The agent was no longer significantly ahead of B1+ (+0.05 [-0.00, +0.11]).
+  - The pass rule failed, and no single fix could pass it, so C was reverted. The three quiet weeks stay open.
+- **What it taught me:**
+  1. "Does putting it back close half the gap?" is the right question for a segment's own band flag, and the wrong one for a share flag. A mix shift is spread across segments by definition. It is also wrong when the put-back overshoots because the rest of the business grew.
+  2. **A second defect:** with no flag counting, code supported "no real change" on dev-069 and dev-072 in every run, yet the model's final answer abstained (dev-072, 3 of 3) or named a business change (dev-069, 1 of 3). The agent's answer does not always follow code's supported verdict. That is for after the freeze, measured on held-out, not tuned on dev now.

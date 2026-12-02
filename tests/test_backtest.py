@@ -185,3 +185,37 @@ def test_the_claim_backtest_counts_what_b1plus_links_too(broken):  # review I2
     rows = backtest(broken(toy.DROP_NORTH_70), EVAL, business=named).rows
     at = {(r.metric, r.week): r for r in rows}
     assert at[("sales", toy.WEEK25)].max_claim > 3
+
+
+# D-071: the lead test's bar, counted per segment-week
+
+
+def test_lead_k_is_chosen_per_segment_week():
+    from evals.backtest import BacktestResult, choose_k
+
+    rows = [
+        row("m", i, "p", 1.0).model_copy(update={"lead_stat": 0.0, "segment": f"d=s{i}"})
+        for i in range(10)
+    ]
+    rows[0] = rows[0].model_copy(update={"lead_stat": 4.5})
+    assert choose_k(BacktestResult(rows=rows), "lead_stat", grid=[2.0, 5.0])[0] == {"m": 2.0}
+
+
+def lead_rows(ctx, segment):
+    from evals.backtest import lead_backtest
+
+    return [
+        r
+        for r in lead_backtest(ctx, EVAL).rows
+        if r.metric == "sales" and r.week == toy.WEEK25 and r.segment == segment
+    ]
+
+
+def test_lead_backtest_scores_a_moved_segment_that_closes_the_gap(broken):
+    north = lead_rows(broken(toy.DROP_NORTH_70), "region=north")
+    assert len(north) == 1 and north[0].lead_stat > 3
+
+
+def test_lead_backtest_gives_zero_to_a_segment_that_does_not_close_the_gap(broken):
+    (south,) = lead_rows(broken(toy.DROP_NORTH_70), "region=south")
+    assert south.lead_stat == 0.0
