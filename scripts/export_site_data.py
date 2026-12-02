@@ -1,0 +1,581 @@
+"""Write the website's data files (D-078): site/data/replay.json, scoreboard.json and
+failures.json. This is the only place the site's numbers come from: a saved run file and its
+trace, the committed result reports, docs/FAILURES.md, the event calendar, and the weekly
+series computed by Sherlog's own code over the Olist database (opened read-only).
+
+    uv run python -m scripts.export_site_data
+
+Every line of text the replay shows is written here by code from recorded fields. The
+model's own rule-out notes are never copied: they can hold numbers the model typed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+import duckdb
+import yaml
+
+from agent.config import DatasetConfig, load_config
+from agent.graph import _message
+from agent.metrics import week_of, weekly_series
+from agent.paths import base_db, context_src_dir, data_dir, dataset_dir, repo_root
+from agent.record import Investigation
+from agent.report import VERDICTS
+from agent.stats import BASELINE_WEEKS, HISTORY_MAX
+from agent.summary import cause_ids
+
+CASE = "real-002"
+DATASET = "olist"
+EVENT_ID = "truckers_strike_2018"
+WEEKS_BEFORE = HISTORY_MAX  # the weeks the normal band is learned from
+WEEKS_AFTER = 4
+# D-059: the agent had to beat B1+ on held-out cause type by this margin. It is not in any
+# result file, so it is held here with its source named.
+TARGET_CAUSE_TYPE = 0.15
+
+RESULTS = repo_root() / "evals" / "results"
+HELDOUT = RESULTS / "heldout_olist.md"
+COLUMNS = RESULTS / "heldout_olist_columns.md"
+CASCADE = RESULTS / "heldout_olist_cascade.md"
+TRANSFER = RESULTS / "transfer_online_retail.md"
+FAILURES = repo_root() / "docs" / "FAILURES.md"
+
+# The scoreboard's rows, in the README's order and words.
+ROWS = {
+    "agent": ("Sherlog agent", "the model plans and explains; code decides"),
+    "cascade": ("Cascade", "rules first, the agent only when they cannot name a cause"),
+    "b1plus": ("B1+", "Sherlog's statistics and rules, no model"),
+    "b1plus_lead": ("B1+ with the lead bar", "B1+ plus the agent's lower bar for a named segment"),
+    "b0": ("B0", "one model call over a weekly table"),
+    "adtributor": ("Adtributor", "a classical root-cause attribution method"),
+}
+WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}
+
+
+# ---------------------------------------------------------------- the replay
+
+
+def _type_name(cause_type: str | None) -> str:
+    """'external event -- the number is right ...' -> 'External event'."""
+    name = VERDICTS[cause_type].split(" -- ")[0]
+    return name[:1].upper() + name[1:]
+
+
+def _put_back(h: dict, evidence: dict) -> dict | None:
+    """The first put-it-back test (agent.restore) a hypothesis cites: code's own result."""
+    for ev_id in h.get("cites") or []:
+        ev = evidence.get(ev_id) or {}
+        if ev.get("function") == "agent.restore.restore" and ev.get("result"):
+            return ev["result"]
+    return None
+
+
+def _title(h: dict, inv: dict, causes: dict[str, str]) -> str:
+    ct = h["cause_type"]
+    if ct == "no_real_change":
+        return "No real change"
+    if h.get("source"):
+        change = next((c for c in inv.get("changes", []) if c["id"] == h["source"]), None)
+        if change:
+            return f"{_type_name(ct)}: {change['summary']} ({change['id']}, simulated change log)"
+    if h.get("cause_id") in causes:
+        return f"{_type_name(ct)}: {causes[h['cause_id']]}"
+    return _type_name(ct)
+
+
+def _reason(h: dict, inv: dict, evidence: dict) -> str:
+    test = _put_back(h, evidence)
+    if test is not None:
+        moved = "brings the total back to" if test["verdict"] != "does_not_explain" else "leaves"
+        return (
+            f"code put those segments back at their usual level: that {moved} "
+            f"{test['restored_change']:+.1%} against the baseline"
+        )
+    if h["cause_type"] == "no_real_change":
+        b = inv["baseline"]
+        return f"left open: the total moved {b['change']:+.1%}, outside its normal band"
+    return "code's tests did not decide it"
+
+
+def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) -> list[dict]:
+    """Each theory with its state and a reason written by code. Code's two checks first,
+    then the hypotheses: ruled out, then left open, then supported last."""
+    causes = cause_ids() if causes is None else causes
+    checks = inv["checks"]
+    passed = sum(1 for c in checks if c.get("passed"))
+    rec = inv["reconcile"]
+    out = [
+        {
+            "title": "A broken data pipeline",
+            "by": "code",
+            "state": "struck" if passed == len(checks) else "supported",
+            "reason": f"{passed} of {len(checks)} data checks passed"
+            if passed < len(checks)
+            else f"all {len(checks)} data checks passed",
+        },
+        {
+            "title": "A dashboard change",
+            "by": "code",
+            "state": "supported" if rec.get("mismatch") else "struck",
+            "reason": f"the {rec['dashboard']} dashboard "
+            + ("does not match" if rec.get("mismatch") else "matches")
+            + " the metric's official definition",
+        },
+    ]
+    state = {"ruled_out": "struck", "supported": "supported"}
+    order = {"struck": 0, "open": 1, "supported": 2}
+    hyps = sorted(inv["hypotheses"], key=lambda h: order[state.get(h["label"], "open")])
+    for h in hyps:
+        out.append(
+            {
+                "title": _title(h, inv, causes),
+                "by": "agent",
+                "state": state.get(h["label"], "open"),
+                "reason": _reason(h, inv, evidence),
+            }
+        )
+    return out
+
+
+def _stage_text(node: str, inv: dict, line: dict) -> str:
+    b, alert = inv["baseline"], inv["alert"]
+    checks = inv["checks"]
+    summary = line.get("summary") or {}
+    rerun = (inv.get("adjudication") or {}).get("rerun") or {}
+    texts = {
+        "baseline": lambda: (
+            f"{alert['metric']}, week of {alert['week_start']}: {b['value']:,.0f} against a "
+            f"baseline of {b['baseline']:,.0f}, {b['change']:+.1%}"
+        ),
+        "changes": lambda: (
+            f"read the change log: {len(inv.get('changes', []))} entries near the week"
+        ),
+        "validate": lambda: (
+            f"ran {len(checks)} data checks: {sum(1 for c in checks if c.get('passed'))} passed"
+        ),
+        "reconcile": lambda: (
+            f"compared the {inv['reconcile']['dashboard']} dashboard with the official definition: "
+            + ("they differ" if inv["reconcile"].get("mismatch") else "they match")
+        ),
+        "scan": lambda: (
+            f"scanned {len(inv['scan']['findings'])} segments: "
+            f"{sum(1 for f in inv['scan']['findings'] if f.get('flagged'))} moved outside their bands"
+        ),
+        "attribute": lambda: "split the change across every dimension",
+        "classify": lambda: "the rules looked for a known cause",
+        "route": lambda: "looked up the owner in the owners file",
+        "answer": lambda: "wrote the rules' first answer",
+        "hypothesize": lambda: f"the agent proposed {summary.get('hypotheses', 0)} hypotheses",
+        "test_loop": lambda: (
+            f"the agent tested them with tools: {summary.get('tool_calls', 0)} calls"
+        ),
+        "verify": lambda: "code ran its own tests on every theory",
+        "adjudicate": lambda: (
+            f"re-ran every cited query: {sum(1 for v in rerun.values() if v)} of {len(rerun)} "
+            "gave the same result"
+        ),
+        "classify_agent": lambda: (
+            f"classified the cause: {_type_name(inv['answer']['cause_type'])}"
+            if inv.get("answer")
+            else "classified the cause"
+        ),
+        "draft": lambda: "drafted the report",
+        "approve": lambda: "waiting for a person to approve",
+    }
+    return texts[node]() if node in texts else node
+
+
+def _call_text(call: dict, evidence: dict) -> str:
+    label = (evidence.get(call.get("evidence_id")) or {}).get("label")
+    return f"{call['tool']}: {label}" if label else call["tool"]
+
+
+def log_lines(inv: dict, trace: list[dict]) -> list[dict]:
+    """One line per stage in trace order with its recorded duration; under the test loop and
+    the verify stage, one line per tool call made there. Ends at the approval pause: what the
+    deliver step writes is shown by the page's approve button, not as a log line."""
+    evidence = inv.get("evidence") or {}
+    calls = inv.get("tool_calls") or []
+    out: list[dict] = []
+    for line in trace:
+        node = line["node"]
+        out.append({"kind": "stage", "text": _stage_text(node, inv, line), "ms": line["ms"]})
+        phase = {"test_loop": "loop", "verify": "verify"}.get(node)
+        if phase:
+            for call in calls:
+                if call.get("phase") == phase:
+                    out.append({"kind": "call", "text": _call_text(call, evidence), "ms": None})
+        if node == "test_loop":
+            # the hypotheses that existed when the loop ended; the ones ruled out there
+            known = inv["hypotheses"][: (line.get("summary") or {}).get("hypotheses", 0)]
+            for h in known:
+                if h["label"] == "ruled_out":
+                    out.append(
+                        {
+                            "kind": "note",
+                            "text": f"the agent ruled out {h['id']} during the test loop",
+                            "ms": None,
+                        }
+                    )
+        if node == "approve":
+            break
+    return out
+
+
+def weekly_window(
+    con: duckdb.DuckDBPyConnection,
+    config: DatasetConfig,
+    metric: str,
+    week: date,
+    before: int,
+    after: int,
+) -> list[dict]:
+    """The metric for `before` weeks before `week` to `after` weeks after, clipped to the weeks
+    the data covers, computed by agent.metrics.weekly_series."""
+    m = config.metrics[metric]
+    first_day, last_day = con.execute(
+        f"SELECT MIN({m.date_column}), MAX({m.date_column}) FROM {m.source}"
+    ).fetchone()
+    first = max(week - timedelta(weeks=before), week_of(_as_date(first_day)))
+    last = min(week + timedelta(weeks=after), week_of(_as_date(last_day)))
+    series, _ = weekly_series(con, m, first, last)
+    return [
+        {"week": w.isoformat(), "value": None if v.value is None else float(v.value)}
+        for w, v in sorted(series.items())
+    ]
+
+
+def _as_date(x) -> date:
+    return x.date() if hasattr(x, "date") and callable(x.date) else x
+
+
+# ------------------------------------------------------------- the reports
+
+
+def parse_md_table(text: str, header_first_cell: str) -> list[dict]:
+    """The first Markdown table whose header row starts with `header_first_cell` (matched
+    against the header's cells joined by ' | ', so 'row | triage' picks the triage table),
+    as one dict per body row keyed by the header's cells."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not line.startswith("|"):
+            continue
+        header = _cells(line)
+        if not " | ".join(header).startswith(header_first_cell):
+            continue
+        rows = []
+        for body in lines[i + 2 :]:
+            if not body.startswith("|"):
+                break
+            rows.append(dict(zip(header, _cells(body), strict=True)))
+        return rows
+    raise ValueError(f"no table starting with {header_first_cell!r}")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+_INTERVAL = re.compile(
+    r"^(?P<mean>[+-]?\d+(?:\.\d+)?) \[(?P<low>[+-]?\d+(?:\.\d+)?), (?P<high>[+-]?\d+(?:\.\d+)?)\]"
+    r"(?: \((?P<n>\d+)\))?$"
+)
+
+
+def _interval(cell: str) -> dict | None:
+    """'0.86 [0.75, 0.95]' -> {mean, low, high}; '0.96 [0.89, 1.00] (40)' adds n; 'n/a' -> None."""
+    m = _INTERVAL.match(cell)
+    if not m:
+        return None
+    out = {k: float(m[k]) for k in ("mean", "low", "high")}
+    if m["n"]:
+        out["n"] = int(m["n"])
+    return out
+
+
+def _number(cell: str) -> float | None:
+    try:
+        return float(cell)
+    except ValueError:
+        return None
+
+
+FIELDS = {
+    "Date": "date",
+    "What broke": "what_broke",
+    "How it was found": "how_found",
+    "Root cause": "root_cause",
+    "Fix": "fix",
+    "Before / after": "before_after",
+    "What it taught me": "taught",
+}
+_ENTRY = re.compile(r"^### (F-\d{3}) (.+)$")
+_FIELD = re.compile(r"^- \*\*(.+?):\*\*\s*(.*)$")
+_UPDATE = re.compile(r"^\*\*(F-\d{3}) update[^*]*\*\*\s*(.*)$")
+
+
+def parse_failures(text: str) -> list[dict]:
+    """docs/FAILURES.md as one dict per entry, newest first. An 'F-NNN update' paragraph
+    outside its entry is attached to the entry it names; a field an entry lacks is left out.
+    The template (F-000) is skipped."""
+    entries: dict[str, dict] = {}
+    order: list[str] = []
+    current: dict | None = None
+    field: str | None = None
+    update: list[str] | None = None
+
+    def close_update():
+        nonlocal update
+        if update is not None and update[0] in entries:
+            entries[update[0]].setdefault("updates", []).append(" ".join(update[1:]).strip())
+        update = None
+
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if m := _ENTRY.match(line):
+            close_update()
+            field = None
+            current = None if m[1] == "F-000" else {"id": m[1], "title": m[2].strip()}
+            if current:
+                entries[m[1]] = current
+                order.append(m[1])
+            continue
+        if line.startswith("#"):
+            close_update()
+            current, field = None, None
+            continue
+        if m := _UPDATE.match(line):
+            close_update()
+            current, field = None, None
+            update = [m[1], m[2]]
+            continue
+        if update is not None:
+            if line:
+                update.append(line.strip())
+            else:
+                close_update()
+            continue
+        if current is None:
+            continue
+        if m := _FIELD.match(line):
+            # "Fix tried" or "Before / after (source, cost)" is still the fix or the before
+            # and after; the name as written is kept as the field's label, since it can
+            # say something the text does not ("tried": it was reverted).
+            name = m[1].strip()
+            known = next((k for k in FIELDS if name.startswith(k)), None)
+            field = FIELDS[known] if known else None
+            if field and name != known:
+                current.setdefault("labels", {})[field] = name
+            if field and m[2]:
+                current[field] = m[2].strip()
+            continue
+        if field and line.startswith("  ") and line.strip():
+            current[field] = (current.get(field, "") + "\n" + line.strip()).strip()
+            continue
+        if not line:
+            field = None
+    close_update()
+    return [entries[k] for k in reversed(order)]
+
+
+# ------------------------------------------------------------------- output
+
+
+def _scoreboard() -> dict:
+    heldout = HELDOUT.read_text(encoding="utf-8")
+    columns = COLUMNS.read_text(encoding="utf-8")
+    cascade = CASCADE.read_text(encoding="utf-8")
+    transfer = TRANSFER.read_text(encoding="utf-8")
+
+    main_rows = {r["row"]: r for r in parse_md_table(heldout, "row | cases")}
+    main_rows["cascade"] = next(
+        r for r in parse_md_table(cascade, "row | cases") if r["row"] == "cascade"
+    )
+    triage = {r["row"]: r for r in parse_md_table(columns, "row | triage")}
+    triage["cascade"] = next(
+        r for r in parse_md_table(cascade, "row | triage") if r["row"] == "cascade"
+    )
+    rows = []
+    for key, (label, what) in ROWS.items():
+        r = main_rows[key]
+        rows.append(
+            {
+                "row": key,
+                "label": label,
+                "what": what,
+                "cause": _interval(r["cause"]),
+                "where": _interval(r["where top 1"]),
+                "owner": _interval(r["owner"]),
+                "triage": _interval(triage[key]["triage: is the number wrong?"]),
+                "usd": _number(r["$ / investigation"]),
+                "blind": key != "cascade",
+                "source": (CASCADE if key == "cascade" else HELDOUT).name,
+            }
+        )
+    paired = []
+    for p in parse_md_table(heldout, "comparison"):
+        against = p["comparison"].removeprefix("agent vs ")
+        iv = _interval(p["difference"])
+        paired.append(
+            {
+                "against": against,
+                "against_label": ROWS.get(against, (against,))[0],
+                "score": p["score"],
+                **iv,
+                "claimable": p["claim"].startswith("yes"),
+            }
+        )
+    kinds = [
+        {
+            "row": key,
+            "label": ROWS[key][0],
+            "triage": _interval(t["triage: is the number wrong?"]),
+            "false_alarms": _interval(t["false alarms"]),
+            "missed_changes": _interval(t["missed changes"]),
+            "bug_as_business": _interval(t["bug as business"]),
+            "business_as_bug": _interval(t["business as bug"]),
+        }
+        for key, t in triage.items()
+        if key in ROWS
+    ]
+    transfer_rows = {r["row"]: r for r in parse_md_table(transfer, "row | cases")}
+    transfer_out = [
+        {
+            "row": key,
+            "label": ROWS[key][0],
+            "olist": _interval(main_rows[key]["cause"]),
+            "transfer": _interval(transfer_rows[key]["cause"]),
+        }
+        for key in ROWS
+        if key in transfer_rows
+    ]
+    agent = main_rows["agent"]
+    return {
+        "target": {"value": TARGET_CAUSE_TYPE, "source": "D-059"},
+        "cases": {"heldout": int(agent["cases"]), "transfer": int(transfer_rows["agent"]["cases"])},
+        "rows": rows,
+        "paired": paired,
+        "kinds": kinds,
+        "transfer": transfer_out,
+        "latency": {
+            "median_s": _number(agent["latency median s"]),
+            "p95_s": _number(agent["latency p95 s"]),
+            "source": HELDOUT.name,
+        },
+        "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["D-059"],
+    }
+
+
+def _relative(p: Path) -> str:
+    for root in (data_dir(), repo_root()):
+        try:
+            return p.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            continue
+    return p.name
+
+
+def _replay(run_file: Path, runs: list[Path], trace_file: Path, db: Path) -> dict:
+    raw = json.loads(run_file.read_text(encoding="utf-8"))
+    inv = Investigation.model_validate(raw)
+    trace = [json.loads(x) for x in trace_file.read_text(encoding="utf-8").splitlines() if x]
+    others = [json.loads(p.read_text(encoding="utf-8")) for p in runs]
+    cause = raw["answer"]["cause_type"]
+    events = yaml.safe_load((context_src_dir(DATASET) / "events.yaml").read_text("utf-8"))
+    event = next(e for e in events["events"] if e["id"] == EVENT_ID)
+    config = load_config(dataset_dir(DATASET))
+    week = date.fromisoformat(raw["alert"]["week_start"])
+    with duckdb.connect(str(db), read_only=True) as con:
+        series = weekly_window(con, config, raw["alert"]["metric"], week, WEEKS_BEFORE, WEEKS_AFTER)
+    b = raw["baseline"]
+    answer = raw["answer"]
+    return {
+        "source": {
+            "case": CASE,
+            "run_file": _relative(run_file),
+            "trace_file": _relative(trace_file),
+            "run_index": runs.index(run_file) + 1,
+            "runs_total": len(runs),
+            "runs_agreeing": sum(1 for r in others if r["answer"]["cause_type"] == cause),
+            "runs_confidence": sorted({r["answer"]["confidence"] for r in others}),
+        },
+        "alert": {
+            "dataset": raw["dataset"],
+            "metric": raw["alert"]["metric"],
+            "week": raw["alert"]["week_start"],
+        },
+        "change": b["change"],
+        "value": b["value"],
+        "baseline": b["baseline"],
+        "baseline_weeks": BASELINE_WEEKS,
+        "series": series,
+        "series_weeks": {"before": WEEKS_BEFORE, "after": WEEKS_AFTER},
+        "event": {
+            "name": event["name"],
+            "start": str(event["start"]),
+            "source": event["source"],
+        },
+        "log": log_lines(raw, trace),
+        "suspects": suspects(raw, raw["evidence"]),
+        "verdict": {
+            "cause_type": cause,
+            "number_wrong": cause in WRONG_NUMBER,
+            "label": _type_name(cause),
+            "text": VERDICTS[cause].split(" -- ")[1],
+            "owners": answer["owners"],
+            "routing_reason": raw["routing"]["reason"],
+            "confidence": answer["confidence"],
+        },
+        "message": _message(inv),
+        "counts": {
+            "checks": len(raw["checks"]),
+            "checks_passed": sum(1 for c in raw["checks"] if c.get("passed")),
+            "tool_calls": len(raw["tool_calls"]),
+            "loop_steps": raw["loop_steps"],
+        },
+    }
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument(
+        "--run-file",
+        type=Path,
+        default=data_dir() / "runs" / "eval" / DATASET / f"{CASE}_agent_r0.json",
+    )
+    p.add_argument("--out", type=Path, default=repo_root() / "site" / "data")
+    p.add_argument("--runs", type=int, default=3, help="runs of the case to count agreement over")
+    args = p.parse_args(argv)
+
+    run_file: Path = args.run_file
+    stem = run_file.stem.rsplit("_r", 1)[0]
+    runs = [run_file.with_name(f"{stem}_r{i}.json") for i in range(args.runs)]
+    trace_file = run_file.parent / "traces" / f"{run_file.stem}.jsonl"
+    db = base_db(DATASET)
+    inputs = [run_file, *runs, trace_file, db, HELDOUT, COLUMNS, CASCADE, TRANSFER, FAILURES]
+    for path in inputs:
+        if not path.is_file():
+            print(f"missing input: {path}", file=sys.stderr)
+            raise SystemExit(2)
+
+    out = {
+        "replay.json": _replay(run_file, runs, trace_file, db),
+        "scoreboard.json": _scoreboard(),
+        "failures.json": parse_failures(FAILURES.read_text(encoding="utf-8")),
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, data in out.items():
+        (args.out / name).write_text(
+            json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(f"wrote {args.out / name}")
+
+
+if __name__ == "__main__":
+    main()
