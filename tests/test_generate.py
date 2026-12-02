@@ -14,7 +14,7 @@ from evals.generate import (
     generate_cases,
     split_cases,
 )
-from evals.recipes import ExcludedWindow, Labels, load_eval_config
+from evals.recipes import ExcludedWindow, Labels, load_eval_config, save_case
 from evals.templates import TEMPLATES
 from evals.templates.base import Applied, Template
 from tests.toy import TOY_DIR, WEEK25
@@ -269,3 +269,23 @@ def test_only_held_out_and_transfer_are_sealed(tmp_path):
     assert not already_sealed("shakeout", tmp_path) and not already_sealed("dev", tmp_path)
     (tmp_path / "transfer" / "transfer-001.yaml").unlink()
     assert not already_sealed("transfer", tmp_path)  # an empty sealed folder may be filled
+
+
+def test_a_sealed_split_avoids_every_open_case_of_its_dataset(tmp_path):
+    """Final review, issue 4: the transfer set must avoid the shake-out's cases too."""
+    from evals.cli import open_case_keys
+    from tests.test_recipes import a_case
+
+    for split in ("dev", "shakeout"):
+        folder = tmp_path / split
+        folder.mkdir()
+        case = a_case(split=split, id=f"{split}-001")
+        save_case(case, folder / f"{case.id}.yaml")
+    other = a_case(split="dev", id="dev-002", dataset="elsewhere")
+    save_case(other, tmp_path / "dev" / "dev-002.yaml")
+    sealed = tmp_path / "transfer"
+    sealed.mkdir()
+    save_case(a_case(split="transfer", id="transfer-001"), sealed / "transfer-001.yaml")
+    keys = open_case_keys(tmp_path, "toy")
+    assert len(keys) == 1  # dev-001 and shakeout-001 share a key; the other dataset's is out
+    assert open_case_keys(tmp_path, "elsewhere") and open_case_keys(tmp_path, "none") == set()

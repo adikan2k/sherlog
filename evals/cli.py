@@ -258,6 +258,18 @@ def already_sealed(split: str, cases_root: Path) -> bool:
     return split in SEALED and any((cases_root / split).glob("*.yaml"))
 
 
+def open_case_keys(cases_root: Path, dataset: str) -> set[tuple]:
+    """The `case_key` of every case of this dataset in an open split (dev, shake-out): a
+    sealed split may copy none of them (F-022; the final review of D-076, issue 4)."""
+    keys = set()
+    for split in ("dev", "shakeout"):
+        for path in sorted((cases_root / split).glob("*.yaml")):
+            c = load_case(path)
+            if c.dataset == dataset:
+                keys.add(case_key(c.template, c.alert, c.params))
+    return keys
+
+
 def _generate_command(args: argparse.Namespace) -> int:
     cases_root = paths.repo_root() / "evals" / "cases"
     folder = cases_root / args.split
@@ -279,12 +291,8 @@ def _generate_command(args: argparse.Namespace) -> int:
         if args.split == "dev":
             plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
             cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
-        else:  # its own seed and plan; never a copy of one of this dataset's dev cases
-            dev = [load_case(p) for p in sorted((cases_root / "dev").glob("*.yaml"))]
-            dev_keys = {
-                case_key(c.template, c.alert, c.params) for c in dev if c.dataset == args.dataset
-            }
-            cases = split_cases(args.split, ws, dev_keys)
+        else:  # its own seed and plan; never a copy of one of this dataset's open cases
+            cases = split_cases(args.split, ws, open_case_keys(cases_root, args.dataset))
     except GenerationError as error:
         print(str(error), file=sys.stderr)
         return 2

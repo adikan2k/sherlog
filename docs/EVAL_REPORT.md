@@ -211,9 +211,10 @@ once from their own seed and never opened before the run. `evals/results/transfe
 $0.40; every planned run completed.
 
 **Read this first:** 15 cases support no significance claim. An interval on a single row
-is about +/-0.25, and on a paired difference no row separates from another. What the run
-can show is whether the system runs on new data, where it breaks, and how its scores
-compare with Olist's.
+is about +/-0.25. On cause type and triage no row separates from another; the only paired
+differences whose interval excludes 0 are the agent's over B0 on where (+0.36 [+0.07,
++0.62]) and owner (+0.40 [+0.07, +0.67]). What the run can show is whether the system runs
+on new data, where it breaks, and how its scores compare with Olist's.
 
 ### Forced changes: none
 
@@ -234,7 +235,10 @@ needed was configuration and one eval-side step:
 **Thresholds, from this dataset's own backtests** (`evals/results/*_backtest_online_retail.md`,
 28 clean weeks against Olist's 80 or so), invoices / revenue / cancellation rate:
 contribution 5.0 / off / 7.0; share 4.5 / 4.5 / 3.5; claim 4.0 / off / off; lead
-2.0 / 3.0 / 2.0. No template was dropped; the shake-out drew all 12.
+2.0 / 3.0 / 2.0. The claim backtest printed 4.5 for revenue and the cancellation rate; both
+were set off by D-064's stop rule (a claim bar must sit under the share bar), as on Olist's
+late rate. Every other value is as printed. No template was dropped; the shake-out drew all
+12.
 
 ### Scores
 
@@ -266,8 +270,8 @@ contribution 5.0 / off / 7.0; share 4.5 / 4.5 / 3.5; claim 4.0 / off / off; lead
 | agent | 0.86 | 0.67 |
 | cascade | 0.88 | 0.67 |
 
-Every row that stands on the statistics fell by about 0.2 on the new data, and by the same
-amount, because they share the same stages. The model adds nothing on new data that it
+Every row that stands on Sherlog's statistics fell by about 0.2 on the new data, and by the
+same amount, because they share the same stages (Adtributor, which does not, rose). The model adds nothing on new data that it
 does not add on Olist.
 
 ### Error kinds
@@ -284,8 +288,10 @@ does not add on Olist.
 - **Both quiet weeks were called business changes** (transfer-008 and 009) by every row that
   scans segments. A basket-value band crossed its threshold on an ordinary week. The
   calibration warned of this before any case existed: on clean weeks the segment scan flags
-  20% to 31% of weeks here, against about 10% on Olist. The scan's band width (4 spreads) is
-  a constant set on Olist and was not changed.
+  20% to 31% of weeks here. On Olist the same scan flagged 3% to 42% of clean weeks (median 12.5%; 42% on the 2017
+  late rate, `evals/results/backtest_olist.md`), so this data is not clearly worse;
+  two quiet cases are too few to say more. The scan's band width (4 spreads) is a constant
+  set on Olist and was not changed.
 - **A business change was called a data bug** (transfer-001). The planted drop removed most of
   the registered customers' invoices on revenue, and registered customers are about 93% of
   the business. One day fell to 377 rows against about 1,894 expected, just under the 20%
@@ -301,6 +307,14 @@ does not add on Olist.
 ### Limits
 
 - 15 cases, and a family of 1 to 3 cases each: per-family numbers are anecdotes.
+- Two footnotes in the committed report are boilerplate from the Olist runs and do not apply
+  here: the thresholds were not set on these cases, and the calendar rule exists. The report
+  is left as written.
+- **The transfer cases and the shake-out.** No transfer case is a copy of a shake-out case,
+  but 3 of the 15 share a metric and week with one, and the shake-out's generate command
+  printed its cases' metrics, weeks and parameters. No shake-out answer or score was read,
+  and nothing was changed after the shake-out. A later sealed set now avoids shake-out
+  cases as well as dev ones (final review, issue 4).
 - The thresholds come from 28 clean weeks.
 - `line_id` was added to the raw data; a warehouse table would normally have such a key.
 - All context except the holiday calendar is simulated.
