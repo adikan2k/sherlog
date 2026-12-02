@@ -115,7 +115,11 @@ class Sherlog:
         try:
             llm = self.make_llm(run_budget)
         except ModelUnavailable as error:
-            raise Refused(str(error)) from error
+            raise Refused(
+                f"the model is not available ({error}); for this server, set "
+                "SHERLOG_ALLOW_API=1 and OPENAI_API_KEY in its environment (the host's MCP "
+                "config or .env)"
+            ) from error
 
         folder = self.runs_dir / dataset
         with self._lock:

@@ -781,3 +781,4 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - FastAPI or another HTTP service: not needed for a local MCP host.
 - **What it costs:** one dependency (`mcp`, and what it pulls in: starlette, uvicorn, sse-starlette and others). About half a day.
 - **Revisit if:** a host needs HTTP transport, or people want to approve from the chat (then approach C, with a person, not the model, behind the approval).
+- **Outcome (2026-12-02):** built as decided; 27 new tests and two hygiene checks; launched for real over stdio (no model call). One change from the plan: when money runs out mid-run the graph already finishes with a code-written report (`stop_reason: "budget reached"`), so the server returns that, still pending approval, rather than refusing. No paid investigation has been run through the server yet.

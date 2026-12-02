@@ -86,10 +86,37 @@ who owns what. Sherlog generates these reproducibly from a seed, and every
 simulated line is marked as such. Causes tied to real-world events are reported
 as "consistent with", not "proven".
 
+## Use it from Claude or Cursor (MCP)
+
+Sherlog runs as an MCP server with three tools: `list_metrics`, `investigate_alert`
+(a dataset, a metric and a week) and `get_report`. Ask "why did orders drop the week of
+2018-05-21?" and the host calls `investigate_alert`; the reply is the draft report, marked
+**pending approval**. Nothing reaches an owner from MCP: a person approves, edits or rejects
+the draft on the command line, which re-runs it from the saved model replies.
+
+Claude Code, from the repository folder:
+
+```
+claude mcp add sherlog -e SHERLOG_ALLOW_API=1 -- uv run python -m mcp_server
+```
+
+Claude Desktop, in `claude_desktop_config.json` (absolute paths):
+
+```json
+{"mcpServers": {"sherlog": {
+  "command": "uv",
+  "args": ["--directory", "C:/path/to/sherlog", "run", "python", "-m", "mcp_server"],
+  "env": {"SHERLOG_ALLOW_API": "1"}
+}}}
+```
+
+The OpenAI key is read from `.env`. Each investigation is capped by `MAX_USD_PER_RUN`
+(default $0.15) and the whole server process by `SHERLOG_MCP_MAX_USD` (default $1.00).
+
 ## Built with
 
 Python 3.12, LangGraph, DuckDB, sqlglot, Pydantic, SQLite full-text search,
-OpenAI models, pytest and uv.
+OpenAI models, the MCP Python SDK, pytest and uv.
 
 ## More
 
