@@ -1798,7 +1798,14 @@ with the same bar) also reaches 0.88, so on dev most of the gain comes from the 
 the reading. That fired D-071's own "revisit if", and it is the owner's call.
 
 
-## Gate 47 — A segment flag must account for the move (D-072)
+## Gate 47 — A segment flag must account for the move (D-072) — tried, switched off
+
+> **Status: tried and reverted (2026-12-01).** It fixed B1+'s three quiet weeks but lost
+> five business cases in both rows: mix shifts flagged by the share test, and a segment drop
+> whose put-back overshoots. The agent's false alarms barely fell, because its answer did not
+> follow code's "no real change". D-072's pass rule failed, and no single fix could pass it,
+> so the code below is no longer in the agent. The walkthrough is kept as the record of what
+> was tried. Numbers: `evals/results/week4_push_c_tried.md`, D-072, F-021.
 
 **What it is for.** On three quiet late-rate weeks (dev-069, dev-072, dev-108), both B1+ and the
 agent answered "business change". A small segment's late rate jumped out of its own band, but

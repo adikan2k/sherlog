@@ -671,3 +671,15 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Pass rule (written before building):** false alarms on quiet and red-herring weeks fall by at least 2 cases in both the agent and B1+; no business, data, dashboard or definition case gets worse in either row. **Stop rule:** if the pass rule fails after one fix, `accounts` is taken out of `any_flag` and the rule is logged as tried.
 - **Alternatives:** a minimum impact on the total in points (a new threshold to calibrate; the put-back question is the one the project already asks); applying it to the agent only (inflates the gap with a rule B1+ could use).
 - **Revisit if:** a two-cause case whose causes each close less than half the move is lost (each alone fails, together they would pass).
+- **Result (2026-12-01, `evals/results/week4_push_c_tried.md`, 115 dev cases, 3 runs, $0.66): fails; logged as tried and switched off** (code reverted; the suite and the code are back to what `week4_push_a.md` measured).
+  - **False alarms:** B1+'s quiet and red-herring misses fell 3 -> 0, as hoped. The agent's fell only 4.0 -> 2.67 cases (6 -> 5 counted as cases not fully right), short of the 2 required. On dev-069 and dev-072 code now supported "no real change" in every run, but the model's final answer abstained or still chose a business change (dev-072: abstained 3 of 3).
+  - **Worse cases, in both rows:** dev-004, 011, 039, 041 and 042; also dev-076 (B1+) and dev-100 (agent). "Business, no trace" fell 0.80 -> 0.63 in both. Agent vs B1+ cause type +0.05 [-0.00, +0.11], no longer claimable.
+  - **Why, from the saved runs:**
+    - In the mix shifts (dev-011, 039, 041, 042), every flag was a share flag. A mix shift moves the total through the weights, spread across segments, so no single segment closes half of it.
+    - In dev-004 the 100-200 price band fell 73%. Putting it back overshoots: -10% becomes +8.5%, because the rest grew. The symmetric "closes half" check calls that a failure.
+    - Of all the in-band flags C switched off, most were share flags in business cases. The three quiet weeks were caught only by segments' own band flags.
+  - **Why no fix was run:** the one fix the stop rule allowed could not pass.
+    - Limiting the rule to the band flag would likely recover the lost cases. But the agent's replies on dev-069 and dev-072 are cached and would come back the same, so its false alarms would still fall only 1.33 cases.
+    - Making the answer follow code's supported "no real change" instead would leave the business losses.
+    - Either way the rule fails, so C is off without a second run.
+- **For later (after the freeze; not tuned on dev now):** C limited to the band flag, with a check that the put-back moves the total toward its baseline (one-sided), is the version the evidence points to. It would help B1+, not the agent. Separately, the agent's answer does not always follow code's supported "no real change" (F-021).

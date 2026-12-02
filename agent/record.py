@@ -150,15 +150,11 @@ class SegmentFinding(BaseModel):
     claim_flagged: bool = False  # a business entry names it and it passed the claim test (D-064)
     claim_source: str | None = None  # the change-log id of that entry
     restored_change: float | None = None  # the total's change with this segment put back (D-071)
-    # with the total inside its band: does putting it back close half the move? (D-072)
-    accounts: bool | None = None
 
     @property
     def any_flag(self) -> bool:
-        """Its band, the contribution, share-shift or claim test says it moved, and it is
-        not a flag that fails to account for an in-band total's move (D-072)."""
-        moved = self.flagged or self.contrib_flagged or self.share_flagged or self.claim_flagged
-        return moved and self.accounts is not False
+        """Its band, the contribution, share-shift or claim test says it moved."""
+        return self.flagged or self.contrib_flagged or self.share_flagged or self.claim_flagged
 
 
 class ScanResult(BaseModel):
