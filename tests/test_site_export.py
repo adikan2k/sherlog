@@ -9,8 +9,10 @@ import duckdb
 import pytest
 
 from scripts.export_site_data import (
+    _scoreboard,
     log_lines,
     main,
+    parse_credits,
     parse_failures,
     parse_md_table,
     suspects,
@@ -273,3 +275,38 @@ def test_a_missing_input_names_the_file(tmp_path, capsys):
     assert stop.value.code == 2
     assert str(missing) in capsys.readouterr().err
     assert not (tmp_path / "out").exists()
+
+
+SAMPLE_LICENSES = """# Data licenses
+
+- **Olist Brazilian E-Commerce Public Dataset** — by Olist, via Kaggle.
+  License: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike).
+  Files derived from it are shared under the same license.
+- **UCI Online Retail** — UCI Machine Learning Repository, dataset 352, donated by
+  Daqing Chen. License: CC BY 4.0.
+"""
+
+
+def test_parse_credits_reads_the_licence_file():
+    assert parse_credits(SAMPLE_LICENSES) == [
+        {"name": "Olist Brazilian E-Commerce Public Dataset", "licence": "CC BY-NC-SA 4.0"},
+        {"name": "UCI Online Retail", "licence": "CC BY 4.0"},
+    ]
+
+
+def test_scoreboard_reads_the_committed_reports():
+    s = _scoreboard()
+
+    assert [r["row"] for r in s["rows"]] == [
+        "agent",
+        "cascade",
+        "b1plus",
+        "b1plus_lead",
+        "b0",
+        "adtributor",
+    ]
+    agent = s["rows"][0]
+    assert agent["cause"]["mean"] == 0.86
+    assert agent["validity"]["mean"] == 1.0
+    assert s["rows"][2]["validity"] is None  # B1+ has no cited queries to re-run
+    assert s["target"] == {"value": 0.15, "source": "D-059"}

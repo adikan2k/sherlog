@@ -1,0 +1,51 @@
+// How numbers from site/data are written on the page. Formatting only: no number is
+// created here.
+const MINUS = "−";
+
+function signed(x: number, digits: number): string {
+  const body = Math.abs(x).toFixed(digits);
+  if (Number(body) === 0) return body;
+  return (x < 0 ? MINUS : "+") + body;
+}
+
+/** -0.473 -> "−47.3%" */
+export const pct = (x: number, digits = 1) => `${signed(x * 100, digits)}%`;
+
+/** 0.012 -> "+1.2 points" */
+export const points = (x: number) => `${signed(x * 100, 1)} points`;
+
+/** 0.86 -> "0.86" */
+export const score = (x: number) => x.toFixed(2);
+
+/** 0.01 -> "+0.01" */
+export const diff = (x: number) => signed(x, 2);
+
+/** 0.007 -> "$0.007"; 0 -> "$0" */
+export const usd = (x: number) => (x === 0 ? "$0" : `$${Number(x.toPrecision(2))}`);
+
+/** 1796 -> "1,796" */
+export const count = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+/** "2018-05-21" -> "21 May 2018" */
+export const weekLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** "2018-05-21" -> "May 2018" */
+export const monthLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** 2689.4 -> "2.7 s"; 9.2 -> "9 ms" */
+export const duration = (ms: number) =>
+  ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+
+/** "olist" -> "Olist" */
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

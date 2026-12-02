@@ -45,6 +45,7 @@ COLUMNS = RESULTS / "heldout_olist_columns.md"
 CASCADE = RESULTS / "heldout_olist_cascade.md"
 TRANSFER = RESULTS / "transfer_online_retail.md"
 FAILURES = repo_root() / "docs" / "FAILURES.md"
+LICENSES = repo_root() / "LICENSE-DATA.md"
 
 # The scoreboard's rows, in the README's order and words.
 ROWS = {
@@ -384,6 +385,21 @@ def parse_failures(text: str) -> list[dict]:
     return [entries[k] for k in reversed(order)]
 
 
+_CREDIT = re.compile(
+    r"^- \*\*(.+?)\*\* — (.*?)License: (.+?)(?: \(|\.?$)", re.MULTILINE | re.DOTALL
+)
+
+
+def parse_credits(text: str) -> list[dict]:
+    """Each dataset's name and licence from LICENSE-DATA.md, for the site's footer."""
+    out = []
+    for block in re.split(r"(?m)^(?=- \*\*)", text):
+        if m := _CREDIT.match(block):
+            licence = m[3].splitlines()[0].strip().rstrip(".")
+            out.append({"name": m[1].strip(), "licence": licence.split(" (")[0]})
+    return out
+
+
 # ------------------------------------------------------------------- output
 
 
@@ -414,6 +430,7 @@ def _scoreboard() -> dict:
                 "owner": _interval(r["owner"]),
                 "triage": _interval(triage[key]["triage: is the number wrong?"]),
                 "usd": _number(r["$ / investigation"]),
+                "validity": _interval(r["validity"]),
                 "blind": key != "cascade",
                 "source": (CASCADE if key == "cascade" else HELDOUT).name,
             }
@@ -558,14 +575,27 @@ def main(argv: list[str] | None = None) -> None:
     runs = [run_file.with_name(f"{stem}_r{i}.json") for i in range(args.runs)]
     trace_file = run_file.parent / "traces" / f"{run_file.stem}.jsonl"
     db = base_db(DATASET)
-    inputs = [run_file, *runs, trace_file, db, HELDOUT, COLUMNS, CASCADE, TRANSFER, FAILURES]
+    inputs = [
+        run_file,
+        *runs,
+        trace_file,
+        db,
+        HELDOUT,
+        COLUMNS,
+        CASCADE,
+        TRANSFER,
+        FAILURES,
+        LICENSES,
+    ]
     for path in inputs:
         if not path.is_file():
             print(f"missing input: {path}", file=sys.stderr)
             raise SystemExit(2)
 
+    replay = _replay(run_file, runs, trace_file, db)
+    replay["credits"] = parse_credits(LICENSES.read_text(encoding="utf-8"))
     out = {
-        "replay.json": _replay(run_file, runs, trace_file, db),
+        "replay.json": replay,
         "scoreboard.json": _scoreboard(),
         "failures.json": parse_failures(FAILURES.read_text(encoding="utf-8")),
     }

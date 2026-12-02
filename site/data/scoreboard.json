@@ -34,6 +34,11 @@
         "n": 40
       },
       "usd": 0.007,
+      "validity": {
+        "mean": 1.0,
+        "low": 1.0,
+        "high": 1.0
+      },
       "blind": true,
       "source": "heldout_olist.md"
     },
@@ -63,6 +68,7 @@
         "n": 40
       },
       "usd": 0.0031,
+      "validity": null,
       "blind": false,
       "source": "heldout_olist_cascade.md"
     },
@@ -92,6 +98,7 @@
         "n": 40
       },
       "usd": 0.0,
+      "validity": null,
       "blind": true,
       "source": "heldout_olist.md"
     },
@@ -121,6 +128,7 @@
         "n": 40
       },
       "usd": 0.0,
+      "validity": null,
       "blind": true,
       "source": "heldout_olist.md"
     },
@@ -150,6 +158,11 @@
         "n": 40
       },
       "usd": 0.0005,
+      "validity": {
+        "mean": 0.83,
+        "low": 0.76,
+        "high": 0.9
+      },
       "blind": true,
       "source": "heldout_olist.md"
     },
@@ -179,6 +192,7 @@
         "n": 40
       },
       "usd": 0.0,
+      "validity": null,
       "blind": true,
       "source": "heldout_olist.md"
     }

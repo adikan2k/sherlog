@@ -336,5 +336,15 @@
     "checks_passed": 14,
     "tool_calls": 14,
     "loop_steps": 12
-  }
+  },
+  "credits": [
+    {
+      "name": "Olist Brazilian E-Commerce Public Dataset",
+      "licence": "CC BY-NC-SA 4.0"
+    },
+    {
+      "name": "UCI Online Retail",
+      "licence": "CC BY 4.0"
+    }
+  ]
 }
