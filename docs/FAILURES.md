@@ -228,3 +228,19 @@ once a fix is approved.
   2. The agent and B1+ miss the same five held-out cases, because the agent's verdict rests on the same scan. An agent built on a detector cannot beat that detector by much on "did something happen, and what kind".
   3. Where the agent is clearly ahead is against a single prompt (B0: +0.33 cause type, +0.44 owner; B0 calls 0.88 of data bugs a business change) and a ranker (+0.63). What it adds over the rules is the written, re-runnable report, which this scoreboard does not score.
   4. One thing got worse with the model in the loop: naming the segment on untraced business changes (0.37 against B1+'s 0.60).
+
+### F-024 On a second dataset the statistics weaken, and the model does not make up for it
+- **Date:** 2026-12-02 (week 4, the transfer set, D-076)
+- **What broke:** on 15 sealed cases on UCI Online Retail, cause-type accuracy fell for every row that stands on Sherlog's statistics, by about the same amount: the agent from 0.86 (Olist held-out) to 0.67, B1+ from 0.85 to 0.60, `b1plus_lead` and the cascade from 0.88 to 0.67. The agent, the cascade and `b1plus_lead` gave the same answer on every case.
+- **How it was found:** the one transfer run (`evals/results/transfer_online_retail.md`, $0.40), on the frozen agent with configuration only. The calibration had predicted the first failure below before any case existed.
+- **The failures, by cause:**
+  1. **Quiet weeks flagged** (2 of 2): the segment band, 4 spreads wide, was set on Olist. On this data's 28 clean weeks the segment scan flags 20% to 31% of weeks, against about 10% on Olist.
+  2. **A business change read as a data bug** (1 of 12 real causes): one segment, registered customers, is about 93% of the business. A large drop there emptied one day below the completeness threshold (377 rows against about 1,894 expected), the trace of a lost load.
+  3. **Real changes inside the band** (2 of 12): weekly swings of 20% to 40% are normal here, so 11% and 26% drops were "no real change".
+  4. **The injection case went untested,** because its underlying change was never detected (as dev-109 on Olist).
+- **Fix:** none here. Each is a v2 candidate with a pass rule to write first: a per-dataset segment band width calibrated like the other thresholds; a completeness check that asks whether the empty day is spread across segments (a lost load) or concentrated in one (a business change); a band that knows the data's own noise level. None was tuned on these cases, and these cases are no longer blind.
+- **Before / after:** Olist held-out -> transfer, cause type: agent 0.86 -> 0.67; B1+ 0.85 -> 0.60; triage 0.96 -> 0.93 (agent). No agent code changed.
+- **What it taught me:**
+  1. The configuration-only design held: a new dataset ran end to end, through every row, with no agent code change and no crash.
+  2. What does not carry over is the calibration baked into agent constants (the segment band width, the completeness ratio). The per-metric thresholds carried over because they are re-measured per dataset; the constants were set once, on Olist.
+  3. The model again added nothing over the rules on cause type. It matched `b1plus_lead` case for case.

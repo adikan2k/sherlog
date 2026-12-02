@@ -1911,3 +1911,75 @@ away), and dev-108 has one (cool_stuff: -0.52 against -0.05).
 - **An abstention is not a false alarm:** it raised no alarm. It is wrong on triage, because it answered nothing.
 - **Properties, not stored fields:** the three error kinds are functions of two fields the score already stores, so older saved scores gain them too.
 - **Held-out got the columns by re-scoring saved replies:** $0.00, and every shared number matched the first report, which stays the result of record.
+
+## Gate 50 — A second dataset by configuration (D-076)
+
+**What it does.** It makes UCI Online Retail a dataset Sherlog can investigate, without
+touching agent code: a converter for the raw file, then configuration in the same places
+Olist's lives.
+
+**File by file.**
+- `scripts/online_retail_to_csv.py`: `convert(xlsx, csv, expected_rows)` reads the Excel
+  file with DuckDB's `excel` extension, every cell as text, and writes the CSV the loader
+  reads. It turns the Excel day number into a timestamp (to the second), writes quantity as a
+  whole number and price as a number, and adds `line_id`, the row's position. It refuses to
+  write if the row count is not 541,909. Five tests in `tests/test_online_retail_convert.py`
+  build tiny workbooks: commas, quotes and line breaks in a description; a time one second
+  before midnight; a cancellation number; a missing customer; a wrong row count.
+- `semantic/online_retail/dataset.yaml`: one table (`invoice_lines`, key `line_id`); usable
+  weeks 2011-01-03 to 2011-11-28; two views; one simulated pipeline; an alias for the UK.
+  - `invoice_facts`: one row per invoice, with `kind` (sale, cancellation, other),
+    `is_cancellation` and the four dimensions.
+  - `line_facts`: one row per sale line, with `line_value` and its invoice's dimensions.
+  - Both keep the raw table's key name, `InvoiceNo`, because a planted case deletes from the
+    raw table by the key it reads from a view.
+- `semantic/online_retail/metrics.yaml`: invoices (count), revenue (sum), cancellation rate
+  (ratio, in points), each with four thresholds copied from its backtest report.
+- `dashboards/online_retail/`: one saved query per metric, written from the raw table; a test
+  checks each equals its official metric on every week.
+- `context/online_retail/`: owners (simulated), five UK holidays (real, with sources), and a
+  background change log (simulated, from a seed).
+- `corpus/online_retail/`: three table notes, five holiday notes, three simulated incidents.
+- `evals/datasets/online_retail.yaml` and `online_retail_phrases.yaml`: excluded weeks, how
+  a fact is removed, backtest periods, template targets, the plans and seeds; the paraphrases.
+- Tests: `tests/test_online_retail.py` (views, metrics and context on the real data); the
+  corpus, phrase-bank, dashboard and hygiene tests now cover both datasets.
+
+**Worked example.** The week of 2011-06-13 has 370 sale invoices. `invoice_facts` has one row
+for each, marked `kind = 'sale'`; the invoices metric counts them and gets 370, the same as
+counting distinct all-digit invoice numbers with a positive line in the raw table, and the
+same as the `invoices_weekly` dashboard query. Cut by market, the three segments add up to
+370.
+
+**Calls made.** Market rather than country (the UK has 90% of invoices); the invoice key kept
+under its raw name; holidays as events but not the autumn rise; the shared cause list left
+alone; the euro definition change because postage is too small to draw.
+
+## Gate 51 — The shake-out and transfer splits, and crash-only runs (D-076)
+
+**What it does.** It gives the second dataset a sealed set, like Olist's held-out, and a way
+to find crashes before the sealed run without seeing any score.
+
+**File by file.**
+- `evals/recipes.py`: a case's split may be `shakeout` or `transfer`; the eval config has a
+  seed and a plan for each.
+- `evals/generate.py`: `SEALED = ("heldout", "transfer")`. `split_cases(split, ws, avoid)`
+  reads `<split>_seed` and `<split>_plan` and replaces the old `heldout_cases`.
+- `evals/cli.py`: `already_sealed(split, cases_root)` refuses a second generation of a sealed
+  split; a sealed split prints only its count. `eval --crash-only` prints, per row, the number
+  of runs and errors, each distinct error once, and nothing else; it writes no report and
+  exits 1 if any run failed.
+- `evals/runner.py`: `crash_summary(result)` builds that table.
+- `.claude/settings.json`: a second deny rule, for `evals/cases/transfer/`.
+- Tests: in `tests/test_generate.py`, a split reads its own seed and plan, a split with none is
+  refused, both sealed splits generate once, and the shake-out is not sealed; in
+  `tests/test_eval_runner.py`, the crash summary shows counts and errors and contains no score,
+  case id or cause.
+
+**Worked example.** The shake-out drew 12 throwaway cases. `eval --crash-only` on the three
+rule rows printed `| b1plus | 12 | 0 |` and two more lines like it, then "No run raised an
+error." The model rows printed the same with 12 runs each. Nothing else was shown, so nothing
+could be tuned.
+
+**Calls made.** The shake-out is not sealed (its cases can be regenerated), but its answers
+are never printed; a sealed run that crashes may be rerun only because no score was read.

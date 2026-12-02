@@ -76,8 +76,10 @@ number re-runs to the same value.
 ## Data
 
 The main dataset is [Olist's Brazilian e-commerce data](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce),
-a real marketplace with real events in it. A second dataset is planned, to check that
-the agent moves to new data by configuration alone.
+a real marketplace with real events in it. A second dataset,
+[UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail) (a UK online
+retailer), checks that the agent moves to new data by configuration alone. It did, with no
+agent code change; how well it scores there is in `docs/EVAL_REPORT.md`.
 
 **What is simulated:** public data has no change log, pipeline log or record of
 who owns what. Sherlog generates these reproducibly from a seed, and every
