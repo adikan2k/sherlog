@@ -1,0 +1,37 @@
+id: heldout-009
+dataset: olist
+split: heldout
+template: two_causes
+seed: 20261201:heldout:9:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-09-25'
+params:
+  drops:
+  - dimension: customer_state
+    segment: RS
+    fraction: 0.47
+  - dimension: price_band
+    segment: 100-200
+    fraction: 0.77
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  - pricing
+  where:
+  - dimension: customer_state
+    segment: RS
+  - dimension: price_band
+    segment: 100-200
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

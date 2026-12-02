@@ -1,0 +1,40 @@
+id: heldout-034
+dataset: olist
+split: heldout
+template: two_causes_traced
+seed: 20261201:heldout:34:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2018-01-29'
+params:
+  drops:
+  - dimension: price_band
+    segment: 0-50
+    fraction: 0.57
+  - dimension: seller_state
+    segment: PR
+    fraction: 0.56
+  trace:
+    form: names
+    action: Ended the free-shipping promotion for
+    variant: 1
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  - marketplace
+  where:
+  - dimension: price_band
+    segment: 0-50
+  - dimension: seller_state
+    segment: PR
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

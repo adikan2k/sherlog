@@ -1,0 +1,38 @@
+id: heldout-030
+dataset: olist
+split: heldout
+template: two_dim_traced
+seed: 20261201:heldout:30:10
+redraws: 10
+alert:
+  metric: orders
+  week_start: '2018-05-14'
+params:
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.41
+  trace:
+    form: paraphrase
+    action: Raised shipping fees for
+    variant: 0
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  - regional-ops
+  where:
+  - dimension: seller_state
+    segment: SP
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

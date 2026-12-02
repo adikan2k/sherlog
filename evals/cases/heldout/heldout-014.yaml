@@ -1,0 +1,23 @@
+id: heldout-014
+dataset: olist
+split: heldout
+template: partial_day
+seed: 20261201:heldout:14:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-07-31'
+params:
+  target: 0
+  day: '2017-08-05'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: time_of_day
+  where_object: null
+  mechanism: null
+  why: partial_load

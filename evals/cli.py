@@ -35,7 +35,7 @@ from agent.runner import run_b1
 from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
-from evals.generate import GenerationError, Workspace, generate_cases, heldout_cases
+from evals.generate import GenerationError, Workspace, case_key, generate_cases, heldout_cases
 from evals.phrases import background_business, background_named
 from evals.recipes import load_case, load_eval_config, save_case
 from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
@@ -264,10 +264,10 @@ def _generate_command(args: argparse.Namespace) -> int:
     try:
         if args.split == "heldout":
             dev = [load_case(p) for p in sorted((cases_root / "dev").glob("*.yaml"))]
-            dev_weeks = {
-                (c.alert.metric, c.alert.week_start) for c in dev if c.dataset == args.dataset
+            dev_keys = {
+                case_key(c.template, c.alert, c.params) for c in dev if c.dataset == args.dataset
             }
-            cases = heldout_cases(ws, dev_weeks)
+            cases = heldout_cases(ws, dev_keys)
         else:
             plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
             cases = generate_cases("dev", eval_config.dev_seed, plan, ws)

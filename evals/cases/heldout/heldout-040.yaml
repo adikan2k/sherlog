@@ -1,0 +1,23 @@
+id: heldout-040
+dataset: olist
+split: heldout
+template: duplicate_load_unlogged
+seed: 20261201:heldout:40:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-07-31'
+params:
+  target: 0
+  day: '2017-08-01'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: duplicates
+  where_object: null
+  mechanism: null
+  why: duplicate_load

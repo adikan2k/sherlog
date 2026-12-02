@@ -1,0 +1,33 @@
+id: heldout-026
+dataset: olist
+split: heldout
+template: segment_drop_traced
+seed: 20261201:heldout:26:7
+redraws: 7
+alert:
+  metric: revenue
+  week_start: '2018-02-19'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.52
+  trace:
+    form: names
+    action: Paused paid search ads for
+    variant: 1
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

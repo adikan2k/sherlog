@@ -1,0 +1,28 @@
+id: heldout-036
+dataset: olist
+split: heldout
+template: red_herring_trace
+seed: 20261201:heldout:36:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-05-08'
+params:
+  named:
+    dimension: payment_type
+    segment: boleto
+  trace:
+    form: names
+    action: Tightened fraud checks on
+    variant: 0
+    days_before: 5
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

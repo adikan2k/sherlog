@@ -9,6 +9,7 @@ from evals.generate import (
     MAX_REDRAWS,
     GenerationError,
     Workspace,
+    case_key,
     eligible_weeks,
     generate_cases,
     heldout_cases,
@@ -121,18 +122,43 @@ def test_failed_draws_leave_no_build_behind(toy_config, toy_db, tmp_path):
 # --- D-073: the held-out set, generated once at the freeze ---------------------------
 
 
-def test_heldout_cases_never_land_on_a_dev_week(toy_config, toy_db, tmp_path):
+def heldout_ws(toy_config, toy_db, tmp_path, count):
     ws = workspace(toy_config, toy_db, tmp_path)
-    weeks = eligible_weeks(ws, "sales")
-    dev_weeks = {("sales", w) for w in weeks[::2]}  # every other week is a dev case's
     ws.eval_config = EVAL.model_copy(
-        update={"heldout_seed": 9, "heldout_plan": [{"template": "stub", "count": 6}]}
+        update={"heldout_seed": 9, "heldout_plan": [{"template": "stub", "count": count}]}
     )
-    cases = heldout_cases(ws, dev_weeks, {"stub": stub(0)})
+    return ws
+
+
+def test_heldout_never_copies_a_dev_case(toy_config, toy_db, tmp_path):
+    ws = heldout_ws(toy_config, toy_db, tmp_path, 6)
+    weeks = eligible_weeks(ws, "sales")
+    dev = {case_key("stub", Alert(metric="sales", week_start=w), {}) for w in weeks[::2]}
+    cases = heldout_cases(ws, dev, {"stub": stub(0)})
     assert [c.id for c in cases] == [f"heldout-00{i}" for i in range(1, 7)]
     assert all(c.split == "heldout" and c.seed.startswith("9:heldout:") for c in cases)
-    assert not {("sales", c.alert.week_start) for c in cases} & dev_weeks
-    assert any(c.redraws for c in cases)  # some draws did land on a dev week
+    assert not {case_key(c.template, c.alert, c.params) for c in cases} & dev
+    assert any(c.redraws for c in cases)  # some draws did land on a dev case
+
+
+def test_heldout_may_share_a_week_with_another_template(toy_config, toy_db, tmp_path):
+    """F-022: dev uses nearly every eligible Olist week, so only exact copies are avoided."""
+    ws = heldout_ws(toy_config, toy_db, tmp_path, 3)
+    dev = {
+        case_key("other", Alert(metric="sales", week_start=w), {})
+        for w in eligible_weeks(ws, "sales")
+    }
+    cases = heldout_cases(ws, dev, {"stub": stub(0)})
+    assert [c.redraws for c in cases] == [0, 0, 0]
+
+
+def test_a_copy_means_the_same_planted_change():
+    """F-022: dev has three different mix shifts on one week; only identical draws are copies."""
+    a = Alert(metric="late_rate", week_start=date(2017, 11, 6))
+    shift = {"dimension": "payment_type", "segments": ["credit_card"], "fraction": 0.85}
+    assert case_key("mix_shift", a, shift) == case_key("mix_shift", a, dict(shift))
+    assert case_key("mix_shift", a, shift) != case_key("mix_shift", a, {**shift, "fraction": 0.7})
+    assert case_key("nothing_happened", a, {}) != case_key("mix_shift", a, {})
 
 
 def test_heldout_needs_its_own_seed_and_plan(toy_config, toy_db, tmp_path):

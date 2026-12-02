@@ -1,0 +1,23 @@
+id: heldout-021
+dataset: olist
+split: heldout
+template: currency_changed
+seed: 20261201:heldout:21:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-02-05'
+params:
+  target: 0
+  switch: '2018-02-05'
+labels:
+  cause_type: definition_change
+  owner:
+  - commercial-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: revenue
+  mechanism: null
+  why: currency_changed

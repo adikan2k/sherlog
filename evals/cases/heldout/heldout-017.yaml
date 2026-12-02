@@ -1,0 +1,23 @@
+id: heldout-017
+dataset: olist
+split: heldout
+template: double_count_join
+seed: 20261201:heldout:17:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-08-07'
+params:
+  target: 0
+  switch: '2017-08-07'
+labels:
+  cause_type: dashboard_logic_bug
+  owner:
+  - bi-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: orders_weekly
+  mechanism: null
+  why: double_count_join
