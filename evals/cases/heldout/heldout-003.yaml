@@ -1,0 +1,30 @@
+id: heldout-003
+dataset: olist
+split: heldout
+template: segment_drop
+seed: 20261201:heldout:3:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2017-06-26'
+params:
+  dimension: customer_state
+  segment: SP
+  fraction: 0.57
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,20 @@
+id: heldout-025
+dataset: olist
+split: heldout
+template: nothing_happened
+seed: 20261201:heldout:25:2
+redraws: 2
+alert:
+  metric: revenue
+  week_start: '2017-08-14'
+params: {}
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

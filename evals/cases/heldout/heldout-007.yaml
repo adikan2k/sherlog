@@ -1,0 +1,29 @@
+id: heldout-007
+dataset: olist
+split: heldout
+template: mix_shift
+seed: 20261201:heldout:7:7
+redraws: 7
+alert:
+  metric: late_rate
+  week_start: '2017-11-06'
+params:
+  dimension: seller_state
+  segments:
+  - SP
+  fraction: 0.71
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: mix
+  why: unknown

@@ -1,0 +1,23 @@
+id: heldout-039
+dataset: olist
+split: heldout
+template: missing_day_unlogged
+seed: 20261201:heldout:39:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-06-05'
+params:
+  target: 0
+  day: '2017-06-06'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  where_table: orders
+  where_check: completeness
+  where_object: null
+  mechanism: null
+  why: missing_load

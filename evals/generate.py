@@ -17,6 +17,7 @@ their own baseline, every data check passing. B1's band is not consulted, so the
 "nothing happened" controls are not chosen by the detector they test.
 """
 
+import json
 import random
 import shutil
 from dataclasses import dataclass, field
@@ -37,7 +38,7 @@ from evals.simulate import build_context
 from evals.templates import TEMPLATES
 from evals.templates.base import DrawEnv, DrawError, simple_weeks
 
-MAX_REDRAWS = 40  # two-dimension cells rarely move the total 10% (D-063 ruling)
+MAX_REDRAWS = 100  # 40 (D-063 ruling) ran out on a held-out mix_shift_traced draw (F-022)
 MATERIAL_CHANGE = 0.10  # a planted business change moves the week's total at least 10%
 
 
@@ -58,6 +59,12 @@ def observed_change(values: dict, week: date, change_as: str, data_start: date) 
     if r.value is None or not r.baseline:
         return None
     return r.value / r.baseline - 1
+
+
+def case_key(template: str, alert: Alert, params: dict) -> tuple[str, str, date, str]:
+    """What makes two cases the same case: template, metric, week and planted change
+    (F-022). A quiet week has no planted change, so its key is its metric and week."""
+    return template, alert.metric, alert.week_start, json.dumps(params, sort_keys=True)
 
 
 class GenerationError(RuntimeError):
@@ -155,7 +162,7 @@ def _one_case(
             alert, params = template.draw(env)
         except DrawError:
             continue
-        if (alert.metric, alert.week_start) in avoid:  # a dev case's week (D-073)
+        if case_key(template.name, alert, params) in avoid:  # a copy of a dev case (F-022)
             continue
         case = Case(
             id=f"{split}-{index:03d}",
@@ -204,10 +211,10 @@ def generate_cases(
     plan: list[tuple[str, int]],
     ws: Workspace,
     templates=TEMPLATES,
-    avoid: frozenset[tuple[str, date]] = frozenset(),
+    avoid: frozenset[tuple] = frozenset(),
 ) -> list[Case]:
-    """Generate the plan's cases in order, with ids <split>-001 upward. A draw on an
-    `avoid` (metric, week) pair is redrawn."""
+    """Generate the plan's cases in order, with ids <split>-001 upward. A draw that
+    repeats an `avoid` key (`case_key`) is redrawn."""
     fingerprint = base_fingerprint(ws.base_db)
     cases, index = [], 0
     with duckdb.connect(str(ws.base_db), read_only=True) as base_con:
@@ -230,12 +237,11 @@ def generate_cases(
     return cases
 
 
-def heldout_cases(
-    ws: Workspace, dev_weeks: set[tuple[str, date]], templates=TEMPLATES
-) -> list[Case]:
-    """The held-out set (D-073): its own seed and plan, never on a dev case's week."""
+def heldout_cases(ws: Workspace, dev: set[tuple], templates=TEMPLATES) -> list[Case]:
+    """The held-out set (D-073): its own seed and plan, never a copy of a dev case
+    (`case_key`; F-022: dev uses nearly every eligible week)."""
     ec = ws.eval_config
     if ec.heldout_seed is None or not ec.heldout_plan:
         raise GenerationError("the eval config has no heldout_seed and heldout_plan (D-073)")
     plan = [(step["template"], step["count"]) for step in ec.heldout_plan]
-    return generate_cases("heldout", ec.heldout_seed, plan, ws, templates, frozenset(dev_weeks))
+    return generate_cases("heldout", ec.heldout_seed, plan, ws, templates, frozenset(dev))

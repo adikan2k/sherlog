@@ -339,3 +339,106 @@ def test_parallel_budget_keeps_finished_runs_and_reports_every_dropped_one(
     assert result.scores and all(s.steps == 2 and s.cause_type_ok for s in result.scores)
     dropped = int(result.stopped.split(" run(s) cut short")[0].rsplit(" ", 1)[-1])
     assert dropped >= 1
+
+
+# --- D-074: error kinds, triage, trace form and confidence in the report ------------------
+
+
+def kind_score(case, row, label, said, **more):
+    fields = {
+        **{f: None for f in RunScore.model_fields},
+        **dict.fromkeys(["where_top3", "correlated_miss", "named_two", "label_was_second"], False),
+        **dict.fromkeys(["false_cause", "abstained", "escalated"], False),
+        "b1_owners": [],
+        "case_id": case,
+        "template": "t",
+        "label_cause": label,
+        "b1_cause": said,
+        "cause_type_ok": label == said,
+        "where_top1": label == said,
+        "owner_ok": label == said,
+        "row": row,
+        "run_index": 0,
+        "usd": 0.0,
+        "seconds": 0.0,
+        "steps": 0,
+        "sql_count": 0,
+        "cached_calls": 0,
+    }
+    return RunScore.model_validate({**fields, **more})
+
+
+def kinds_report(scores):
+    from evals.runner import EvalResult
+
+    return eval_report(
+        EvalResult(scores=scores, stopped=None, rows=["b1plus", "agent"], runs=1, spent=0)
+    )
+
+
+def test_report_shows_error_kinds_and_triage():
+    business, quiet, bug = "internal_business_change", "no_real_change", "pipeline_data_bug"
+    text = kinds_report(
+        [
+            kind_score("c1", "b1plus", business, quiet),  # a missed change
+            kind_score("c1", "agent", business, business),
+            kind_score("c2", "b1plus", quiet, business),  # a false alarm
+            kind_score("c2", "agent", quiet, quiet),
+            kind_score("c3", "b1plus", bug, bug),
+            kind_score("c3", "agent", bug, business, costly_error="bug_as_business"),
+        ]
+    )
+    assert "**Error kinds and triage**" in text
+    one, none = "1.00 [1.00, 1.00]", "0.00 [0.00, 0.00]"
+    # triage (all 3) | false alarms (1 quiet) | missed (2 real) | bug as business | business as bug
+    assert (
+        f"| b1plus | {one} (3) | {one} (1) | 0.50 [0.00, 1.00] (2) | {none} (1) | {none} (2) |"
+        in text
+    )
+    assert f"| {none} (1) | {none} (2) | {one} (1) | {none} (2) |" in text  # the agent's row
+    assert "| agent vs b1plus | triage |" in text
+    assert "not the false-alarm rate" in text  # the note on the old "false causes" column
+
+
+def test_report_splits_traced_cases_by_trace_form():
+    business = "internal_business_change"
+
+    def traced(case, row, said, form):
+        return kind_score(
+            case, row, business, said, template="segment_drop_traced", trace_form=form
+        )
+
+    text = kinds_report(
+        [
+            traced("c1", "b1plus", business, "names"),
+            traced("c1", "agent", business, "names"),
+            traced("c2", "b1plus", "no_real_change", "paraphrase"),
+            traced("c2", "agent", business, "paraphrase"),
+        ]
+    )
+    assert "**Traced business changes, by how the entry names the segment**" in text
+    assert "| names | 1 | 1.00 | 1.00 | 1.00 | 1.00 |" in text
+    assert "| paraphrase | 1 | 0.00 | 1.00 | 0.00 | 1.00 |" in text
+
+
+def test_report_shows_accuracy_by_stated_confidence():
+    business = "internal_business_change"
+    text = kinds_report(
+        [
+            kind_score("c1", "b1plus", business, business),
+            kind_score("c1", "agent", business, business, confidence="high"),
+            kind_score("c2", "b1plus", business, business),
+            kind_score("c2", "agent", business, "no_real_change", confidence="high"),
+            kind_score("c3", "b1plus", business, business),
+            kind_score("c3", "agent", business, business, confidence="low"),
+        ]
+    )
+    assert "**Cause type by stated confidence**" in text
+    assert "| agent | high | 2 | 0.50 |" in text
+    assert "| agent | low | 1 | 1.00 |" in text
+    assert "| b1plus | high" not in text  # a rule row states no confidence
+
+
+def test_a_report_without_traces_or_confidence_leaves_those_tables_out():
+    text = kinds_report([kind_score("c1", "b1plus", "no_real_change", "no_real_change")])
+    assert "by how the entry names" not in text and "by stated confidence" not in text

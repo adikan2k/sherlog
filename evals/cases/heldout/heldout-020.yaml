@@ -1,0 +1,23 @@
+id: heldout-020
+dataset: olist
+split: heldout
+template: counting_rule_changed
+seed: 20261201:heldout:20:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  target: 0
+  switch: '2017-10-23'
+labels:
+  cause_type: definition_change
+  owner:
+  - commercial-analytics
+  where: []
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: orders
+  mechanism: null
+  why: counting_rule_changed

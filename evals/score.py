@@ -20,6 +20,8 @@ NOTES = [
     "Owners are teams from the simulated owners file.",
 ]
 
+WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}  # the rest: the number is right
+
 COLUMNS = [
     ("cases", "cases"),
     ("cause type correct", "cause_type_ok"),
@@ -54,6 +56,44 @@ class CaseScore(BaseModel):
     false_cause: bool
     abstained: bool
     costly_error: Literal["bug_as_business", "business_as_bug"] | None
+    trace_form: str | None = None  # how a traced case's entry names the segment (D-074)
+    confidence: str | None = None  # the row's stated confidence, if it states one (D-074)
+
+    # D-074: error kinds and triage, each a plain function of the label and the answer.
+    # None means "not counted for this case", so the report averages over the right cases.
+
+    @property
+    def false_alarm(self) -> bool | None:
+        """A cause named on a case labelled "no real change". An abstention is not one."""
+        if self.label_cause != "no_real_change":
+            return None
+        return self.b1_cause not in (None, "no_real_change")
+
+    @property
+    def missed_change(self) -> bool | None:
+        """ "No real change" on a case with a real cause."""
+        if self.label_cause == "no_real_change":
+            return None
+        return self.b1_cause == "no_real_change"
+
+    @property
+    def triage_ok(self) -> bool:
+        """Is the number wrong? Right when the answer is on the label's side (GAMEPLAN 4)."""
+        if self.b1_cause is None:
+            return False
+        return (self.b1_cause in WRONG_NUMBER) == (self.label_cause in WRONG_NUMBER)
+
+    @property
+    def bug_as_business(self) -> bool | None:
+        if self.label_cause != "pipeline_data_bug":
+            return None
+        return self.costly_error == "bug_as_business"
+
+    @property
+    def business_as_bug(self) -> bool | None:
+        if self.label_cause == "pipeline_data_bug":
+            return None
+        return self.costly_error == "business_as_bug"
 
 
 def score_case(case: Case, inv: Investigation) -> CaseScore:
@@ -136,6 +176,8 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         false_cause=bool(false_cause),
         abstained=abstained,
         costly_error=costly,
+        trace_form=(case.params.get("trace") or {}).get("form"),
+        confidence=answer.confidence if answer else None,
     )
 
 

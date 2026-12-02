@@ -1,0 +1,36 @@
+id: heldout-029
+dataset: olist
+split: heldout
+template: two_dim_traced
+seed: 20261201:heldout:29:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-09-04'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.71
+  trace:
+    form: paraphrase
+    action: Ended the free-shipping promotion for
+    variant: 0
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  - marketplace
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  correlated: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

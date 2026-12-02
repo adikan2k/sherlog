@@ -10,6 +10,7 @@
                                   (--split heldout: once, at the freeze; prints only a count)
     python -m evals.cli score     --dataset NAME --split dev   B1 on every case -> scoreboard
     python -m evals.cli eval      --dataset NAME --split dev --rows b0,b1plus,agent,ablation
+                                  (--split heldout: the one held-out run, D-073)
                                   --runs 3 --max-usd 10 --out FILE   the week-2 eval (real API)
 
 Exit code 0 means it worked; exit code 2 means it could not, with one line on stderr.
@@ -35,7 +36,7 @@ from agent.runner import run_b1
 from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
-from evals.generate import GenerationError, Workspace, generate_cases, heldout_cases
+from evals.generate import GenerationError, Workspace, case_key, generate_cases, heldout_cases
 from evals.phrases import background_business, background_named
 from evals.recipes import load_case, load_eval_config, save_case
 from evals.runner import MODEL_ROWS, Job, eval_report, run_eval
@@ -264,10 +265,10 @@ def _generate_command(args: argparse.Namespace) -> int:
     try:
         if args.split == "heldout":
             dev = [load_case(p) for p in sorted((cases_root / "dev").glob("*.yaml"))]
-            dev_weeks = {
-                (c.alert.metric, c.alert.week_start) for c in dev if c.dataset == args.dataset
+            dev_keys = {
+                case_key(c.template, c.alert, c.params) for c in dev if c.dataset == args.dataset
             }
-            cases = heldout_cases(ws, dev_weeks)
+            cases = heldout_cases(ws, dev_keys)
         else:
             plan = [(step["template"], step["count"]) for step in eval_config.dev_plan]
             cases = generate_cases("dev", eval_config.dev_seed, plan, ws)
@@ -381,7 +382,7 @@ def _eval_command(args: argparse.Namespace) -> int:
         escalate_model=args.escalate_model,
         workers=args.workers,
     )
-    title = f"# Week-2 eval: {args.dataset}, {args.split} cases, model {args.model}"
+    title = f"# Eval: {args.dataset}, {args.split} cases, model {args.model}"
     if args.escalate_model:
         title += f" (escalating to {args.escalate_model} at the step limit)"
     report = title + "\n\n" + eval_report(result)
@@ -462,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = commands.add_parser("eval", help="every row on every case, with intervals (real API)")
     ev.add_argument("--dataset", required=True)
-    ev.add_argument("--split", choices=["dev"], required=True)
+    ev.add_argument("--split", choices=["dev", "heldout"], required=True)  # D-073
     ev.add_argument("--rows", default=",".join(ROWS))
     ev.add_argument("--runs", type=int, default=3)
     ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")

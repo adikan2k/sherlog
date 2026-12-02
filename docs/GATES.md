@@ -1857,3 +1857,57 @@ away), and dev-108 has one (cool_stuff: -0.52 against -0.05).
 - **A known risk (D-072's "revisit if"):** a business change made of two segments that each
   close less than half of the move would lose both flags. The eval checks this. No business,
   data, dashboard or definition case may get worse.
+
+## Gate 48 — The freeze, and the sealed held-out set (D-073)
+
+**What it does.** It turns the held-out set from a promise into a mechanism. The agent is frozen at the tag `freeze-week4`. The held-out cases are then drawn once, from their own seed, never as a copy of a dev case, and written into a folder the assistant cannot open.
+
+**File by file.**
+- `evals/recipes.py`: `EvalConfig` gains `heldout_seed` and `heldout_plan`. Both are empty unless the dataset's eval config sets them.
+- `evals/datasets/olist.yaml`: seed 20261201 and a 40-case plan, a third of each dev template, at least one each. They were written before any held-out case was drawn.
+- `evals/generate.py`:
+  - `case_key(template, alert, params)`: what makes two cases the same case, namely template, metric, week and planted change.
+  - `generate_cases` takes `avoid`, a set of such keys. A draw that repeats one is thrown away and drawn again, and counted as a redraw like a failed self-check.
+  - `heldout_cases(ws, dev)` reads the held-out seed and plan, refuses if either is missing, and generates with `avoid` set to every dev case's key.
+- `evals/cli.py`: `generate --split heldout` refuses if `evals/cases/heldout/` already holds a case file (once only). Otherwise it collects the dev cases' keys, generates, saves, and prints one line: the count. It never prints a case id, template, week or label.
+- `.claude/settings.json`: a deny rule, `Read(./evals/cases/heldout/**)`. It was checked on a canary file before any case existed: Read and Grep were both refused, and so, it turned out, is `ls` of the folder.
+- `tests/test_generate.py`, five tests:
+  - with a dev stub case on every other week, six held-out stub draws never repeat one, and some of them had to be redrawn. With the filter switched off, the test fails.
+  - a week another template's dev case uses is allowed (F-022).
+  - the same template on the same week with a different planted change is not a copy.
+  - with no held-out seed or plan, nothing is generated.
+  - a second `generate --split heldout` is refused.
+
+**Worked example.** Say a dev quiet-week case sits on orders, week of 2018-03-05. A held-out `nothing_happened` draw that picks orders and 2018-03-05 would be the same case: same data, nothing planted. It is redrawn. A held-out `segment_drop` on orders that week is allowed, and so is a `mix_shift` on a dev mix shift's week with other segments or another fraction: a different planted change is a different case. Two stricter versions could not be filled (F-022). Dev already uses 21 of orders' 25 eligible weeks, and its 8 mix shifts use the only 5 late-rate weeks where one passes.
+
+**Calls made.**
+- **A third of dev, at least one per template (40 cases):** keeps every template present. The interval is about +/-0.11, and the agent calls cost about $0.70.
+- **Avoid exact copies, not dev weeks (F-022):** avoiding dev weeks left 3 or 4 weeks a metric, and avoiding a template's dev weeks left mix shifts none. The cost: held-out cases share weeks with the dev cases, so they test tuning to the dev cases, not to the dev weeks.
+- **Print only a count:** the person running it sees nothing that could steer a change before the run.
+- **The deny rule blocks the assistant's file tools.** The eval code still reads the cases, as it must. The rule does not stop a shell command, so the written rule in CLAUDE.md still applies.
+- **The freeze covers** `agent/`, `context/`, `corpus/`, `semantic/` and `dashboards/olist/`, until the held-out run is scored.
+
+## Gate 49 — Error kinds and triage in the report (D-074)
+
+**What it does.** The scoreboard used to show a "false causes" column that read 0.00 for every row and said nothing about false alarms. Now the report has five more columns, each a plain comparison of the case's label with the row's answer, plus two small tables. They were defined, coded and committed before the held-out results were opened.
+
+**File by file.**
+- `evals/score.py`:
+  - `WRONG_NUMBER`: the two cause types that mean the number is wrong (a pipeline data bug, a dashboard logic bug).
+  - `CaseScore` gains two stored fields: `trace_form` (read from the case's own `trace.form`) and `confidence` (the row's stated confidence).
+  - Five computed properties: `false_alarm`, `missed_change`, `triage_ok`, `bug_as_business`, `business_as_bug`. A property returns `None` when the case is not one it is counted over, so the report averages over the right cases without any extra filtering.
+- `evals/runner.py`:
+  - `_kinds_table`: one row per eval row, with the mean, its interval and the number of cases counted.
+  - `_trace_table`: the traced business family split by trace form. Left out when no case has one.
+  - `_confidence_table`: cause-type accuracy by stated confidence, as run counts. Left out when no row states one.
+  - Triage joins the paired comparisons. A note says what "false causes" really counts.
+- `evals/cli.py`: the report's title no longer says "Week-2 eval".
+- Tests: 7 in `tests/test_score.py`, 4 in `tests/test_eval_runner.py`.
+
+**Worked example** (held-out, `heldout_olist_columns.md`). heldout-024 is a quiet week. B1+ answered "business change", so `false_alarm` is true for it; so did the agent, in 3 of 3 runs. heldout-036, a red herring, went the same way. The other four quiet and red-herring cases were answered "no real change". So both rows show false alarms 0.33 over 6 cases. heldout-015 is a timezone shift, a pipeline bug, answered "no real change" by both: a missed change, a "bug as business", and wrong on triage, because a wrong number was called right.
+
+**Calls made.**
+- **`None` for "not counted here":** `per_case_means` already skips `None`, so each column gets its own denominator with no new code path.
+- **An abstention is not a false alarm:** it raised no alarm. It is wrong on triage, because it answered nothing.
+- **Properties, not stored fields:** the three error kinds are functions of two fields the score already stores, so older saved scores gain them too.
+- **Held-out got the columns by re-scoring saved replies:** $0.00, and every shared number matched the first report, which stays the result of record.

@@ -1,0 +1,42 @@
+id: heldout-035
+dataset: olist
+split: heldout
+template: two_causes_traced
+seed: 20261201:heldout:35:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2018-01-22'
+params:
+  drops:
+  - dimension: price_band
+    segment: 200+
+    fraction: 0.51
+  - dimension: customer_state
+    segment: RJ
+    fraction: 0.44
+  trace:
+    form: names
+    action: Ended the free-shipping promotion for
+    variant: 0
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  - regional-ops
+  where:
+  - dimension: price_band
+    segment: 200+
+  - dimension: customer_state
+    segment: RJ
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown
