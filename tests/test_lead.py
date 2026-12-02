@@ -147,3 +147,68 @@ def test_a_lead_carried_only_by_its_share_move_fails(broken, monkeypatch):
     inv = inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})
     out = run(ctx, inv, [sourced("h1")])
     assert not finding(out, "north").claim_flagged and label(out, "h1").label == "unclear"
+
+
+# The final review's fixes (Important 1 and 2): code times the lead against the entry's own
+# date, and the lead neither touches an already-flagged segment nor rewrites model notes.
+
+
+def test_a_lead_with_no_claimed_start_is_still_timed(broken, monkeypatch):
+    # north gone from Thursday 06-27; the entry is dated Sunday 06-30; the model gave no date
+    ctx = broken(LATE_NORTH)
+    out = run(ctx, quiet_looking(ctx, monkeypatch, entry(days_before_week=-6)), [sourced("h1")])
+    assert not finding(out, "north").claim_flagged
+    assert label(out, "h1").label == "unclear"
+
+
+def test_the_lead_is_timed_against_the_entry_not_the_models_date(broken, monkeypatch):
+    # the model's date matches the first low day, but the entry is dated three days later
+    ctx = broken(LATE_NORTH)
+    inv = quiet_looking(ctx, monkeypatch, entry(days_before_week=-6))
+    out = run(ctx, inv, [sourced("h1", starts_on=toy.WEEK25 + timedelta(days=3))])
+    assert not finding(out, "north").claim_flagged
+
+
+def test_an_entry_dated_after_the_alert_week_gets_no_lead(broken, monkeypatch):
+    ctx = broken(toy.DROP_NORTH_70)
+    out = run(ctx, quiet_looking(ctx, monkeypatch, entry(days_before_week=-8)), [sourced("h1")])
+    assert not finding(out, "north").claim_flagged
+
+
+def test_the_lead_cites_the_timing_call_code_ran(broken, monkeypatch):
+    ctx = broken(toy.DROP_NORTH_70)
+    out = run(ctx, quiet_looking(ctx, monkeypatch, entry()), [sourced("h1")])
+    timing = [
+        c
+        for c in out.tool_calls
+        if c.tool == "timing" and c.args.get("segment") == "north" and c.phase == "verify"
+    ]
+    assert timing and timing[0].evidence_id in label(out, "h1").cites
+
+
+def test_an_already_flagged_segment_is_left_alone(broken, monkeypatch):
+    # the total moved and north is flagged by its band: the lower bar adds nothing
+    ctx = broken(toy.DROP_NORTH_70)
+    monkeypatch.setattr(ctx.config.metrics["sales"], "lead_k", 0.5)
+    inv = run_b1(Alert(metric="sales", week_start=toy.WEEK25), ctx)
+    inv = inv.model_copy(update={"changes": [entry()]})
+    assert finding(inv, "north").any_flag
+    out = run(ctx, inv, [sourced("h1")])
+    assert not finding(out, "north").claim_flagged
+
+
+def test_deciding_again_keeps_the_models_rule_out_note(broken, monkeypatch):
+    # D-050's note must survive when the lead changes the scan and every label is redone
+    import agent.verify
+
+    def reorder(inv, ctx):
+        findings = list(reversed(inv.scan.findings))
+        return inv.model_copy(update={"scan": inv.scan.model_copy(update={"findings": findings})})
+
+    monkeypatch.setattr(agent.verify, "flag_lead", reorder)
+    ctx = broken(toy.DROP_NORTH_70)
+    inv = run_b1(Alert(metric="sales", week_start=toy.WEEK25), ctx)
+    no = hyp("h2").model_copy(update={"label": "ruled_out", "rule_note": "model said no"})
+    out = run(ctx, inv, [no])
+    assert label(out, "h2").label == "supported"
+    assert "model ruled this out" in (label(out, "h2").rule_note or "")

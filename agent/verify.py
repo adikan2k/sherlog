@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass
 from datetime import timedelta
 
-from agent.claims import flag_lead, flag_sources
+from agent.claims import PAIRS_PER_ENTRY, _lead, flag_lead, flag_sources
 from agent.config import versions_in
 from agent.context import RunContext
 from agent.record import CauseType, Hypothesis, Investigation, Pair
@@ -103,6 +103,29 @@ def _key(tool: str, args: dict) -> tuple[str, str]:
     return tool, json.dumps(args, sort_keys=True)
 
 
+def time_the_lead(inv: Investigation, ctx: RunContext) -> Investigation:
+    """Code runs the timing test on each segment the lead may flag, outside the verify
+    limits (at most PAIRS_PER_ENTRY calls), and the lead cites it (D-071, final review
+    I1). A call already on the record is reused."""
+    lead = _lead(inv)
+    if ctx.config.metrics[inv.alert.metric].lead_k is None or lead is None:
+        return inv
+    cites = list(lead.cites)
+    for p in lead.pairs[:PAIRS_PER_ENTRY]:
+        args = {"dimension": p.dimension, "segment": p.segment}
+        ev = next(
+            (c.evidence_id for c in inv.tool_calls if c.tool == "timing" and c.args == args),
+            None,
+        )
+        if ev is None:
+            inv, call, _ = call_tool(inv, ctx, "timing", args, step=0, phase="verify")
+            ev = call.evidence_id
+        if ev and ev not in cites:
+            cites.append(ev)
+    hypotheses = [h.model_copy(update={"cites": cites}) if h is lead else h for h in inv.hypotheses]
+    return inv.model_copy(update={"hypotheses": hypotheses})
+
+
 def verify(
     inv: Investigation, ctx: RunContext, limits: VerifyLimits = VerifyLimits()
 ) -> Investigation:
@@ -111,6 +134,7 @@ def verify(
     used = 0
     first_code = len(inv.hypotheses)
     inv = inv.model_copy(update={"hypotheses": inv.hypotheses + code_hypotheses(inv, ctx)})
+    given = {h.id: (h.label, h.rule_note) for h in inv.hypotheses}  # the model's own labels
     # code's own hypotheses are tested first, so the limits never starve them
     order = list(range(first_code, len(inv.hypotheses))) + list(range(first_code))
     for index in order:
@@ -132,9 +156,15 @@ def verify(
         inv = inv.model_copy(update={"hypotheses": hypotheses})
         hypotheses[index] = decide(h, inv, ctx)
         inv = inv.model_copy(update={"hypotheses": hypotheses})
+    inv = time_the_lead(inv, ctx)
     flagged = flag_lead(inv, ctx)  # the one written lead's lower bar, once its tests ran (D-071)
     if flagged.scan != inv.scan:
+        # decide again from the model's own labels, so D-050's notes survive (review I2)
+        def as_given(h: Hypothesis) -> Hypothesis:
+            label, note = given[h.id]
+            return h.model_copy(update={"label": label, "rule_note": note})
+
         inv = flagged.model_copy(
-            update={"hypotheses": [decide(h, flagged, ctx) for h in flagged.hypotheses]}
+            update={"hypotheses": [decide(as_given(h), flagged, ctx) for h in flagged.hypotheses]}
         )
     return inv

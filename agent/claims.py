@@ -8,6 +8,8 @@ investigation's window, and leaves the reading to the model; a misreading shows 
 false alarm in the eval.
 """
 
+from datetime import date, timedelta
+
 from agent.changes import BUSINESS
 from agent.context import RunContext
 from agent.links import linked_pairs
@@ -104,19 +106,36 @@ def _lead(inv: Investigation) -> Hypothesis | None:
     return None
 
 
+def lead_timing_ok(inv: Investigation, entry_date: date, dimension: str, segment: str) -> bool:
+    """The lead's timing, checked by code against the entry's own date, not the model's
+    (D-070's window for an announced change; final review I1): the entry is not dated
+    after the alert week, and the segment's first low day, if it has one, is at most
+    TIMING_DAYS before the entry. With no timing result for the segment, no lower bar."""
+    from agent.verdicts import TIMING_DAYS  # verdicts imports this module
+
+    if entry_date > inv.alert.week_start + timedelta(days=6):
+        return False
+    earliest = entry_date - timedelta(days=TIMING_DAYS)
+    for c in inv.tool_calls:
+        pair = (c.args.get("dimension"), c.args.get("segment"))
+        if c.tool == "timing" and c.evidence_id in inv.evidence and pair == (dimension, segment):
+            low = inv.evidence[c.evidence_id].result.get("first_low_day")
+            return low is None or date.fromisoformat(low) >= earliest
+    return False
+
+
 def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
-    """Claim-flag the lead's segments that pass the lead test (D-071): claim_stat at least
-    lead_k, putting the segment back closes at least half of the total's move, and the
-    lead passes the timing rule. Unchanged when the test is off or there is no lead."""
+    """Claim-flag the lead's segments that pass the lead test (D-071): lead_stat at least
+    lead_k, putting the segment back closes at least half of the total's move, and its
+    timing fits the entry's date. A segment some test already flags is left alone: the
+    lower bar adds nothing there. Unchanged when the test is off or there is no lead."""
     from agent.scan import _sort_key  # scan imports this module
-    from agent.verdicts import _timing_ok
 
     k = ctx.config.metrics[inv.alert.metric].lead_k
     lead = _lead(inv)
     if k is None or lead is None or inv.scan is None or inv.baseline is None:
         return inv
-    if _timing_ok(lead, inv) is not None:
-        return inv
+    entry = next(c for c in inv.changes if c.id == lead.source)  # _lead checked it is there
     gap = inv.baseline.change
     wanted = {(p.dimension, p.segment) for p in lead.pairs[:PAIRS_PER_ENTRY]}
     changed, findings = False, []
@@ -124,7 +143,8 @@ def flag_lead(inv: Investigation, ctx: RunContext) -> Investigation:
         stat = lead_stat(f)
         if (
             (f.dimension, f.segment) in wanted
-            and not f.claim_flagged
+            and not f.any_flag
+            and lead_timing_ok(inv, entry.date, f.dimension, f.segment)
             and stat is not None
             and stat >= k
             and closes_half(f.restored_change, gap)
