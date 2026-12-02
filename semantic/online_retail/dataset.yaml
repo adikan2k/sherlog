@@ -29,6 +29,8 @@ tables:
       UnitPrice: DOUBLE
 
 # One row per fact, with every dimension as a column. Metrics read only from these.
+# Both views keep the raw table's own key name, InvoiceNo: a planted case removes whole
+# invoices from the raw table by the keys it reads from a view.
 #
 # Four dimensions, the same four in both views, each an attribute of the whole invoice
 # (every line of an invoice has one country, one date and one customer; checked 2026-12-02):
@@ -56,7 +58,7 @@ tables:
 views:
   invoice_facts: |
     WITH per_invoice AS (
-      SELECT "InvoiceNo" AS invoice,
+      SELECT "InvoiceNo",
              MIN(CAST("InvoiceDate" AS DATE)) AS invoiced_on,
              MIN("Country") AS country,
              MIN("CustomerID") AS customer_id,
@@ -68,12 +70,12 @@ views:
       GROUP BY 1
     )
     SELECT
-      invoice,
+      "InvoiceNo",
       invoiced_on,
-      CASE WHEN invoice LIKE 'C%' THEN 'cancellation'
-           WHEN regexp_matches(invoice, '^[0-9]+$') AND sale_lines > 0 THEN 'sale'
+      CASE WHEN "InvoiceNo" LIKE 'C%' THEN 'cancellation'
+           WHEN regexp_matches("InvoiceNo", '^[0-9]+$') AND sale_lines > 0 THEN 'sale'
            ELSE 'other' END AS kind,
-      CASE WHEN invoice LIKE 'C%' THEN 1 ELSE 0 END AS is_cancellation,
+      CASE WHEN "InvoiceNo" LIKE 'C%' THEN 1 ELSE 0 END AS is_cancellation,
       CASE WHEN country = 'United Kingdom' THEN 'United Kingdom'
            WHEN country IN ('Germany', 'France', 'EIRE', 'Belgium', 'Spain', 'Netherlands',
                             'Switzerland', 'Portugal', 'Italy', 'Finland', 'Sweden', 'Norway',
@@ -98,7 +100,7 @@ views:
   line_facts: |
     SELECT
       l.line_id,
-      f.invoice,
+      f."InvoiceNo",
       f.invoiced_on,
       l."Quantity" * l."UnitPrice" AS line_value,
       f.market,
@@ -106,7 +108,7 @@ views:
       f.basket_value,
       f.basket_size
     FROM invoice_lines l
-    JOIN invoice_facts f ON f.invoice = l."InvoiceNo"
+    JOIN invoice_facts f ON f."InvoiceNo" = l."InvoiceNo"
     WHERE regexp_matches(l."InvoiceNo", '^[0-9]+$') AND l."Quantity" > 0 AND l."UnitPrice" > 0
 
 # How the table is loaded (SIMULATED: the retailer publishes no pipeline information).

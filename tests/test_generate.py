@@ -12,7 +12,7 @@ from evals.generate import (
     case_key,
     eligible_weeks,
     generate_cases,
-    heldout_cases,
+    split_cases,
 )
 from evals.recipes import ExcludedWindow, Labels, load_eval_config
 from evals.templates import TEMPLATES
@@ -122,19 +122,22 @@ def test_failed_draws_leave_no_build_behind(toy_config, toy_db, tmp_path):
 # --- D-073: the held-out set, generated once at the freeze ---------------------------
 
 
-def heldout_ws(toy_config, toy_db, tmp_path, count):
+def split_ws(toy_config, toy_db, tmp_path, split, seed, count):
     ws = workspace(toy_config, toy_db, tmp_path)
-    ws.eval_config = EVAL.model_copy(
-        update={"heldout_seed": 9, "heldout_plan": [{"template": "stub", "count": count}]}
-    )
+    plan = [{"template": "stub", "count": count}]
+    ws.eval_config = EVAL.model_copy(update={f"{split}_seed": seed, f"{split}_plan": plan})
     return ws
+
+
+def heldout_ws(toy_config, toy_db, tmp_path, count):
+    return split_ws(toy_config, toy_db, tmp_path, "heldout", 9, count)
 
 
 def test_heldout_never_copies_a_dev_case(toy_config, toy_db, tmp_path):
     ws = heldout_ws(toy_config, toy_db, tmp_path, 6)
     weeks = eligible_weeks(ws, "sales")
     dev = {case_key("stub", Alert(metric="sales", week_start=w), {}) for w in weeks[::2]}
-    cases = heldout_cases(ws, dev, {"stub": stub(0)})
+    cases = split_cases("heldout", ws, dev, {"stub": stub(0)})
     assert [c.id for c in cases] == [f"heldout-00{i}" for i in range(1, 7)]
     assert all(c.split == "heldout" and c.seed.startswith("9:heldout:") for c in cases)
     assert not {case_key(c.template, c.alert, c.params) for c in cases} & dev
@@ -148,7 +151,7 @@ def test_heldout_may_share_a_week_with_another_template(toy_config, toy_db, tmp_
         case_key("other", Alert(metric="sales", week_start=w), {})
         for w in eligible_weeks(ws, "sales")
     }
-    cases = heldout_cases(ws, dev, {"stub": stub(0)})
+    cases = split_cases("heldout", ws, dev, {"stub": stub(0)})
     assert [c.redraws for c in cases] == [0, 0, 0]
 
 
@@ -163,16 +166,18 @@ def test_a_copy_means_the_same_planted_change():
 
 def test_heldout_needs_its_own_seed_and_plan(toy_config, toy_db, tmp_path):
     with pytest.raises(GenerationError, match="heldout_seed"):
-        heldout_cases(workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
+        split_cases("heldout", workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
 
 
-def test_heldout_is_generated_only_once(capsys, monkeypatch, tmp_path):
-    folder = tmp_path / "evals" / "cases" / "heldout"
+@pytest.mark.parametrize("split", ["heldout", "transfer"])
+def test_a_sealed_split_is_generated_only_once(split, capsys, monkeypatch, tmp_path):
+    folder = tmp_path / "evals" / "cases" / split
     folder.mkdir(parents=True)
-    (folder / "heldout-001.yaml").write_text("sealed", encoding="utf-8")
+    (folder / f"{split}-001.yaml").write_text("sealed", encoding="utf-8")
     monkeypatch.setattr("evals.cli.paths.repo_root", lambda: tmp_path)
-    assert evals_main(["generate", "--dataset", "olist", "--split", "heldout"]) == 2
+    assert evals_main(["generate", "--dataset", "olist", "--split", split]) == 2
     assert "already" in capsys.readouterr().err
+    assert [p.name for p in folder.iterdir()] == [f"{split}-001.yaml"]  # nothing written
 
 
 def test_templates_used_by_the_plan_exist():
@@ -229,20 +234,38 @@ def test_eligible_weeks_do_not_ask_the_band(toy_config, toy_db, tmp_path):
     assert eligible_weeks(ws, "late_share") == expected
 
 
-def test_the_eval_runs_on_the_heldout_split(capsys, monkeypatch, tmp_path):
-    """D-073: the one held-out run uses the same eval command as dev."""
-    (tmp_path / "evals" / "cases" / "heldout").mkdir(parents=True)
+@pytest.mark.parametrize("split", ["heldout", "shakeout", "transfer"])
+def test_the_eval_runs_on_every_split(split, capsys, monkeypatch, tmp_path):
+    """D-073, D-076: the sealed runs and the shake-out use the same eval command as dev."""
+    (tmp_path / "evals" / "cases" / split).mkdir(parents=True)
     monkeypatch.setattr("evals.cli.paths.repo_root", lambda: tmp_path)
-    args = [
-        "eval",
-        "--dataset",
-        "olist",
-        "--split",
-        "heldout",
-        "--rows",
-        "b1plus",
-        "--max-usd",
-        "0",
-    ]
-    assert evals_main(args) == 2
+    args = ["eval", "--dataset", "olist", "--split", split, "--rows", "b1plus"]
+    assert evals_main([*args, "--max-usd", "0", "--crash-only"]) == 2
     assert "no olist cases in" in capsys.readouterr().err
+
+
+# --- D-076: the shake-out and transfer splits ------------------------------------------
+
+
+def test_a_split_reads_its_own_seed_and_plan(toy_config, toy_db, tmp_path):
+    ws = split_ws(toy_config, toy_db, tmp_path, "transfer", 5, 2)
+    cases = split_cases("transfer", ws, set(), {"stub": stub(0)})
+    assert [c.id for c in cases] == ["transfer-001", "transfer-002"]
+    assert all(c.split == "transfer" and c.seed.startswith("5:transfer:") for c in cases)
+
+
+def test_a_split_with_no_seed_or_plan_is_refused(toy_config, toy_db, tmp_path):
+    with pytest.raises(GenerationError, match="shakeout_seed"):
+        split_cases("shakeout", workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
+
+
+def test_only_held_out_and_transfer_are_sealed(tmp_path):
+    from evals.cli import already_sealed
+
+    for split in ("heldout", "transfer", "shakeout", "dev"):
+        (tmp_path / split).mkdir()
+        (tmp_path / split / f"{split}-001.yaml").write_text("x", encoding="utf-8")
+    assert already_sealed("heldout", tmp_path) and already_sealed("transfer", tmp_path)
+    assert not already_sealed("shakeout", tmp_path) and not already_sealed("dev", tmp_path)
+    (tmp_path / "transfer" / "transfer-001.yaml").unlink()
+    assert not already_sealed("transfer", tmp_path)  # an empty sealed folder may be filled

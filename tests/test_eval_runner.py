@@ -458,3 +458,30 @@ def test_report_pairs_the_cascade_with_the_agent_and_b1plus():  # D-075
     for other in ("agent", "b1plus"):
         for name in ("cause type", "where top 1", "owner", "triage"):
             assert f"| cascade vs {other} | {name} | +0.00 [+0.00, +0.00] |" in text
+
+
+def test_crash_summary_shows_counts_and_errors_and_no_score():  # D-076: the shake-out
+    from evals.runner import EvalResult, crash_summary
+
+    business = "internal_business_change"
+    scores = [
+        kind_score("c1", "agent", business, business),
+        kind_score("c2", "agent", business, None, error="KeyError: 'x'"),
+        kind_score("c3", "agent", business, None, error="KeyError: 'x'"),
+        kind_score("c1", "b1plus", business, "no_real_change"),
+    ]
+    result = EvalResult(scores=scores, stopped=None, rows=["b1plus", "agent"], runs=1, spent=0)
+    text = crash_summary(result)
+    assert "| b1plus | 1 | 0 |" in text and "| agent | 3 | 2 |" in text
+    assert text.count("KeyError: 'x'") == 1  # each distinct error once
+    for leak in ("0.33", "0.00", "cause", business, "no_real_change", "c1", "c2"):
+        assert leak not in text, leak
+
+
+def test_crash_summary_says_when_the_budget_stopped_the_run():
+    from evals.runner import EvalResult, crash_summary
+
+    result = EvalResult(
+        scores=[], stopped="stopped: the $1.00 budget was reached", rows=[], runs=1, spent=1
+    )
+    assert "stopped: the $1.00 budget was reached" in crash_summary(result)

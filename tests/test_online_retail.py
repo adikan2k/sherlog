@@ -36,16 +36,19 @@ def scalar(ctx, sql):
 def test_invoice_facts_is_one_row_per_invoice(ctx):
     invoices = scalar(ctx, 'SELECT COUNT(DISTINCT "InvoiceNo") FROM invoice_lines')
     assert scalar(ctx, "SELECT COUNT(*) FROM invoice_facts") == invoices == 25900
-    assert scalar(ctx, "SELECT COUNT(DISTINCT invoice) FROM invoice_facts") == 25900
+    assert scalar(ctx, 'SELECT COUNT(DISTINCT "InvoiceNo") FROM invoice_facts') == 25900
 
 
 def test_cancellations_are_the_c_invoices(ctx):
     assert scalar(ctx, "SELECT SUM(is_cancellation) FROM invoice_facts") == 3836
     assert scalar(ctx, "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'cancellation'") == 3836
-    others = "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'other' AND invoice LIKE 'A%'"
+    others = "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'other' AND \"InvoiceNo\" LIKE 'A%'"
     assert scalar(ctx, others) == 3
     assert (
-        scalar(ctx, "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'sale' AND invoice LIKE 'C%'")
+        scalar(
+            ctx,
+            "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'sale' AND \"InvoiceNo\" LIKE 'C%'",
+        )
         == 0
     )
 
@@ -61,7 +64,7 @@ def test_a_sale_line_has_a_digit_invoice_a_positive_quantity_and_price(ctx):
 
 
 def test_a_sale_invoice_is_one_with_a_sale_line(ctx):
-    with_lines = scalar(ctx, "SELECT COUNT(DISTINCT invoice) FROM line_facts")
+    with_lines = scalar(ctx, 'SELECT COUNT(DISTINCT "InvoiceNo") FROM line_facts')
     assert scalar(ctx, "SELECT COUNT(*) FROM invoice_facts WHERE kind = 'sale'") == with_lines
 
 
@@ -95,7 +98,7 @@ def test_the_uk_is_about_nine_invoices_in_ten(ctx):
 
 
 def test_line_facts_carries_its_invoices_dimensions(ctx):
-    differing = """SELECT COUNT(*) FROM line_facts l JOIN invoice_facts f USING (invoice)
+    differing = """SELECT COUNT(*) FROM line_facts l JOIN invoice_facts f USING ("InvoiceNo")
                    WHERE l.market <> f.market OR l.customer_type <> f.customer_type
                       OR l.basket_value <> f.basket_value OR l.basket_size <> f.basket_size
                       OR l.invoiced_on <> f.invoiced_on"""
