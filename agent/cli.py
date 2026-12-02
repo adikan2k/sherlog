@@ -50,31 +50,43 @@ def _load(args: argparse.Namespace) -> int:
     return 0
 
 
-def _request(args: argparse.Namespace):
-    """(config, alert, database, context folder), or the message saying what is wrong."""
-    config = load_config(args.config or paths.dataset_dir(args.dataset))
-    if args.metric not in config.metrics:
-        return f"unknown metric {args.metric}; choose one of: {', '.join(config.metrics)}"
+def check_request(
+    dataset: str,
+    metric: str,
+    week: str,
+    config_dir: Path | None = None,
+    db: Path | None = None,
+    context: Path | None = None,
+):
+    """(config, alert, database, context folder), or the message saying what is wrong.
+    Shared with the MCP server, so a caller there meets the same rules (D-077)."""
+    config = load_config(config_dir or paths.dataset_dir(dataset))
+    if metric not in config.metrics:
+        return f"unknown metric {metric}; choose one of: {', '.join(config.metrics)}"
     try:
-        week = date.fromisoformat(args.week)
+        day = date.fromisoformat(week)
     except ValueError:
-        return f"--week {args.week} is not a date; use YYYY-MM-DD, a Monday"
+        return f"--week {week} is not a date; use YYYY-MM-DD, a Monday"
     try:
-        alert = Alert(metric=args.metric, week_start=week)
+        alert = Alert(metric=metric, week_start=day)
     except ValidationError as error:
         return error.errors()[0]["msg"].removeprefix("Value error, ")
-    if not config.data_start <= week <= config.data_end:
+    if not config.data_start <= day <= config.data_end:
         return (
-            f"week {week} is outside the data: weeks from {config.data_start} "
+            f"week {day} is outside the data: weeks from {config.data_start} "
             f"to {config.data_end} can be investigated"
         )
-    db_path = args.db or paths.base_db(args.dataset)
+    db_path = db or paths.base_db(dataset)
     if not db_path.is_file():
         return f"no database at {db_path}; build it with: python -m agent.cli load"
-    context_dir = args.context or paths.data_dir() / args.dataset / "base" / "context"
+    context_dir = context or paths.data_dir() / dataset / "base" / "context"
     if not context_dir.is_dir():
         return f"no company context at {context_dir}; build it with: python -m evals.cli context"
     return config, alert, db_path, context_dir
+
+
+def _request(args: argparse.Namespace):
+    return check_request(args.dataset, args.metric, args.week, args.config, args.db, args.context)
 
 
 def _run(args: argparse.Namespace) -> int:

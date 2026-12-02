@@ -87,3 +87,35 @@ def test_cli_reports_a_missing_database(tmp_path, toy_db, toy_ctx, capsys):
     args[args.index("--db") + 1] = str(tmp_path / "nowhere.duckdb")
     assert main(args) == 2
     assert "load" in capsys.readouterr().err  # tells the user how to build it
+
+
+# --- D-077: the CLI's input check, public so the MCP server can use the same rules -------
+
+
+def test_check_request_returns_what_the_cli_needs(tmp_path, toy_db, toy_ctx):
+    from agent.cli import check_request
+
+    got = check_request(
+        "toy", "sales", "2024-06-24", config_dir=toy.TOY_DIR, db=toy_db, context=toy_ctx.context_dir
+    )
+    config, alert, db_path, context_dir = got
+    assert (
+        config.dataset == "toy"
+        and alert.metric == "sales"
+        and str(alert.week_start) == "2024-06-24"
+    )
+    assert db_path == toy_db and context_dir == toy_ctx.context_dir
+
+
+def test_check_request_refuses_with_the_clis_sentences(tmp_path, toy_db, toy_ctx):
+    from agent.cli import check_request
+
+    def check(metric="sales", week="2024-06-24", db=toy_db, context=toy_ctx.context_dir):
+        return check_request("toy", metric, week, config_dir=toy.TOY_DIR, db=db, context=context)
+
+    assert "sales" in check(metric="nope")
+    assert "YYYY-MM-DD" in check(week="June 24")
+    assert "2024-06-24" in check(week="2024-06-26")  # names the Monday
+    assert "2024-07-22" in check(week="2030-01-07")  # the data range
+    assert "load" in check(db=tmp_path / "nowhere.duckdb")
+    assert "context" in check(context=tmp_path / "nowhere")

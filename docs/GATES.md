@@ -1983,3 +1983,67 @@ could be tuned.
 
 **Calls made.** The shake-out is not sealed (its cases can be regenerated), but its answers
 are never printed; a sealed run that crashes may be rerun only because no score was read.
+
+## Gate 52 — The MCP server, draft only (D-077)
+
+**What it does.** It lets an MCP host (Claude Desktop, Claude Code, Cursor) start a Sherlog
+investigation and read the draft. The investigation is the same graph the CLI runs, stopped
+at the approval pause; the MCP side never resumes it, so nothing is delivered.
+
+**File by file.**
+- `agent/cli.py`: the private `_request` becomes the public `check_request(dataset, metric,
+  week, config_dir, db, context)`. It returns `(config, alert, db_path, context_dir)` or one
+  sentence saying what is wrong. The CLI calls it exactly as before.
+- `mcp_server/core.py`: the tools without the protocol.
+  - `Source`: where one dataset's config, database, context and dashboards live;
+    `default_sources()` finds every dataset with a config folder and a loaded database.
+  - `Sherlog`: the datasets, a model-client factory, the folder for drafts, the per-run cap
+    and the process `Budget`. `list_metrics()`; `investigate(dataset, metric, week)`, which
+    checks the input, builds the graph with `build_graph`, invokes it once, reads the draft
+    from the pause's payload and saves `{reply, investigation}`; `get_report(report_id)`,
+    which accepts only ids matching `REPORT_ID` and reads only the server's own folder.
+  - `Refused`: one plain sentence for every refusal.
+- `mcp_server/server.py`: `build_server(sherlog)` registers the three tools on an
+  `MCPServer`; a `Refused` becomes a `ToolError`, which the host shows the model as a
+  readable error. `Report`, `DatasetInfo` and `MetricInfo` give the tools typed output
+  schemas. `real_client_factory()` builds the CLI's OpenAI client on run index 0;
+  `default_sherlog()` reads the caps from the environment.
+- `mcp_server/__main__.py`: loads `.env` and serves over stdio.
+- Tests: `tests/test_mcp_core.py` (20) on the toy north drop with a scripted model;
+  `tests/test_mcp_server.py` (5) through the SDK's in-memory client; `tests/test_hygiene.py`
+  (the agent never imports the server; the server never resumes the graph or imports the
+  agent's `investigate`, which does); `tests/test_cli.py` (2, for `check_request`).
+
+**Worked example.** On the toy data with sales cut 70% in the north for the week of
+2024-06-24, `investigate_alert("toy", "sales", "2024-06-24")` returns `status: "pending
+approval"`, `report_id: "sales_2024-06-24_1"`, cause type internal business change, the
+owners from the owners file, and a draft whose numbers the adjudicator re-ran (validity 1.0).
+The test checks no outbox folder and no correction file exist afterwards. Asked a second
+time, the id is `sales_2024-06-24_2`.
+
+Run for real over stdio (`python -m mcp_server`, launched as a host would, no model call):
+the server lists Olist's four metrics (2017-01-02 to 2018-08-13) and Online Retail's three
+(2011-01-03 to 2011-11-28); a Wednesday is refused with "Did you mean the week of
+2018-05-21?"; `../../secret` is refused as not a report id; with the API switch off,
+`investigate_alert` refuses before spending anything.
+
+**Calls made.**
+- **Draft only:** the caller is a model, so it may start and read, never approve or deliver.
+- **Run the graph to its pause, not `investigate`:** `investigate` resumes after asking for
+  approval; the server needs the opposite.
+- **Run index 0:** the same alert asked twice, or re-run on the CLI to approve it, is served
+  from the saved replies.
+- **Typed results:** a bare `dict` return gets no output schema from the SDK.
+- **When money runs out mid-run** the graph finishes with a code-written report and
+  `stop_reason: "budget reached"`; the server returns that, still pending approval, and says
+  so. (The plan had said it would refuse; the agent's own behaviour is the better one.)
+
+**After the final review (2026-12-02).** Four fixes, each with a test that failed without it:
+`test_the_servers_cap_refuses_once_a_call_was_turned_away` (the cap now checks `exhausted`, and
+a run the total cut short is refused and its file removed);
+`test_a_failed_investigation_is_refused_plainly_and_leaves_nothing` (a DuckDB error becomes
+one sentence, the reserved file is removed, and the record is written to a temporary file and
+moved into place); `test_the_note_claims_re_runs_only_when_numbers_were_cited` (`_note` says
+what is true: re-run share, nothing cited, or a budget-reached draft);
+`test_no_dataset_found_says_where_it_looked`. The README now passes `SHERLOG_DATA_DIR` and
+`UV_PROJECT_ENVIRONMENT` to the host, which does not inherit them.
