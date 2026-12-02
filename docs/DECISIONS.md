@@ -533,6 +533,7 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   6. **Freeze; the held-out set once; the second dataset once** (week 4), reported whatever they say.
 - **Results are reported per case family**, so a reader sees where the agent wins and where it only ties.
 - **If the target is missed:** the held-out result is published as it is, and the headline becomes the benchmark and the study of where an agent adds value over rules. The target is not lowered after the fact.
+- **Result (2026-12-02, F-023): missed.** Held-out, 40 cases, agent against B1+: cause type +0.01 [-0.05, +0.07], where -0.04 [-0.15, +0.07], owner +0.07 [-0.02, +0.18]. Published as it is in `docs/EVAL_REPORT.md`.
 - **Alternatives:** keep the week-3 plan as written (14 new cases, no traces on business changes): the agent's edge would rest on the 14 new cases only, inside intervals of +/-0.13. Make the agent win with more statistics: lifts B1+ equally (D-057). Plant traces on every business case: hands the agent the win by construction.
 - **What it costs:** about $2 for each full dev eval of the agent on luna (100 cases, 3 runs); several days, taken from week-5 polish before anything is taken from the held-out run.
 - **Revisit if:** the bigger dev set shows the agent already ahead (then traces matter less), or the paraphrase bank turns out to be what decides the result (then it is too easy).
@@ -729,3 +730,4 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - Counting an abstention on a quiet week as a false alarm: it raised no alarm; it is a different failure and is already counted.
 - **Not decided here (the rest of the review):** the cascade row on held-out, the stress families, the real-event cases, the head-to-head and the README wait for the owner's answers.
 - **Revisit if:** a reader finds a kind of error these columns still hide.
+- **Outcome (2026-12-02):** D-074 and the code for it were committed before the first report was opened. The re-score over the saved replies cost $0.00 and matched the first report on every shared number: main scores, the 40 per-case rows, the paired differences and the family table. On held-out, triage is 0.97 for B1+ and 0.96 for the agent (-0.02 [-0.05, +0.00]); both raise a false alarm on the same 2 of 6 quiet and red-herring cases; B0 calls 0.88 of data bugs a business change. `docs/EVAL_REPORT.md` holds the tables.

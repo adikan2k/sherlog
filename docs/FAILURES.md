@@ -216,3 +216,15 @@ once a fix is approved.
 - **A third stop, not the guard:** with copies only avoided, generation reached case 32, a `mix_shift_traced`, and found no passing draw in 41 tries. That template rarely passes its self-check: dev's 8 needed 1 to 23 redraws (about 12 on average), so 41 straight failures happen about 4% of the time. Its fraction has two decimals, so exact copies are rare. The redraw budget, `MAX_REDRAWS`, went from 40 to 100. Draws are fixed by seed, so every dev case that passed within 40 tries is unchanged; only a draw that would have given up keeps going.
 - **Before / after:** generation failed at case 3 (dev weeks avoided), then at case 6 (template and week avoided), then at case 32 (redraw budget) -> see the BUILD_LOG entry for the final run.
 - **What it taught me:** Olist has only about 25 quiet, well-checked weeks per metric, and 112 dev cases already sit on almost all of them. Held-out cases are new planted changes on the same weeks the thresholds were tuned on, so they test tuning to the dev *cases*, not to the dev *weeks*. That limit goes into the held-out report. The second dataset is the test of new ground.
+
+### F-023 The held-out target was missed: the agent ties B1+
+- **Date:** 2026-12-02 (week 4, the one held-out run)
+- **What broke:** D-059's target, fixed in advance: on sealed held-out cases the agent beats B1+ by at least +0.15 on cause type, with where and owner ahead. On the 40 held-out cases the agent scores 0.86 on cause type against B1+'s 0.85: +0.01 [-0.05, +0.07]. Where is -0.04 [-0.15, +0.07] and owner +0.07 [-0.02, +0.18]. No difference against B1+ is claimable, and +0.15 is outside the interval.
+- **How it was found:** the held-out run, once, on the agent frozen at `freeze-week4` (`evals/results/heldout_olist.md`, $0.90).
+- **Fix:** none. D-059 says the result is published as it is and the target is not lowered. Any agent change from here is "v2", reported in its own table, because held-out is no longer blind.
+- **Before / after (dev -> held-out), agent minus B1+:** cause type +0.06 [+0.01, +0.12] -> +0.01 [-0.05, +0.07]; where +0.05 -> -0.04; owner +0.13 [+0.06, +0.21] -> +0.07 [-0.02, +0.18]. The agent's own cause-type score barely moved (0.88 -> 0.86); B1+ rose (0.82 -> 0.85), mostly on traced changes (0.67 -> 0.90).
+- **What it taught me:**
+  1. The dev lead was partly tuning and partly the draw. The lead test (D-071) won 8 dev cases and rescued no held-out case: B1+ already caught 9 of the 10 traced held-out changes.
+  2. The agent and B1+ miss the same five held-out cases, because the agent's verdict rests on the same scan. An agent built on a detector cannot beat that detector by much on "did something happen, and what kind".
+  3. Where the agent is clearly ahead is against a single prompt (B0: +0.33 cause type, +0.44 owner; B0 calls 0.88 of data bugs a business change) and a ranker (+0.63). What it adds over the rules is the written, re-runnable report, which this scoreboard does not score.
+  4. One thing got worse with the model in the loop: naming the segment on untraced business changes (0.37 against B1+'s 0.60).

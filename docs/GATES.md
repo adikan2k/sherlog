@@ -1886,3 +1886,28 @@ away), and dev-108 has one (cool_stuff: -0.52 against -0.05).
 - **Print only a count:** the person running it sees nothing that could steer a change before the run.
 - **The deny rule blocks the assistant's file tools.** The eval code still reads the cases, as it must. The rule does not stop a shell command, so the written rule in CLAUDE.md still applies.
 - **The freeze covers** `agent/`, `context/`, `corpus/`, `semantic/` and `dashboards/olist/`, until the held-out run is scored.
+
+## Gate 49 — Error kinds and triage in the report (D-074)
+
+**What it does.** The scoreboard used to show a "false causes" column that read 0.00 for every row and said nothing about false alarms. Now the report has five more columns, each a plain comparison of the case's label with the row's answer, plus two small tables. They were defined, coded and committed before the held-out results were opened.
+
+**File by file.**
+- `evals/score.py`:
+  - `WRONG_NUMBER`: the two cause types that mean the number is wrong (a pipeline data bug, a dashboard logic bug).
+  - `CaseScore` gains two stored fields: `trace_form` (read from the case's own `trace.form`) and `confidence` (the row's stated confidence).
+  - Five computed properties: `false_alarm`, `missed_change`, `triage_ok`, `bug_as_business`, `business_as_bug`. A property returns `None` when the case is not one it is counted over, so the report averages over the right cases without any extra filtering.
+- `evals/runner.py`:
+  - `_kinds_table`: one row per eval row, with the mean, its interval and the number of cases counted.
+  - `_trace_table`: the traced business family split by trace form. Left out when no case has one.
+  - `_confidence_table`: cause-type accuracy by stated confidence, as run counts. Left out when no row states one.
+  - Triage joins the paired comparisons. A note says what "false causes" really counts.
+- `evals/cli.py`: the report's title no longer says "Week-2 eval".
+- Tests: 7 in `tests/test_score.py`, 4 in `tests/test_eval_runner.py`.
+
+**Worked example** (held-out, `heldout_olist_columns.md`). heldout-024 is a quiet week. B1+ answered "business change", so `false_alarm` is true for it; so did the agent, in 3 of 3 runs. heldout-036, a red herring, went the same way. The other four quiet and red-herring cases were answered "no real change". So both rows show false alarms 0.33 over 6 cases. heldout-015 is a timezone shift, a pipeline bug, answered "no real change" by both: a missed change, a "bug as business", and wrong on triage, because a wrong number was called right.
+
+**Calls made.**
+- **`None` for "not counted here":** `per_case_means` already skips `None`, so each column gets its own denominator with no new code path.
+- **An abstention is not a false alarm:** it raised no alarm. It is wrong on triage, because it answered nothing.
+- **Properties, not stored fields:** the three error kinds are functions of two fields the score already stores, so older saved scores gain them too.
+- **Held-out got the columns by re-scoring saved replies:** $0.00, and every shared number matched the first report, which stays the result of record.
