@@ -17,6 +17,9 @@ copied from a file in `evals/results/`; if one differs, the result file wins.
   run alone, `week2_eval.md`).
 - **The agent beats a single prompt and a ranker clearly.** Against B0 (one prompt): +0.33 on
   cause type and +0.44 on owner. Against an Adtributor-style ranker: +0.63.
+- **Rules first, the model only when needed, matches the full agent at under half the cost.**
+  The cascade (an add-on run, not blind) scores 0.88 on cause type at $0.003 an
+  investigation, and names the segment better than the agent does.
 - **What the agent adds over the rules is not accuracy.** It writes a report whose every
   number re-runs (validity 1.00), names a cause in words, and costs $0.007 an investigation.
   None of that is scored as "better than B1+" here, and it should not be claimed as such.
@@ -108,6 +111,38 @@ Measured for the first time on runs with no saved reply: the agent's median inve
 took 120 s (p95 176 s), with 10 investigations running at once on one laptop. B1+ shows 40 s
 in the same table; that is contention between the 10 workers, not its own work (1.1 s
 median when run alone, `week2_eval.md`). A serial measurement of the agent is still to do.
+
+## The cascade on held-out (an add-on run, not blind)
+
+The cascade answers with the rules first, makes one cheap call to nominate segments, lets
+code check them, and hands only what is left to the full agent (D-049). It was run on the
+same 40 cases after the other rows' results had been seen (D-075), so it is not part of the
+blind run. Its code is unchanged since `freeze-week4` and nothing was tuned for it.
+`evals/results/heldout_olist_cascade.md`; $0.00, every reply replayed from the saved run.
+
+| Row | Cause type | Where (top 1) | Owner | Why | False causes | $ / investigation | Handed to the agent |
+|---|---|---|---|---|---|---|---|
+| B1+ | 0.85 [0.72, 0.95] | 0.68 [0.53, 0.80] | 0.75 [0.62, 0.88] | n/a | 0.00 | 0 | - |
+| agent | 0.86 [0.75, 0.95] | 0.63 [0.49, 0.78] | 0.82 [0.71, 0.93] | 0.75 | 0.00 | 0.0070 | - |
+| cascade | 0.88 [0.78, 0.97] | 0.71 [0.57, 0.83] | 0.82 [0.72, 0.93] | 0.56 | 0.03 | 0.0031 | 38% |
+
+| Cascade minus | Cause type | Where | Owner | Triage |
+|---|---|---|---|---|
+| agent | +0.02 [+0.00, +0.05] | **+0.07** [+0.02, +0.15] | -0.00 [-0.06, +0.06] | +0.02 [+0.00, +0.05] |
+| B1+ | +0.03 [+0.00, +0.07] | +0.03 [-0.03, +0.12] | +0.07 [-0.01, +0.17] | +0.00 [+0.00, +0.00] |
+
+- **It matches the agent at under half the cost.** Level on cause type, owner and triage, at
+  $0.0031 an investigation against $0.0070, with 38% of runs handed to the full agent.
+- **It names the segment better than the agent** (+0.07, the one difference here whose
+  interval excludes 0). On untraced business changes its "where" is 0.60, the same as B1+,
+  against the agent's 0.37: code's ranking of segments beats the model's choice.
+- **It is not claimably better than B1+** on anything.
+- **Two things it does worse.** It names the cause less often (why 0.56 against the agent's
+  0.75), and it makes a few confident wrong causes (0.03) where the agent makes none.
+- **Its stated confidence is upside down.** "High" is right on 0.64 of 28 runs; "medium" on
+  0.95 of 92. Do not show a cascade answer's confidence to a person as it is.
+- **Its error kinds match the agent's:** triage 0.97, false alarms on the same 2 of 6 quiet
+  and red-herring cases, the same missed changes.
 
 ## Development: 115 cases, thresholds tuned here
 
