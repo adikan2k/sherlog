@@ -12,6 +12,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, model_validator
 
+from agent.period import Grain
+
 
 class TableConfig(BaseModel):
     """One raw CSV file and the table it is loaded into."""
@@ -107,8 +109,9 @@ class DatasetConfig(BaseModel):
     """Everything Sherlog knows about one dataset."""
 
     dataset: str
-    data_start: date  # the Monday of the first full week of data
-    data_end: date  # the Monday of the last full week of data
+    grain: Grain = "week"  # what an alert is about: a week or a day (D-080)
+    data_start: date  # the Monday of the first full week of data; for days, the first full day
+    data_end: date  # the Monday of the last full week of data; for days, the last full day
     tables: dict[str, TableConfig]
     views: dict[str, str] = {}  # view name -> SELECT statement
     pipelines: dict[str, PipelineConfig] = {}
@@ -119,7 +122,7 @@ class DatasetConfig(BaseModel):
     @model_validator(mode="after")
     def _check_references(self):
         for label, day in (("data_start", self.data_start), ("data_end", self.data_end)):
-            if day.weekday() != 0:
+            if self.grain == "week" and day.weekday() != 0:
                 raise ValueError(f"{label} {day} must be a Monday")
         if self.data_start > self.data_end:
             raise ValueError("data_start must not be after data_end")

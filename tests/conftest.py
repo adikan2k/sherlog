@@ -39,6 +39,28 @@ def toy_ctx(toy_db, toy_config, tmp_path) -> RunContext:
         yield ctx
 
 
+@pytest.fixture(scope="session")
+def toy_daily_config() -> DatasetConfig:
+    """The toy shop at daily grain (D-080): the same raw rows, so the same database."""
+    return load_config(toy.DAY_DIR)
+
+
+@pytest.fixture
+def toy_daily_ctx(toy_db, toy_daily_config, tmp_path) -> RunContext:
+    """A read-only run context on the untouched toy database, at daily grain."""
+    context_dir = tmp_path / "context_daily"
+    with duckdb.connect(str(toy_db), read_only=True) as con:
+        build_context(con, toy_daily_config, toy.DAY_DIR / "context", context_dir, seed=1)
+    with open_context(toy_db, toy_daily_config, context_dir, toy.DAY_DIR / "dashboards") as ctx:
+        yield ctx
+
+
+@pytest.fixture
+def broken_daily(toy_db, toy_daily_config, tmp_path):
+    """`broken`, at daily grain."""
+    yield from _broken(toy_db, toy_daily_config, toy.DAY_DIR, tmp_path)
+
+
 @pytest.fixture
 def broken(toy_db, toy_config, tmp_path):
     """Make a changed copy of the toy database and return a read-only run context on it.
@@ -47,6 +69,10 @@ def broken(toy_db, toy_config, tmp_path):
     writable connection, rebuilds the simulated context from the changed copy (with any
     pipeline log edits), and opens it read-only. It can be called more than once per test.
     """
+    yield from _broken(toy_db, toy_config, toy.TOY_DIR, tmp_path)
+
+
+def _broken(toy_db, config, toy_dir, tmp_path):
     stack = ExitStack()
     count = 0
 
@@ -61,14 +87,14 @@ def broken(toy_db, toy_config, tmp_path):
             con.execute(sql, list(params))
             build_context(
                 con,
-                toy_config,
-                toy.TOY_DIR / "context",
+                config,
+                toy_dir / "context",
                 folder / "context",
                 seed=1,
                 pipeline_edits=pipeline_edits,
             )
         return stack.enter_context(
-            open_context(db_path, toy_config, folder / "context", toy.TOY_DIR / "dashboards")
+            open_context(db_path, config, folder / "context", toy_dir / "dashboards")
         )
 
     with stack:

@@ -12,6 +12,7 @@ from pathlib import Path
 
 TOY_START = date(2024, 1, 1)  # a Monday
 TOY_DIR = Path(__file__).resolve().parent / "fixtures" / "toy"
+DAY_DIR = Path(__file__).resolve().parent / "fixtures" / "toy_daily"  # D-080: grain day
 
 # Rows per day for each (region, channel): 20 a day in total.
 DAILY_ROWS = [

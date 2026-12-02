@@ -1,14 +1,11 @@
 from datetime import date
 
-import pytest
-from pydantic import ValidationError
-
+from agent.period import check_start
 from agent.record import Alert, Investigation
 
 
-def test_alert_rejects_a_sunday():  # Review Focus 1
-    with pytest.raises(ValidationError, match="2018-05-14"):  # the message names that week's Monday
-        Alert(metric="orders", week_start=date(2018, 5, 20))
+def test_a_weekly_alert_on_a_sunday_is_refused_where_it_enters():  # Review Focus 1
+    assert "2018-05-14" in check_start("week", date(2018, 5, 20))  # names that week's Monday
 
 
 def test_alert_accepts_a_monday():

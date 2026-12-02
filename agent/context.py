@@ -15,6 +15,7 @@ import duckdb
 
 from agent.calendar import Event, event_weeks, load_events
 from agent.config import DatasetConfig
+from agent.period import Period
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,11 @@ class RunContext:
     context_dir: Path
     dashboards_dir: Path | None = None  # the dashboard queries this world's BI tool runs
     events: list[Event] = field(default_factory=list)  # real calendar events (D-044)
+
+    @property
+    def period(self) -> Period:
+        """What one period of this dataset is: a week or a day (D-080)."""
+        return Period(self.config.grain)
 
     @property
     def index_path(self) -> Path:

@@ -5,7 +5,7 @@ and passes it on. The printed report and the saved JSON are both made from this
 record alone, so every number in them can be traced to a part of it.
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, field_validator
@@ -39,18 +39,9 @@ class Alert(BaseModel):
     """What the on-call analyst was told: this metric, this week."""
 
     metric: str
-    week_start: date  # the Monday the week starts on
-
-    @field_validator("week_start")
-    @classmethod
-    def _must_be_monday(cls, value: date) -> date:
-        if value.weekday() != 0:
-            monday = value - timedelta(days=value.weekday())
-            raise ValueError(
-                f"{value} is a {value:%A}; weeks are named by their Monday. "
-                f"Did you mean the week of {monday}?"
-            )
-        return value
+    # the Monday the week starts on, or the day itself for daily data (D-080). The record does
+    # not know the grain, so it is checked where an alert enters (agent/period.py check_start).
+    week_start: date
 
 
 class BaselineResult(BaseModel):

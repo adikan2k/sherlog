@@ -20,6 +20,7 @@ import yaml
 
 from agent import paths
 from agent.config import DatasetConfig, load_config
+from agent.period import check_start
 from evals.recipes import Case, EvalConfig, Labels
 from evals.simulate import build_context
 from evals.templates import TEMPLATES
@@ -197,6 +198,8 @@ def build_case(
     """Build a case from its file, or reuse the cached build. The labels must match either way.
 
     DONE holds the labels the template produced, so a cache hit is checked too."""
+    if problem := check_start(config.grain, case.alert.week_start):
+        raise BuildError(f"case {case.id}: {problem}")
     config_src, dashboards_src = _sources(case.dataset, config_src, dashboards_src)
     setup = setup_digest(
         config, eval_config, context_src, case.template, dashboards_src=dashboards_src
