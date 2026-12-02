@@ -12,7 +12,7 @@ read-only SQL, and names **the team that owns it**. Every number in its report w
 by code and re-run before the report was written. A person approves every report before it
 goes out.
 
-**See it:** the website in `site/` replays one saved investigation step by step, with the
+**See it:** the website in `site/` replays four saved investigations step by step, with the
 scoreboard and the failure log. It is not deployed yet; to run it locally:
 
 ```powershell

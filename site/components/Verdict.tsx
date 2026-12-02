@@ -1,6 +1,12 @@
 import { ApproveButton } from "@/components/ApproveButton";
 import type { Replay } from "@/lib/data";
 
+const NUMBER: Record<Replay["verdict"]["number"], string> = {
+  right: "No: it is right",
+  wrong: "Yes: fix the data, not the business",
+  redefined: "No, but it means something new",
+};
+
 export function Verdict({ r }: { r: Replay }) {
   const v = r.verdict;
   return (
@@ -11,12 +17,14 @@ export function Verdict({ r }: { r: Replay }) {
         </p>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
           <dt className="font-mono text-xs text-dim uppercase">Number wrong?</dt>
-          <dd>{v.number_wrong ? "Yes: fix the data, not the business" : "No: it is right"}</dd>
+          <dd>{NUMBER[v.number]}</dd>
           <dt className="font-mono text-xs text-dim uppercase">Confidence</dt>
           <dd>{v.confidence}</dd>
         </dl>
         <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-          The {r.event.name} is a real event, so the cause is consistent with it, not proven.
+          {r.event
+            ? `The ${r.event.name} is a real event, so the cause is consistent with it, not proven. `
+            : "The change was planted, so its true cause is known, and this verdict matches it. "}
           Every query the supported cause cites was re-run by code before this verdict was
           written.
         </p>

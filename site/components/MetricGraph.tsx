@@ -14,15 +14,17 @@ export function MetricGraph({ r }: { r: Replay }) {
   const y = (v: number) => PAD.top + (1 - v / top) * (H - PAD.top - PAD.bottom);
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const at = points.findIndex((p) => p.week === r.alert.week);
-  const sameMonday = r.event.start === r.alert.week;
+  const event = r.event;
+  const sameMonday = event !== null && event.start === r.alert.week;
   const metric = capital(r.alert.metric);
+  const direction = r.change < 0 ? "falling" : "rising";
   return (
     <figure className="flex flex-col gap-4">
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full overflow-visible"
         role="img"
-        aria-label={`${metric} each week, falling to ${count(r.value)} in the week of ${weekLabel(r.alert.week)}`}
+        aria-label={`${metric} each week, ${direction} to ${count(r.value)} in the week of ${weekLabel(r.alert.week)}`}
       >
         <line
           x1={PAD.left}
@@ -58,7 +60,7 @@ export function MetricGraph({ r }: { r: Replay }) {
           textAnchor="middle"
           className="fill-primary font-mono text-[11px] max-sm:text-[18px] max-sm:[text-anchor:end]"
         >
-          {sameMonday ? `alert week · ${r.event.name} begins` : "alert week"}
+          {sameMonday ? `alert week · ${event.name} begins` : "alert week"}
         </text>
         <text x={PAD.left} y={H - 8} className="fill-dim font-mono text-[11px] max-sm:text-[22px]">
           {monthLabel(points[0].week)}
@@ -69,12 +71,14 @@ export function MetricGraph({ r }: { r: Replay }) {
       </svg>
       <figcaption className="text-sm leading-relaxed text-muted-foreground">
         Weekly {r.alert.metric}, {r.series_weeks.before} weeks before the alert and{" "}
-        {r.series_weeks.after} after, computed by Sherlog&apos;s own code over the{" "}
-        {capital(r.alert.dataset)} database.{" "}
-        {sameMonday
-          ? `The alert week and the start of the ${r.event.name} fall on the same Monday, ${weekLabel(r.event.start)}.`
-          : `The ${r.event.name} began on ${weekLabel(r.event.start)}.`}{" "}
-        <span className="text-dim">Date source: {r.event.source}.</span>
+        {r.series_weeks.after} after where the data reaches, computed by Sherlog&apos;s own code
+        over {event ? "the" : "a copy of the"} {capital(r.alert.dataset)} database
+        {event ? "." : " with the simulated change planted in it."}{" "}
+        {event &&
+          (sameMonday
+            ? `The alert week and the start of the ${event.name} fall on the same Monday, ${weekLabel(event.start)}.`
+            : `The ${event.name} began on ${weekLabel(event.start)}.`)}{" "}
+        {event && <span className="text-dim">Date source: {event.source}.</span>}
       </figcaption>
     </figure>
   );

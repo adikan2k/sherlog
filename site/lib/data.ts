@@ -1,7 +1,7 @@
 // The site's only data: the three files scripts/export_site_data.py writes (D-078).
 // Pages read numbers from here and never type them.
 import failuresJson from "@/data/failures.json";
-import replayJson from "@/data/replay.json";
+import replaysJson from "@/data/replays.json";
 import scoreboardJson from "@/data/scoreboard.json";
 
 export type Interval = { mean: number; low: number; high: number; n?: number } | null;
@@ -13,11 +13,14 @@ export type Suspect = {
   title: string;
   by: "code" | "agent";
   kind: "check" | "hypothesis";
-  state: "struck" | "open" | "supported";
+  state: "struck" | "open" | "passed" | "supported";
   reason: string;
 };
 
 export type Replay = {
+  slug: string;
+  name: string;
+  real: boolean; // a real event; false when the change was planted in real data
   source: {
     case: string;
     split: string;
@@ -30,17 +33,18 @@ export type Replay = {
   };
   alert: { dataset: string; metric: string; week: string };
   change: number;
+  times: number | null; // value over usual, when the rise is too big for a percentage
   value: number;
   baseline: number;
   baseline_weeks: number;
   series: { week: string; value: number | null }[];
   series_weeks: { before: number; after: number };
-  event: { name: string; start: string; source: string };
+  event: { name: string; start: string; source: string } | null;
   log: LogLine[];
   suspects: Suspect[];
   verdict: {
     cause_type: string;
-    number_wrong: boolean;
+    number: "right" | "wrong" | "redefined";
     label: string;
     text: string;
     owners: string[];
@@ -49,6 +53,12 @@ export type Replay = {
   };
   message: string;
   counts: { checks: number; checks_passed: number; tool_calls: number; loop_steps: number };
+};
+
+export type Replays = {
+  // the cases every run got fully right with high confidence, which the stories come from
+  chosen: { right: number; total: number; split: string; runs: number };
+  replays: Replay[];
   credits: { name: string; licence: string }[];
 };
 
@@ -108,7 +118,10 @@ export type Failure = {
   extras?: { label: string; text: string }[];
 };
 
-export const replay = replayJson as Replay;
+const page = replaysJson as Replays;
+export const replays = page.replays;
+export const chosen = page.chosen;
+export const credits = page.credits;
 export const scoreboard = scoreboardJson as Scoreboard;
 export const failures = failuresJson as Failure[];
 

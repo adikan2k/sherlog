@@ -5,6 +5,7 @@ only database is the toy one."""
 import json
 import re
 from datetime import date
+from types import SimpleNamespace
 
 import duckdb
 import pytest
@@ -12,7 +13,10 @@ import pytest
 import scripts.export_site_data as export
 from agent.paths import repo_root
 from scripts.export_site_data import (
+    STORIES,
     _scoreboard,
+    check_chosen,
+    fully_right,
     log_lines,
     main,
     parse_credits,
@@ -154,6 +158,139 @@ def test_a_struck_hypothesis_never_shows_the_models_note():
     out = suspects(inv, inv["evidence"], causes=CAUSES)
 
     assert MODEL_NOTE not in json.dumps(out)
+
+
+def _data_bug_inv() -> dict:
+    """A unit jump: two checks failed on order_items, and a segment also passed its test."""
+    inv = _inv()
+    inv["checks"] = [
+        {"check": "pipeline_log", "table": "order_items", "passed": True},
+        {"check": "units", "table": "order_items", "passed": False},
+        {"check": "precision", "table": "order_items", "passed": False},
+    ]
+    inv["answer"] = {"cause_type": "pipeline_data_bug"}
+    inv["evidence"]["ev-20"] = {
+        "label": "order_items: data checks",
+        "function": None,
+        "result": {
+            "checks": [
+                {"check": "pipeline_log", "passed": True},
+                {"check": "units", "passed": False},
+                {"check": "precision", "passed": False},
+            ]
+        },
+    }
+    bug, segment, quiet = (dict(inv["hypotheses"][i]) for i in (0, 1, 2))
+    bug |= {"cause_type": "pipeline_data_bug", "object": "order_items", "cites": ["ev-20"]}
+    segment |= {
+        "id": "c1",
+        "source": None,
+        "label": "supported",
+        "cites": ["ev-10"],
+        "pairs": [{"dimension": "seller_state", "segment": "SP"}],
+        "rule_note": None,
+    }
+    inv["hypotheses"] = [bug, segment, quiet | {"id": "c2"}]
+    return inv
+
+
+def test_a_passing_theory_that_is_not_the_answer_is_shown_as_that():
+    inv = _data_bug_inv()
+    out = suspects(inv, inv["evidence"], causes=CAUSES)
+
+    assert [(s["id"], s["state"]) for s in out] == [
+        ("dashboard", "struck"),
+        ("c2", "open"),
+        ("c1", "passed"),  # its test passed, but the answer is a data bug
+        ("pipeline", "supported"),
+        ("h1", "supported"),
+    ]
+    by_id = {s["id"]: s for s in out}
+    assert by_id["pipeline"]["reason"] == "2 of 3 data checks failed: units and precision"
+    assert "seller_state = SP" in by_id["c1"]["title"]
+
+
+def test_the_reason_for_a_data_bug_is_the_checks_it_cites():
+    inv = _data_bug_inv()
+    h1 = next(s for s in suspects(inv, inv["evidence"], causes=CAUSES) if s["id"] == "h1")
+    assert h1["reason"] == "2 of 3 data checks on order_items failed: units and precision"
+
+    for check in inv["evidence"]["ev-20"]["result"]["checks"]:
+        check["passed"] = True
+    h1 = next(s for s in suspects(inv, inv["evidence"], causes=CAUSES) if s["id"] == "h1")
+    assert h1["reason"] == "all 3 data checks on order_items passed"
+
+
+def test_the_reason_for_a_definition_change_is_the_new_version():
+    inv = _inv()
+    inv["answer"] = {"cause_type": "definition_change"}
+    inv["evidence"]["ev-21"] = {
+        "label": "revenue: definition versions (config)",
+        "function": None,
+        "result": {
+            "metric": "revenue",
+            "current_version": 2,
+            "versions": [{"version": 2, "valid_from": "2018-08-13"}],
+        },
+    }
+    inv["hypotheses"][0] |= {"cause_type": "definition_change", "cites": ["ev-21"]}
+    h1 = next(s for s in suspects(inv, inv["evidence"], causes=CAUSES) if s["id"] == "h1")
+    assert h1["reason"] == "version 2 of revenue took effect on 2018-08-13"
+
+
+def test_no_real_change_says_whether_the_total_left_its_band():
+    inv = _inv()
+    inv["baseline"]["status"] = "no_real_change"
+    c1 = next(s for s in suspects(inv, inv["evidence"], causes=CAUSES) if s["id"] == "c1")
+    assert c1["reason"] == (
+        "left open: the total moved -47.3%, inside its normal band, but a segment was flagged"
+    )
+
+
+def test_an_unknown_cause_is_named_by_its_segments_or_object_not_the_evals_words():
+    inv = _data_bug_inv()
+    causes = CAUSES | {"unknown": "a planted business change with no supporting document"}
+    inv["hypotheses"][0] |= {"cause_id": "unknown", "source": None}
+    by_id = {s["id"]: s["title"] for s in suspects(inv, inv["evidence"], causes=causes)}
+    assert by_id["h1"] == "Pipeline / data bug: order_items"
+    assert by_id["c1"] == "Internal business change: seller_state = SP"
+
+
+def test_a_tiny_share_is_not_rounded_to_nothing():
+    test = {"verdict": "does_not_explain", "restored_change": -0.408, "share": 0.00175}
+    assert "usually hold 0.2% of revenue" in put_back_reason(test, "revenue")
+
+
+def _scored(cause=True, where=True, owner=True, confidence="high"):
+    return SimpleNamespace(cause_type_ok=cause, where_top1=where, owner_ok=owner), confidence
+
+
+def test_fully_right_needs_every_run_right_and_sure():
+    runs = {
+        "a": [_scored(), _scored(), _scored()],
+        "b": [_scored(), _scored(cause=False), _scored()],
+        "c": [_scored(), _scored(confidence="low"), _scored()],
+        "d": [_scored(owner=False)] * 3,
+        "e": [_scored(where=False)] * 3,
+    }
+    assert fully_right(runs) == {"a"}
+
+
+def test_a_story_outside_the_fully_right_set_stops_the_export(capsys):
+    with pytest.raises(SystemExit) as stop:
+        check_chosen(STORIES, {s.case for s in STORIES[1:]})
+    assert stop.value.code == 2
+    assert STORIES[0].case in capsys.readouterr().err
+    check_chosen(STORIES, {s.case for s in STORIES})
+
+
+def test_the_stories_are_the_four_decided():  # D-081
+    assert [(s.slug, s.case) for s in STORIES] == [
+        ("strike", "real-002"),
+        ("promotion", "dev-076"),
+        ("unit-jump", "dev-018"),
+        ("currency", "dev-026"),
+    ]
 
 
 def test_log_lines_follow_the_trace_and_name_the_rule_out_by_effect():
@@ -349,7 +486,7 @@ def test_weekly_window_on_toy(toy_db, toy_config):
 def test_a_missing_input_names_the_file(tmp_path, capsys):
     missing = tmp_path / "nope" / "real-002_agent_r0.json"
     with pytest.raises(SystemExit) as stop:
-        main(["--run-file", str(missing), "--out", str(tmp_path / "out")])
+        main(["--runs-dir", str(missing.parent), "--out", str(tmp_path / "out")])
 
     assert stop.value.code == 2
     assert str(missing) in capsys.readouterr().err
@@ -424,7 +561,7 @@ def test_a_malformed_run_file_exits_naming_it(tmp_path, capsys):
     _write_runs(tmp_path / "runs", '{"broken":')
     run = tmp_path / "runs" / "real-002_agent_r0.json"
     with pytest.raises(SystemExit) as stop:
-        main(["--run-file", str(run), "--out", str(tmp_path / "out")])
+        main(["--runs-dir", str(run.parent), "--out", str(tmp_path / "out")])
 
     assert stop.value.code == 2
     assert str(run) in capsys.readouterr().err
@@ -455,10 +592,9 @@ REPLAY_KEYS = {
         "runs_confidence",
     },
     "alert": {"dataset", "metric", "week"},
-    "event": {"name", "start", "source"},
     "verdict": {
         "cause_type",
-        "number_wrong",
+        "number",
         "label",
         "text",
         "owners",
@@ -477,7 +613,11 @@ REPLAY_TOP = {
     "log",
     "suspects",
     "message",
-    "credits",
+    "slug",
+    "name",
+    "real",
+    "times",
+    "event",
     *REPLAY_KEYS,
 }
 SCORE_TOP = {"target", "cases", "rows", "paired", "kinds", "transfer", "latency", "sources"}
@@ -498,13 +638,21 @@ ROW_KEYS = {
 
 def test_site_data_has_every_key_the_pages_read():
     data = repo_root() / "site" / "data"
-    replay = json.loads((data / "replay.json").read_text(encoding="utf-8"))
-    assert REPLAY_TOP <= replay.keys()
-    for key, inner in REPLAY_KEYS.items():
-        assert inner <= replay[key].keys(), key
-    assert all({"kind", "text", "ms"} <= x.keys() for x in replay["log"])
-    suspect_keys = {"id", "title", "by", "kind", "state", "reason"}
-    assert all(suspect_keys <= x.keys() for x in replay["suspects"])
+    page = json.loads((data / "replays.json").read_text(encoding="utf-8"))
+    assert {"right", "total", "split", "runs"} == page["chosen"].keys()
+    assert all({"name", "licence"} <= c.keys() for c in page["credits"])
+    assert [r["slug"] for r in page["replays"]] == [s.slug for s in STORIES]
+    for replay in page["replays"]:
+        assert REPLAY_TOP <= replay.keys()
+        for key, inner in REPLAY_KEYS.items():
+            assert inner <= replay[key].keys(), key
+        assert all({"kind", "text", "ms"} <= x.keys() for x in replay["log"])
+        suspect_keys = {"id", "title", "by", "kind", "state", "reason"}
+        assert all(suspect_keys <= x.keys() for x in replay["suspects"])
+        assert (replay["event"] is not None) == replay["real"]
+        assert replay["verdict"]["confidence"] == "high"
+        assert replay["source"]["runs_agreeing"] == replay["source"]["runs_total"]
+        assert any(p["week"] == replay["alert"]["week"] for p in replay["series"])
     score = json.loads((data / "scoreboard.json").read_text(encoding="utf-8"))
     assert SCORE_TOP <= score.keys()
     assert all(ROW_KEYS <= r.keys() for r in score["rows"])

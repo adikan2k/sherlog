@@ -1,7 +1,7 @@
 # Sherlog's website
 
-A static Next.js site (decision D-078 in `docs/DECISIONS.md`): it replays run 1 of the
-truckers' strike investigation as saved, and shows the scoreboard, the failure log and how
+A static Next.js site (decision D-078 in `docs/DECISIONS.md`): it replays four
+saved investigations (D-081), each the first of its three runs, and shows the scoreboard, the failure log and how
 Sherlog works. It never calls a model or runs a query.
 
 ## Run it

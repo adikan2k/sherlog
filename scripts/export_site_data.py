@@ -1,4 +1,4 @@
-"""Write the website's data files (D-078): site/data/replay.json, scoreboard.json and
+"""Write the website's data files (D-078): site/data/replays.json, scoreboard.json and
 failures.json. This is the only place the site's numbers come from: a saved run file and its
 trace, the committed result reports, docs/FAILURES.md, the event calendar, and the weekly
 series computed by Sherlog's own code over the Olist database (opened read-only).
@@ -17,6 +17,7 @@ import re
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -26,16 +27,36 @@ import yaml
 from agent.config import DatasetConfig, load_config
 from agent.graph import _message
 from agent.metrics import week_of, weekly_series
-from agent.paths import base_db, context_src_dir, data_dir, dataset_dir, repo_root
+from agent.paths import base_db, context_src_dir, data_dir, repo_root
 from agent.record import Investigation
 from agent.report import VERDICTS
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 from agent.summary import cause_ids
+from evals.cli import _build
+from evals.recipes import load_case
+from evals.score import score_case
 
-CASE = "real-002"
-SPLIT = "dev"  # real-002 is a development case: thresholds were tuned on this split
+SPLIT = "dev"  # every story is a development case: thresholds were tuned on this split
 DATASET = "olist"
-EVENT_ID = "truckers_strike_2018"
+
+
+@dataclass(frozen=True)
+class Story:
+    slug: str
+    case: str
+    name: str
+    event_id: str | None = None  # a real event's entry in the calendar; None when planted
+
+
+# The four stories the site replays, in the order the switcher shows them (D-081).
+STORIES = [
+    Story("strike", "real-002", "A truckers' strike", "truckers_strike_2018"),
+    Story("promotion", "dev-076", "A promotion ended"),
+    Story("unit-jump", "dev-018", "A unit jump"),
+    Story("currency", "dev-026", "A currency switch"),
+]
+CASES = repo_root() / "evals" / "cases" / SPLIT
+TIMES = 2.0  # a rise of 200% or more is shown as "n times" instead of a percentage
 WEEKS_BEFORE = HISTORY_MAX  # the weeks the normal band is learned from
 WEEKS_AFTER = 4
 # D-059: the agent had to beat B1+ on held-out cause type by this margin. It is not in any
@@ -60,6 +81,13 @@ ROWS = {
     "adtributor": ("Adtributor", "a classical root-cause attribution method"),
 }
 WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}
+
+
+def number_is(cause_type: str | None) -> str:
+    """What the verdict says about the number itself: wrong, redefined or right."""
+    if cause_type in WRONG_NUMBER:
+        return "wrong"
+    return "redefined" if cause_type == "definition_change" else "right"
 
 
 @contextmanager
@@ -111,9 +139,13 @@ def _title(h: dict, inv: dict, causes: dict[str, str]) -> str:
         change = next((c for c in inv.get("changes", []) if c["id"] == h["source"]), None)
         if change:
             return f"{_type_name(ct)}: {change['summary']} ({change['id']}, simulated change log)"
-    if h.get("cause_id") in causes:
+    # "unknown" is the eval's id for a change with no document: its wording is not a cause
+    if h.get("cause_id") != "unknown" and h.get("cause_id") in causes:
         return f"{_type_name(ct)}: {causes[h['cause_id']]}"
-    return _type_name(ct)
+    if h.get("pairs"):
+        where = ", ".join(f"{p['dimension']} = {p['segment']}" for p in h["pairs"])
+        return f"{_type_name(ct)}: {where}"
+    return f"{_type_name(ct)}: {h['object']}" if h.get("object") else _type_name(ct)
 
 
 _VERDICT_WORDS = {
@@ -130,7 +162,12 @@ def put_back_reason(test: dict, metric: str) -> str:
     if test.get("verdict") == "cannot_run" or test.get("restored_change") is None:
         return f"code could not run the put-back test: {test.get('reason') or 'no result'}"
     share = test.get("share")
-    held = f"segments that hold {share:.0%} of {metric}" if share is not None else "the segments"
+    digits = 1 if share is not None and share < 0.01 else 0
+    held = (
+        f"segments that usually hold {share:.{digits}%} of {metric}"
+        if share is not None
+        else "the segments"
+    )
     text = (
         f"putting back {held} at their usual level gives {test['restored_change']:+.1%} "
         f"against the baseline; code's verdict: "
@@ -142,20 +179,50 @@ def put_back_reason(test: dict, metric: str) -> str:
     return text
 
 
+def _checks_reason(checks: list[dict], on: str = "") -> str:
+    """'2 of 3 data checks on order_items failed: units and precision', or that all passed."""
+    failed = list(dict.fromkeys(c["check"] for c in checks if not c.get("passed")))
+    on = f" on {on}" if on else ""
+    if not failed:
+        return f"all {len(checks)} data checks{on} passed"
+    n = sum(1 for c in checks if not c.get("passed"))
+    return f"{n} of {len(checks)} data checks{on} failed: {' and '.join(failed)}"
+
+
+def _cited(h: dict, evidence: dict, key: str) -> dict | None:
+    """The first result holding `key` among the evidence a hypothesis cites."""
+    for ev_id in h.get("cites") or []:
+        result = (evidence.get(ev_id) or {}).get("result")
+        if isinstance(result, dict) and result.get(key):
+            return result
+    return None
+
+
 def _reason(h: dict, inv: dict, evidence: dict) -> str:
+    """Why a theory stands or fell, from code's own evidence; never the model's note."""
+    ct = h["cause_type"]
+    if ct == "pipeline_data_bug" and (found := _cited(h, evidence, "checks")):
+        return _checks_reason(found["checks"], h.get("object") or "")
+    if ct == "definition_change" and (found := _cited(h, evidence, "versions")):
+        new = found["versions"][-1]
+        return f"version {new['version']} of {found['metric']} took effect on {new['valid_from']}"
     test = _put_back(h, evidence)
     if test is not None:
         return put_back_reason(test, inv["alert"]["metric"])
-    if h["cause_type"] == "no_real_change":
+    if ct == "no_real_change":
         b = inv["baseline"]
-        return f"left open: the total moved {b['change']:+.1%}, outside its normal band"
+        moved = f"left open: the total moved {b['change']:+.1%}, "
+        if b["status"] == "moved":
+            return moved + "outside its normal band"
+        return moved + "inside its normal band, but a segment was flagged"
     return "code's tests did not decide it"
 
 
 def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) -> list[dict]:
-    """Each theory with its state and a reason written by code. Code's two checks first,
-    then the hypotheses (the agent's, and code's own counter-hypotheses): ruled out, then left
-    open, then supported last."""
+    """Each theory with its state and a reason written by code: ruled out, then left open,
+    then those that passed their test but are not the answer, then supported last. Within a
+    state, code's two checks come before the hypotheses (the agent's, and code's own
+    counter-hypotheses)."""
     causes = cause_ids() if causes is None else causes
     checks = inv["checks"]
     passed = sum(1 for c in checks if c.get("passed"))
@@ -167,9 +234,7 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
             "by": "code",
             "kind": "check",
             "state": "struck" if passed == len(checks) else "supported",
-            "reason": f"{passed} of {len(checks)} data checks passed"
-            if passed < len(checks)
-            else f"all {len(checks)} data checks passed",
+            "reason": _checks_reason(checks),
         },
         {
             "id": "dashboard",
@@ -182,10 +247,15 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
             + " the metric's official definition",
         },
     ]
-    state = {"ruled_out": "struck", "supported": "supported"}
-    order = {"struck": 0, "open": 1, "supported": 2}
-    hyps = sorted(inv["hypotheses"], key=lambda h: order[state.get(h["label"], "open")])
-    for h in hyps:
+    answer = (inv.get("answer") or {}).get("cause_type")
+
+    def state(h: dict) -> str:
+        if h["label"] == "supported":
+            # more than one theory can pass its test: only the answer's kind is the answer
+            return "supported" if answer in (None, h["cause_type"]) else "passed"
+        return "struck" if h["label"] == "ruled_out" else "open"
+
+    for h in inv["hypotheses"]:
         out.append(
             {
                 "id": h["id"],
@@ -193,11 +263,12 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
                 # agent/verify.py names its own counter-hypotheses c1, c2, ...
                 "by": "code" if h["id"].startswith("c") else "agent",
                 "kind": "hypothesis",
-                "state": state.get(h["label"], "open"),
+                "state": state(h),
                 "reason": _reason(h, inv, evidence),
             }
         )
-    return out
+    order = {"struck": 0, "open": 1, "passed": 2, "supported": 3}
+    return sorted(out, key=lambda x: order[x["state"]])
 
 
 def _stage_text(node: str, inv: dict, line: dict, before: int) -> str:
@@ -571,9 +642,66 @@ def _relative(p: Path) -> str:
     return p.name
 
 
-def _replay(run_file: Path, runs: list[Path], loaded: dict, trace_file: Path, db: Path) -> dict:
-    """`loaded` maps each run file to its parsed JSON (read and checked in main)."""
-    raw = loaded[run_file]
+def fully_right(runs: dict[str, list[tuple]]) -> set[str]:
+    """The cases whose every run, given as (score, confidence), named the right cause, place
+    and owner with high confidence: what a story must be to be replayed (D-081)."""
+    return {
+        case
+        for case, scored in runs.items()
+        if all(
+            s.cause_type_ok and s.where_top1 and s.owner_ok and confidence == "high"
+            for s, confidence in scored
+        )
+    }
+
+
+def _scored_runs(runs_dir: Path, n: int) -> dict[str, list[tuple]]:
+    """Every development case's saved runs, scored again by the eval's own scorer."""
+    out = {}
+    for path in sorted(CASES.glob("*.yaml")):
+        with _reading(path):
+            case = load_case(path)
+        if case.dataset != DATASET:
+            continue
+        out[case.id] = []
+        for k in range(n):
+            run = runs_dir / f"{case.id}_agent_r{k}.json"
+            with _reading(run):
+                inv = Investigation.model_validate_json(run.read_text(encoding="utf-8"))
+                out[case.id].append((score_case(case, inv), inv.answer.confidence))
+    return out
+
+
+def check_chosen(stories: list[Story], right: set[str]) -> None:
+    """The page says its stories come from the fully right cases, so they must (D-081)."""
+    wrong = [s.case for s in stories if s.case not in right]
+    if wrong:
+        print(
+            f"not right with high confidence in every run, so not a story: {', '.join(wrong)}",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
+
+def _event(story: Story) -> dict | None:
+    if story.event_id is None:
+        return None
+    events_file = context_src_dir(DATASET) / "events.yaml"
+    with _reading(events_file):
+        events = yaml.safe_load(events_file.read_text("utf-8"))
+        event = next(e for e in events["events"] if e["id"] == story.event_id)
+    return {"name": event["name"], "start": str(event["start"]), "source": event["source"]}
+
+
+def _replay(story: Story, runs_dir: Path, n: int) -> dict:
+    runs = [runs_dir / f"{story.case}_agent_r{k}.json" for k in range(n)]
+    trace_file = runs_dir / "traces" / f"{runs[0].stem}.jsonl"
+    for path in [*runs, trace_file]:
+        if not path.is_file():
+            print(f"missing input: {path}", file=sys.stderr)
+            raise SystemExit(2)
+    run_file = runs[0]
+    raw = _read_json(run_file)
     with _reading(run_file):
         inv = Investigation.model_validate(raw)
         week = date.fromisoformat(raw["alert"]["week_start"])
@@ -581,30 +709,38 @@ def _replay(run_file: Path, runs: list[Path], loaded: dict, trace_file: Path, db
         trace = [json.loads(x) for x in trace_file.read_text(encoding="utf-8").splitlines() if x]
     others = []
     for p in runs:
+        loaded = _read_json(p)
         with _reading(p):
-            others.append((loaded[p]["answer"]["cause_type"], loaded[p]["answer"]["confidence"]))
-    events_file = context_src_dir(DATASET) / "events.yaml"
-    with _reading(events_file):
-        events = yaml.safe_load(events_file.read_text("utf-8"))
-        event = next(e for e in events["events"] if e["id"] == EVENT_ID)
-    config = load_config(dataset_dir(DATASET))
+            others.append((loaded["answer"]["cause_type"], loaded["answer"]["confidence"]))
+    case_file = CASES / f"{story.case}.yaml"
+    with _reading(case_file):  # the case's own database and definitions, as the run saw them
+        case, config, built = _build(case_file)
+        real = case.template == "real_event"
+        db = base_db(DATASET) if real else built.db_path
+        config = load_config(built.config_dir)
     with _reading(db), duckdb.connect(str(db), read_only=True) as con:
         series = weekly_window(con, config, raw["alert"]["metric"], week, WEEKS_BEFORE, WEEKS_AFTER)
     with _reading(run_file):
-        return _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, series)
+        return {
+            "slug": story.slug,
+            "name": story.name,
+            "real": real,
+            **_replay_data(raw, inv, story, runs, others, trace_file, trace, series),
+        }
 
 
-def _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, series) -> dict:
+def _replay_data(raw, inv, story, runs, others, trace_file, trace, series) -> dict:
     cause = raw["answer"]["cause_type"]
     b = raw["baseline"]
     answer = raw["answer"]
+    rise = b["change_as"] == "relative" and b["change"] >= TIMES
     return {
         "source": {
-            "case": CASE,
+            "case": story.case,
             "split": SPLIT,
-            "run_file": _relative(run_file),
+            "run_file": _relative(runs[0]),
             "trace_file": _relative(trace_file),
-            "run_index": runs.index(run_file) + 1,
+            "run_index": 1,
             "runs_total": len(runs),
             "runs_agreeing": sum(1 for c, _ in others if c == cause),
             "runs_confidence": sorted({conf for _, conf in others}),
@@ -615,21 +751,18 @@ def _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, ser
             "week": raw["alert"]["week_start"],
         },
         "change": b["change"],
+        "times": b["value"] / b["baseline"] if rise else None,
         "value": b["value"],
         "baseline": b["baseline"],
         "baseline_weeks": BASELINE_WEEKS,
         "series": series,
         "series_weeks": {"before": WEEKS_BEFORE, "after": WEEKS_AFTER},
-        "event": {
-            "name": event["name"],
-            "start": str(event["start"]),
-            "source": event["source"],
-        },
+        "event": _event(story),
         "log": log_lines(raw, trace),
         "suspects": suspects(raw, raw["evidence"]),
         "verdict": {
             "cause_type": cause,
-            "number_wrong": cause in WRONG_NUMBER,
+            "number": number_is(cause),
             "label": _type_name(cause),
             "text": VERDICTS[cause].split(" -- ")[1],
             "owners": answer["owners"],
@@ -649,45 +782,39 @@ def _replay_data(raw, inv, run_file, runs, others, trace_file, trace, event, ser
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument(
-        "--run-file",
+        "--runs-dir",
         type=Path,
-        default=data_dir() / "runs" / "eval" / DATASET / f"{CASE}_agent_r0.json",
+        default=data_dir() / "runs" / "eval" / DATASET,
+        help="the saved agent runs of the development cases",
     )
     p.add_argument("--out", type=Path, default=repo_root() / "site" / "data")
-    p.add_argument("--runs", type=int, default=3, help="runs of the case to count agreement over")
+    p.add_argument("--runs", type=int, default=3, help="runs of each case")
     args = p.parse_args(argv)
 
-    run_file: Path = args.run_file
-    stem = run_file.stem.rsplit("_r", 1)[0]
-    runs = [run_file.with_name(f"{stem}_r{i}.json") for i in range(args.runs)]
-    trace_file = run_file.parent / "traces" / f"{run_file.stem}.jsonl"
-    db = base_db(DATASET)
-    for path in [*runs, trace_file]:
+    replays = [_replay(story, args.runs_dir, args.runs) for story in STORIES]
+    for path in [HELDOUT, COLUMNS, CASCADE, TRANSFER, FAILURES, LICENSES]:
         if not path.is_file():
             print(f"missing input: {path}", file=sys.stderr)
             raise SystemExit(2)
-    loaded = {p: _read_json(p) for p in runs}
-    inputs = [
-        db,
-        HELDOUT,
-        COLUMNS,
-        CASCADE,
-        TRANSFER,
-        FAILURES,
-        LICENSES,
-    ]
-    for path in inputs:
-        if not path.is_file():
-            print(f"missing input: {path}", file=sys.stderr)
-            raise SystemExit(2)
-
-    replay = _replay(run_file, runs, loaded, trace_file, db)
+    scored = _scored_runs(args.runs_dir, args.runs)
+    right = fully_right(scored)
+    check_chosen(STORIES, right)
     with _reading(LICENSES):
-        replay["credits"] = parse_credits(LICENSES.read_text(encoding="utf-8"))
+        credits = parse_credits(LICENSES.read_text(encoding="utf-8"))
+    page = {
+        "chosen": {
+            "right": len(right),
+            "total": len(scored),
+            "split": SPLIT,
+            "runs": args.runs,
+        },
+        "replays": replays,
+        "credits": credits,
+    }
     scoreboard = _scoreboard()
     with _reading(FAILURES):
         failures = parse_failures(FAILURES.read_text(encoding="utf-8"))
-    out = {"replay.json": replay, "scoreboard.json": scoreboard, "failures.json": failures}
+    out = {"replays.json": page, "scoreboard.json": scoreboard, "failures.json": failures}
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in out.items():
         (args.out / name).write_text(

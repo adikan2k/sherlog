@@ -5,10 +5,20 @@
 import { animate } from "motion";
 import { useEffect, useRef } from "react";
 
-import { pct } from "@/lib/format";
+import { pct, times } from "@/lib/format";
 import { EASE_OUT, motionAllowed } from "@/lib/motion";
 
-export function CountDown({ value, className }: { value: number; className?: string }) {
+// `unit` is how the number is written: a percentage, or "n times" for a very large rise.
+export function CountDown({
+  value,
+  unit = "pct",
+  className,
+}: {
+  value: number;
+  unit?: "pct" | "times";
+  className?: string;
+}) {
+  const write = unit === "times" ? times : pct;
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -17,25 +27,25 @@ export function CountDown({ value, className }: { value: number; className?: str
       el.removeAttribute("data-pending");
       return;
     }
-    el.textContent = pct(0);
+    el.textContent = write(0);
     el.removeAttribute("data-pending");
     const controls = animate(0, value, {
       duration: 0.9,
       ease: EASE_OUT,
       onUpdate: (v) => {
-        el.textContent = pct(v);
+        el.textContent = write(v);
       },
     });
     return () => {
       controls.stop();
-      el.textContent = pct(value);
+      el.textContent = write(value);
     };
-  }, [value]);
+  }, [value, write]);
   return (
     <>
-      <span className="sr-only">{pct(value)}</span>
+      <span className="sr-only">{write(value)}</span>
       <span ref={ref} aria-hidden data-pending="" className={className}>
-        {pct(value)}
+        {write(value)}
       </span>
     </>
   );

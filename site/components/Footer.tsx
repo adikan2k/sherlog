@@ -1,4 +1,4 @@
-import { REPO_URL, replay } from "@/lib/data";
+import { REPO_URL, credits } from "@/lib/data";
 
 export function Footer() {
   return (
@@ -6,7 +6,7 @@ export function Footer() {
       <div className="page-width flex flex-col gap-3 py-10 text-xs leading-relaxed text-dim">
         <p>
           Data:{" "}
-          {replay.credits.map((c, i) => (
+          {credits.map((c, i) => (
             <span key={c.name}>
               {i > 0 && "; "}
               {c.name}, licensed {c.licence}

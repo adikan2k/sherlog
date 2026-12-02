@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 const TAG: Record<Suspect["state"], string> = {
   struck: "ruled out",
   open: "left open",
+  passed: "passed its test, not the answer",
   supported: "supported",
 };
 
@@ -38,6 +39,7 @@ export function Suspects({ items }: { items: Suspect[] }) {
                 "font-display text-2xl leading-tight font-bold text-balance [font-stretch:85%] sm:text-3xl lg:text-4xl 2xl:text-5xl",
                 s.state === "struck" && "text-muted-foreground",
                 s.state === "open" && "text-muted-foreground",
+                s.state === "passed" && "text-foreground",
                 s.state === "supported" && "text-primary",
               )}
             >

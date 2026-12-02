@@ -1,6 +1,6 @@
 import { CountDown } from "@/components/CountDown";
 import { buttonVariants } from "@/components/ui/button";
-import type { Replay } from "@/lib/data";
+import { chosen, type Replay } from "@/lib/data";
 import { capital, count, weekLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -18,13 +18,18 @@ export function Hero({ r }: { r: Replay }) {
           {capital(r.alert.dataset)}
         </p>
         <p className="mt-4 font-display text-[clamp(5.5rem,22vw,26rem)] leading-[0.8] font-black tracking-tight whitespace-nowrap tabular-nums [font-stretch:62%] lg:text-[clamp(5.5rem,17vw,26rem)]">
-          <CountDown value={r.change} />
+          {r.times === null ? (
+            <CountDown value={r.change} />
+          ) : (
+            <CountDown value={r.times} unit="times" />
+          )}
         </p>
       </div>
       <div className="flex max-w-2xl flex-col gap-8 lg:pb-4">
         <div className="flex flex-col gap-4">
           <h1 className="text-2xl leading-snug text-balance text-foreground sm:text-3xl">
-            {capital(r.alert.metric)} fell to {count(r.value)} against a usual{" "}
+            {capital(r.alert.metric)} {r.change < 0 ? "fell" : "rose"} to {count(r.value)} against
+            a usual{" "}
             {count(r.baseline)}.
           </h1>
           <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -44,13 +49,14 @@ export function Hero({ r }: { r: Replay }) {
           </a>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Run {s.run_index} of {s.runs_total}, replayed as saved: the first run, so none was
-          picked for looking good. {agreed} reached the same verdict, with{" "}
-          {s.runs_confidence.join(" or ")} confidence. This is{" "}
-          {s.split === "dev"
-            ? "a development case, one of the set Sherlog's thresholds were tuned on"
-            : `a ${s.split} case`}
-          ; the held-out score is below.
+          {r.real
+            ? "A real event in real data. "
+            : "Simulated: this change was planted in real data, so the right answer is known. "}
+          Run {s.run_index} of {s.runs_total}, replayed as saved; {agreed.toLowerCase()} reached
+          the same verdict, with {s.runs_confidence.join(" or ")} confidence. The story was
+          chosen because Sherlog got it right: it is one of the {chosen.right} of {chosen.total}{" "}
+          development cases, the set its thresholds were tuned on, that every run got fully
+          right with high confidence. The held-out score is below.
         </p>
       </div>
     </section>

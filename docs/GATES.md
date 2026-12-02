@@ -2104,3 +2104,17 @@ log ends at the approval pause. anime.js is pinned to v4. shadcn's token names c
 direction D's values. Pages are `<route>/index.html`. The owner widened the page to use large
 monitors. Check against the production build (`site-static` in `.claude/launch.json`): the
 dev server can keep a stale script in the browser.
+
+**Four stories instead of one (D-081, 2026-12-02).** `site/data/replays.json` replaced
+`replay.json`: `{chosen, replays, credits}`. `STORIES` in the exporter names the four cases;
+`_replay` reads each one's three runs, its trace and its own case database (built by the eval's
+builder, so a planted case's graph shows the planted change), and `_scored_runs` scores all 115
+development cases' runs again with the eval's scorer. `fully_right` keeps the cases whose every
+run named the right cause, place and owner with high confidence (66), and `check_chosen` stops
+the export if a story is not among them. `suspects` gained the state `passed`: a theory whose
+test passed but whose kind is not the answer's (the unit jump has three). On the site,
+`ReplayPage` is the old home page as a component, `StorySwitcher` links the four, and
+`app/replay/[slug]` makes one static page per story. Worked example: `dev-076`, revenue −29.3%,
+inside the total's normal band; putting the credit-card orders back gives −1.1% (`explains`), so
+the ended promotion (CHG-0062) is amber; Bahia's new account manager gives −40.8% and is struck.
+

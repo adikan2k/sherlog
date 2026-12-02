@@ -11,6 +11,9 @@ function signed(x: number, digits: number): string {
 /** -0.473 -> "−47.3%" */
 export const pct = (x: number, digits = 1) => `${signed(x * 100, digits)}%`;
 
+/** 11.51 -> "11.5\u00d7" */
+export const times = (x: number) => `${x.toFixed(1)}\u00d7`;
+
 /** 0.012 -> "+1.2 points" */
 export const points = (x: number) => `${signed(x * 100, 1)} points`;
 

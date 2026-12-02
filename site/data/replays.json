@@ -1,0 +1,1404 @@
+{
+  "chosen": {
+    "right": 66,
+    "total": 115,
+    "split": "dev",
+    "runs": 3
+  },
+  "replays": [
+    {
+      "slug": "strike",
+      "name": "A truckers' strike",
+      "real": true,
+      "source": {
+        "case": "real-002",
+        "split": "dev",
+        "run_file": "runs/eval/olist/real-002_agent_r0.json",
+        "trace_file": "runs/eval/olist/traces/real-002_agent_r0.jsonl",
+        "run_index": 1,
+        "runs_total": 3,
+        "runs_agreeing": 3,
+        "runs_confidence": [
+          "high"
+        ]
+      },
+      "alert": {
+        "dataset": "olist",
+        "metric": "orders",
+        "week": "2018-05-21"
+      },
+      "change": -0.47327394209354123,
+      "times": null,
+      "value": 946.0,
+      "baseline": 1796.0,
+      "baseline_weeks": 4,
+      "series": [
+        {
+          "week": "2018-01-01",
+          "value": 1371.0
+        },
+        {
+          "week": "2018-01-08",
+          "value": 1771.0
+        },
+        {
+          "week": "2018-01-15",
+          "value": 1734.0
+        },
+        {
+          "week": "2018-01-22",
+          "value": 1566.0
+        },
+        {
+          "week": "2018-01-29",
+          "value": 1571.0
+        },
+        {
+          "week": "2018-02-05",
+          "value": 1553.0
+        },
+        {
+          "week": "2018-02-12",
+          "value": 1611.0
+        },
+        {
+          "week": "2018-02-19",
+          "value": 1735.0
+        },
+        {
+          "week": "2018-02-26",
+          "value": 1881.0
+        },
+        {
+          "week": "2018-03-05",
+          "value": 1633.0
+        },
+        {
+          "week": "2018-03-12",
+          "value": 1589.0
+        },
+        {
+          "week": "2018-03-19",
+          "value": 1708.0
+        },
+        {
+          "week": "2018-03-26",
+          "value": 1464.0
+        },
+        {
+          "week": "2018-04-02",
+          "value": 1586.0
+        },
+        {
+          "week": "2018-04-09",
+          "value": 1551.0
+        },
+        {
+          "week": "2018-04-16",
+          "value": 1665.0
+        },
+        {
+          "week": "2018-04-23",
+          "value": 1670.0
+        },
+        {
+          "week": "2018-04-30",
+          "value": 1762.0
+        },
+        {
+          "week": "2018-05-07",
+          "value": 1971.0
+        },
+        {
+          "week": "2018-05-14",
+          "value": 1830.0
+        },
+        {
+          "week": "2018-05-21",
+          "value": 946.0
+        },
+        {
+          "week": "2018-05-28",
+          "value": 1081.0
+        },
+        {
+          "week": "2018-06-04",
+          "value": 1433.0
+        },
+        {
+          "week": "2018-06-11",
+          "value": 1512.0
+        },
+        {
+          "week": "2018-06-18",
+          "value": 1451.0
+        }
+      ],
+      "series_weeks": {
+        "before": 20,
+        "after": 4
+      },
+      "event": {
+        "name": "Brazil truckers' strike",
+        "start": "2018-05-21",
+        "source": "public reporting of the 2018 Brazil truck drivers' strike (began 2018-05-21)"
+      },
+      "log": [
+        {
+          "kind": "stage",
+          "text": "orders, week of 2018-05-21: 946 against a baseline of 1,796, -47.3%",
+          "ms": 2689.385
+        },
+        {
+          "kind": "stage",
+          "text": "read the change log: 5 entries near the week",
+          "ms": 9.238
+        },
+        {
+          "kind": "stage",
+          "text": "ran 14 data checks: 14 passed",
+          "ms": 6004.363
+        },
+        {
+          "kind": "stage",
+          "text": "compared the orders_weekly dashboard with the official definition: they match",
+          "ms": 2747.721
+        },
+        {
+          "kind": "stage",
+          "text": "scanned 20 segments: 5 moved outside their bands",
+          "ms": 11666.87
+        },
+        {
+          "kind": "stage",
+          "text": "split the change across every dimension",
+          "ms": 24576.367
+        },
+        {
+          "kind": "stage",
+          "text": "the rules looked for a known cause",
+          "ms": 11397.053
+        },
+        {
+          "kind": "stage",
+          "text": "looked up the owner in the owners file",
+          "ms": 4.52
+        },
+        {
+          "kind": "stage",
+          "text": "wrote the rules' first answer",
+          "ms": 0.14
+        },
+        {
+          "kind": "stage",
+          "text": "the agent proposed 2 hypotheses",
+          "ms": 12.613
+        },
+        {
+          "kind": "stage",
+          "text": "the agent tested them with tools: 12 calls",
+          "ms": 64761.938
+        },
+        {
+          "kind": "call",
+          "text": "timing: orders: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: product_category = bed_bath_table: weekly orders against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: payment_type = credit_card: weekly orders against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: seller_state = SP: weekly orders against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: price_band = 50-100: weekly orders against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: orders: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "mix_within: seller_state: how each segment moved the orders",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back payment_type = credit_card, seller_state = SP, price_band = 50-100 at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: orders: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back price_band = 100-200, price_band = 0-50, price_band = 200+ at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "note",
+          "text": "the agent ruled out h2 during the test loop",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "code tested the theories and added 1 of its own",
+          "ms": 14361.555
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back product_category = bed_bath_table at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: orders: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "re-ran every query the supported cause cites: 5 of 5 gave the same result",
+          "ms": 29775.757
+        },
+        {
+          "kind": "stage",
+          "text": "classified the cause: External event",
+          "ms": 13254.121
+        },
+        {
+          "kind": "stage",
+          "text": "drafted the report",
+          "ms": 69.084
+        },
+        {
+          "kind": "stage",
+          "text": "waiting for a person to approve",
+          "ms": 0.21
+        }
+      ],
+      "suspects": [
+        {
+          "id": "pipeline",
+          "title": "A broken data pipeline",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "all 14 data checks passed"
+        },
+        {
+          "id": "dashboard",
+          "title": "A dashboard change",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "the orders_weekly dashboard matches the metric's official definition"
+        },
+        {
+          "id": "h2",
+          "title": "Internal business change: Refreshed product photos for bed bath table listings (CHG-0116, simulated change log)",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "struck",
+          "reason": "putting back segments that usually hold 8% of orders at their usual level gives -45.9% against the baseline; code's verdict: does not explain it"
+        },
+        {
+          "id": "c1",
+          "title": "No real change",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "left open: the total moved -47.3%, outside its normal band"
+        },
+        {
+          "id": "h1",
+          "title": "External event: the real truckers' strike in Brazil from 21 May 2018 (consistent with, not proven)",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "supported",
+          "reason": "putting back segments that usually hold 97% of orders at their usual level gives -1.7% against the baseline; code's verdict: explains part, and the rest fell -54.7% too"
+        }
+      ],
+      "verdict": {
+        "cause_type": "external_event",
+        "number": "right",
+        "label": "External event",
+        "text": "the number is right and something changed",
+        "owners": [
+          "commercial-analytics"
+        ],
+        "routing_reason": "a calendar event moved orders across the board; its owner should note it",
+        "confidence": "high"
+      },
+      "message": "SIMULATED Slack message (mock outbox, not a real channel)\n\nSherlog: orders for the week of 2018-05-21 changed -47.3% against its 4-week baseline. Verdict: external event -- the number is right and something changed. Routed to: commercial-analytics.\n\nSHERLOG investigation report  (agent: the model planned, code computed every number)\nMetric: orders   Week: 2018-05-21 to 2018-05-27   Dataset: olist\n\nVERDICT: external event -- the number is right and something changed\n   confidence: high (one cause survived (h1))\n\n1. Did it move?\n   This week 946   baseline 1,796 (median of the 4 weeks before)   change -47.3%\n   Normal range -18.4% to +31.4% (from 13 weeks): outside it, 6.5 spreads from the centre\n\n2. Is the data healthy?\n   [pass] pipeline_log  load_orders            every day has a successful run\n   [pass] pipeline_log  load_order_items       every day has a successful run\n   [pass] pipeline_log  load_order_payments    every day has a successful run\n   [pass] completeness  load_orders            no day is far below its usual row count\n   [pass] completeness  load_order_items       no day is far below its usual row count\n   [pass] completeness  load_order_payments    no day is far below its usual row count\n   [pass] duplicates    load_orders            every (order_id) value is unique\n   [pass] duplicates    load_order_items       every (order_id, order_item_id) value is unique\n   [pass] duplicates    load_order_payments    every (order_id, payment_sequential) value is unique\n   [pass] units         load_order_items       no numeric column changed scale\n   [pass] time_of_day   load_orders            each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_items       each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_payments    each day's rows fall at the usual times of day\n   [pass] precision     load_order_items       no numeric column lost or gained its fractions\n\n3. Where did it move?\n   (shares of the change against the four baseline weeks taken together)\n   1. price_band = 100-200   explains 32.2% of the change\n   2. price_band = 0-50   explains 21.5% of the change\n   3. price_band = 200+   explains 16.7% of the change\n\n4. What changed recently?  (possibly related; simulated change log)\n   CHG-0116  2018-05-26  business_change   business:product_category  Refreshed product photos for bed bath table listings (category-management)\n   CHG-0115  2018-05-18  business_change   business:customer_state  Started planning next quarter's campaign for customers in Florianopolis and its state (regional-ops)\n   CHG-0113  2018-05-12  business_change   business:product_category  Started planning next quarter's campaign for sports gear listings (category-management)\n   CHG-0112  2018-05-10  business_change   business:product_category  Refreshed product photos for beauty products listings (category-management)\n   CHG-0111  2018-05-09  business_change   business:customer_state  Updated the help page for customers in Belo Horizonte and its state (regional-ops)\n\n5. Who should act?\n   commercial-analytics\n   why: a calendar event moved orders across the board; its owner should note it\n\nThe change log, pipeline log and owners are simulated for this project.\nEvery number above is in the saved run file with the SQL that produced it.\n\n",
+      "counts": {
+        "checks": 14,
+        "checks_passed": 14,
+        "tool_calls": 14,
+        "loop_steps": 12
+      }
+    },
+    {
+      "slug": "promotion",
+      "name": "A promotion ended",
+      "real": false,
+      "source": {
+        "case": "dev-076",
+        "split": "dev",
+        "run_file": "runs/eval/olist/dev-076_agent_r0.json",
+        "trace_file": "runs/eval/olist/traces/dev-076_agent_r0.jsonl",
+        "run_index": 1,
+        "runs_total": 3,
+        "runs_agreeing": 3,
+        "runs_confidence": [
+          "high"
+        ]
+      },
+      "alert": {
+        "dataset": "olist",
+        "metric": "revenue",
+        "week": "2017-09-04"
+      },
+      "change": -0.2925698278918417,
+      "times": null,
+      "value": 103788.98000000005,
+      "baseline": 146712.68500000006,
+      "baseline_weeks": 4,
+      "series": [
+        {
+          "week": "2017-04-17",
+          "value": 98986.41999999985
+        },
+        {
+          "week": "2017-04-24",
+          "value": 104106.89999999986
+        },
+        {
+          "week": "2017-05-01",
+          "value": 117714.61
+        },
+        {
+          "week": "2017-05-08",
+          "value": 129732.69999999974
+        },
+        {
+          "week": "2017-05-15",
+          "value": 141838.63999999975
+        },
+        {
+          "week": "2017-05-22",
+          "value": 132787.58999999976
+        },
+        {
+          "week": "2017-05-29",
+          "value": 132167.51000000015
+        },
+        {
+          "week": "2017-06-05",
+          "value": 126555.15000000007
+        },
+        {
+          "week": "2017-06-12",
+          "value": 116956.75999999982
+        },
+        {
+          "week": "2017-06-19",
+          "value": 103756.49000000003
+        },
+        {
+          "week": "2017-06-26",
+          "value": 108627.5799999999
+        },
+        {
+          "week": "2017-07-03",
+          "value": 124421.41999999998
+        },
+        {
+          "week": "2017-07-10",
+          "value": 134663.7499999998
+        },
+        {
+          "week": "2017-07-17",
+          "value": 140897.33999999997
+        },
+        {
+          "week": "2017-07-24",
+          "value": 130711.66999999995
+        },
+        {
+          "week": "2017-07-31",
+          "value": 141698.27999999994
+        },
+        {
+          "week": "2017-08-07",
+          "value": 147362.05999999997
+        },
+        {
+          "week": "2017-08-14",
+          "value": 146063.31000000017
+        },
+        {
+          "week": "2017-08-21",
+          "value": 125972.87999999995
+        },
+        {
+          "week": "2017-08-28",
+          "value": 204846.67000000027
+        },
+        {
+          "week": "2017-09-04",
+          "value": 103788.98000000005
+        },
+        {
+          "week": "2017-09-11",
+          "value": 184851.25000000023
+        },
+        {
+          "week": "2017-09-18",
+          "value": 150527.77000000014
+        },
+        {
+          "week": "2017-09-25",
+          "value": 166568.42000000007
+        },
+        {
+          "week": "2017-10-02",
+          "value": 165941.6099999998
+        }
+      ],
+      "series_weeks": {
+        "before": 20,
+        "after": 4
+      },
+      "event": null,
+      "log": [
+        {
+          "kind": "stage",
+          "text": "revenue, week of 2017-09-04: 103,789 against a baseline of 146,713, -29.3%",
+          "ms": 2552.25
+        },
+        {
+          "kind": "stage",
+          "text": "read the change log: 6 entries near the week",
+          "ms": 1.657
+        },
+        {
+          "kind": "stage",
+          "text": "ran 14 data checks: 14 passed",
+          "ms": 5289.481
+        },
+        {
+          "kind": "stage",
+          "text": "compared the revenue_weekly dashboard with the official definition: they match",
+          "ms": 2644.722
+        },
+        {
+          "kind": "stage",
+          "text": "scanned 22 segments: 1 moved outside their bands",
+          "ms": 14815.615
+        },
+        {
+          "kind": "stage",
+          "text": "split the change across every dimension",
+          "ms": 34226.857
+        },
+        {
+          "kind": "stage",
+          "text": "the rules looked for a known cause",
+          "ms": 0.152
+        },
+        {
+          "kind": "stage",
+          "text": "looked up the owner in the owners file",
+          "ms": 16.549
+        },
+        {
+          "kind": "stage",
+          "text": "wrote the rules' first answer",
+          "ms": 0.147
+        },
+        {
+          "kind": "stage",
+          "text": "the agent proposed 2 hypotheses",
+          "ms": 20.667
+        },
+        {
+          "kind": "stage",
+          "text": "the agent tested them with tools: 9 calls",
+          "ms": 57471.477
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: payment_type = credit_card: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back payment_type = credit_card at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: revenue: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: seller_state = BA: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back seller_state = BA at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: revenue: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "mix_within: payment_type: how each segment moved the revenue",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "changelog: change log entries (simulated)",
+          "ms": null
+        },
+        {
+          "kind": "note",
+          "text": "the agent ruled out h2 during the test loop",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "code tested the theories and added 1 of its own",
+          "ms": 0.32
+        },
+        {
+          "kind": "stage",
+          "text": "re-ran every query the supported cause cites: 3 of 3 gave the same result",
+          "ms": 24851.32
+        },
+        {
+          "kind": "stage",
+          "text": "classified the cause: Internal business change",
+          "ms": 14.704
+        },
+        {
+          "kind": "stage",
+          "text": "drafted the report",
+          "ms": 1.864
+        },
+        {
+          "kind": "stage",
+          "text": "waiting for a person to approve",
+          "ms": 0.22
+        }
+      ],
+      "suspects": [
+        {
+          "id": "pipeline",
+          "title": "A broken data pipeline",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "all 14 data checks passed"
+        },
+        {
+          "id": "dashboard",
+          "title": "A dashboard change",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+        },
+        {
+          "id": "h2",
+          "title": "Internal business change: Assigned a new account manager for sellers in Bahia (CHG-0060, simulated change log)",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "struck",
+          "reason": "putting back segments that usually hold 0.2% of revenue at their usual level gives -40.8% against the baseline; code's verdict: does not explain it"
+        },
+        {
+          "id": "c1",
+          "title": "No real change",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "left open: the total moved -29.3%, inside its normal band, but a segment was flagged"
+        },
+        {
+          "id": "h1",
+          "title": "Internal business change: Ended the free-shipping promotion for orders paid with credit card (CHG-0062, simulated change log)",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "supported",
+          "reason": "putting back segments that usually hold 77% of revenue at their usual level gives -1.1% against the baseline; code's verdict: explains it"
+        }
+      ],
+      "verdict": {
+        "cause_type": "internal_business_change",
+        "number": "right",
+        "label": "Internal business change",
+        "text": "the number is right and something changed",
+        "owners": [
+          "payments"
+        ],
+        "routing_reason": "payment_type = credit_card explains the move (h1)",
+        "confidence": "high"
+      },
+      "message": "SIMULATED Slack message (mock outbox, not a real channel)\n\nSherlog: revenue for the week of 2017-09-04 changed -29.3% against its 4-week baseline. Verdict: internal business change -- the number is right and something changed. Routed to: payments.\n\nSHERLOG investigation report  (agent: the model planned, code computed every number)\nMetric: revenue   Week: 2017-09-04 to 2017-09-10   Dataset: olist\n\nVERDICT: internal business change -- the number is right and something changed\n   confidence: high (one cause survived (h1))\n\n1. Did it move?\n   This week 103,789   baseline 146,713 (median of the 4 weeks before)   change -29.3%\n   Normal range -38.9% to +51.8% (from 20 weeks): inside it, 2.4 spreads from the centre\n\n2. Is the data healthy?\n   [pass] pipeline_log  load_orders            every day has a successful run\n   [pass] pipeline_log  load_order_items       every day has a successful run\n   [pass] pipeline_log  load_order_payments    every day has a successful run\n   [pass] completeness  load_orders            no day is far below its usual row count\n   [pass] completeness  load_order_items       no day is far below its usual row count\n   [pass] completeness  load_order_payments    no day is far below its usual row count\n   [pass] duplicates    load_orders            every (order_id) value is unique\n   [pass] duplicates    load_order_items       every (order_id, order_item_id) value is unique\n   [pass] duplicates    load_order_payments    every (order_id, payment_sequential) value is unique\n   [pass] units         load_order_items       no numeric column changed scale\n   [pass] time_of_day   load_orders            each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_items       each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_payments    each day's rows fall at the usual times of day\n   [pass] precision     load_order_items       no numeric column lost or gained its fractions\n\n3. Where did it move?\n   (shares of the change against the four baseline weeks taken together)\n   1. payment_type = credit_card   explains 99.5% of the change\n   2. seller_state = SP   explains 75.4% of the change\n   3. price_band = 200+   explains 49.1% of the change\n\n4. What changed recently?  (possibly related; simulated change log)\n   CHG-0062  2017-09-03  business_change   business:payment_type  Ended the free-shipping promotion for orders paid with credit card (payments)\n   CHG-0061  2017-08-31  business_change   business:product_category  Refreshed product photos for watches gifts listings (category-management)\n   CHG-0060  2017-08-30  business_change   business:seller_state  Assigned a new account manager for sellers in Bahia (marketplace)\n   CHG-0059  2017-08-30  business_change   business:product_category  Refreshed product photos for toys listings (category-management)\n   CHG-0058  2017-08-25  schema_change     table:order_payments  Added an index to speed up lookups (payments-data)\n   CHG-0055  2017-08-21  business_change   business:payment_type  Updated the help page for orders paid with cash-style bank slips (payments)\n\n5. Who should act?\n   payments\n   why: payment_type = credit_card explains the move (h1)\n\nThe change log, pipeline log and owners are simulated for this project.\nEvery number above is in the saved run file with the SQL that produced it.\n\n",
+      "counts": {
+        "checks": 14,
+        "checks_passed": 14,
+        "tool_calls": 9,
+        "loop_steps": 10
+      }
+    },
+    {
+      "slug": "unit-jump",
+      "name": "A unit jump",
+      "real": false,
+      "source": {
+        "case": "dev-018",
+        "split": "dev",
+        "run_file": "runs/eval/olist/dev-018_agent_r0.json",
+        "trace_file": "runs/eval/olist/traces/dev-018_agent_r0.jsonl",
+        "run_index": 1,
+        "runs_total": 3,
+        "runs_agreeing": 3,
+        "runs_confidence": [
+          "high"
+        ]
+      },
+      "alert": {
+        "dataset": "olist",
+        "metric": "revenue",
+        "week": "2017-08-14"
+      },
+      "change": 10.51203362599891,
+      "times": 11.51203362599891,
+      "value": 1626625.1400000043,
+      "baseline": 141297.80999999994,
+      "baseline_weeks": 4,
+      "series": [
+        {
+          "week": "2017-03-27",
+          "value": 97406.76000000001
+        },
+        {
+          "week": "2017-04-03",
+          "value": 105304.06999999988
+        },
+        {
+          "week": "2017-04-10",
+          "value": 67791.50999999998
+        },
+        {
+          "week": "2017-04-17",
+          "value": 98986.41999999985
+        },
+        {
+          "week": "2017-04-24",
+          "value": 104106.89999999986
+        },
+        {
+          "week": "2017-05-01",
+          "value": 117714.61
+        },
+        {
+          "week": "2017-05-08",
+          "value": 129732.69999999974
+        },
+        {
+          "week": "2017-05-15",
+          "value": 141838.63999999975
+        },
+        {
+          "week": "2017-05-22",
+          "value": 132787.58999999976
+        },
+        {
+          "week": "2017-05-29",
+          "value": 132167.51000000015
+        },
+        {
+          "week": "2017-06-05",
+          "value": 126555.15000000007
+        },
+        {
+          "week": "2017-06-12",
+          "value": 116956.75999999982
+        },
+        {
+          "week": "2017-06-19",
+          "value": 103756.49000000003
+        },
+        {
+          "week": "2017-06-26",
+          "value": 108627.5799999999
+        },
+        {
+          "week": "2017-07-03",
+          "value": 124421.41999999998
+        },
+        {
+          "week": "2017-07-10",
+          "value": 134663.7499999998
+        },
+        {
+          "week": "2017-07-17",
+          "value": 140897.33999999997
+        },
+        {
+          "week": "2017-07-24",
+          "value": 130711.66999999995
+        },
+        {
+          "week": "2017-07-31",
+          "value": 141698.27999999994
+        },
+        {
+          "week": "2017-08-07",
+          "value": 147362.05999999997
+        },
+        {
+          "week": "2017-08-14",
+          "value": 1626625.1400000043
+        },
+        {
+          "week": "2017-08-21",
+          "value": 12597288.0
+        },
+        {
+          "week": "2017-08-28",
+          "value": 20484667.0
+        },
+        {
+          "week": "2017-09-04",
+          "value": 15287274.0
+        },
+        {
+          "week": "2017-09-11",
+          "value": 18485125.0
+        }
+      ],
+      "series_weeks": {
+        "before": 20,
+        "after": 4
+      },
+      "event": null,
+      "log": [
+        {
+          "kind": "stage",
+          "text": "revenue, week of 2017-08-14: 1,626,625 against a baseline of 141,298, +1051.2%",
+          "ms": 3097.944
+        },
+        {
+          "kind": "stage",
+          "text": "read the change log: 6 entries near the week",
+          "ms": 7.26
+        },
+        {
+          "kind": "stage",
+          "text": "ran 14 data checks: 12 passed",
+          "ms": 6675.483
+        },
+        {
+          "kind": "stage",
+          "text": "compared the revenue_weekly dashboard with the official definition: they match",
+          "ms": 4331.126
+        },
+        {
+          "kind": "stage",
+          "text": "scanned 22 segments: 18 moved outside their bands",
+          "ms": 15829.601
+        },
+        {
+          "kind": "stage",
+          "text": "split the change across every dimension",
+          "ms": 25825.038
+        },
+        {
+          "kind": "stage",
+          "text": "the rules looked for a known cause",
+          "ms": 0.145
+        },
+        {
+          "kind": "stage",
+          "text": "looked up the owner in the owners file",
+          "ms": 10.263
+        },
+        {
+          "kind": "stage",
+          "text": "wrote the rules' first answer",
+          "ms": 0.118
+        },
+        {
+          "kind": "stage",
+          "text": "the agent proposed 1 hypotheses",
+          "ms": 15.347
+        },
+        {
+          "kind": "stage",
+          "text": "the agent tested them with tools: 7 calls",
+          "ms": 43542.146
+        },
+        {
+          "kind": "call",
+          "text": "data_checks: order_items: data checks",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "timing: revenue: daily values in the alert week",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back price_band = 200+ at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "changelog: change log entries (simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back price_band = 200+, payment_type = credit_card, seller_state = SP at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: price_band = 200+: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "code tested the theories and added 4 of its own",
+          "ms": 30635.458
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back payment_type = credit_card at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: payment_type = credit_card: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back seller_state = SP at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: seller_state = SP: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "re-ran every query the supported cause cites: 7 of 7 gave the same result",
+          "ms": 62934.32
+        },
+        {
+          "kind": "stage",
+          "text": "classified the cause: Pipeline / data bug",
+          "ms": 12.138
+        },
+        {
+          "kind": "stage",
+          "text": "drafted the report",
+          "ms": 2.104
+        },
+        {
+          "kind": "stage",
+          "text": "waiting for a person to approve",
+          "ms": 0.2
+        }
+      ],
+      "suspects": [
+        {
+          "id": "dashboard",
+          "title": "A dashboard change",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+        },
+        {
+          "id": "c4",
+          "title": "No real change",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "left open: the total moved +1051.2%, outside its normal band"
+        },
+        {
+          "id": "c1",
+          "title": "Internal business change: price_band = 200+",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "passed",
+          "reason": "putting back segments that usually hold 43% of revenue at their usual level gives -4.2% against the baseline; code's verdict: explains it"
+        },
+        {
+          "id": "c2",
+          "title": "Internal business change: payment_type = credit_card",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "passed",
+          "reason": "putting back segments that usually hold 79% of revenue at their usual level gives +138.9% against the baseline; code's verdict: explains part, and the rest rose +710.1% too"
+        },
+        {
+          "id": "c3",
+          "title": "Internal business change: seller_state = SP",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "passed",
+          "reason": "putting back segments that usually hold 70% of revenue at their usual level gives +302.3% against the baseline; code's verdict: explains part, and the rest rose +1008.4% too"
+        },
+        {
+          "id": "pipeline",
+          "title": "A broken data pipeline",
+          "by": "code",
+          "kind": "check",
+          "state": "supported",
+          "reason": "2 of 14 data checks failed: units and precision"
+        },
+        {
+          "id": "h1",
+          "title": "Pipeline / data bug: Switched amount fields to integer centavos (CHG-0055, simulated change log)",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "supported",
+          "reason": "2 of 6 data checks on order_items failed: units and precision"
+        }
+      ],
+      "verdict": {
+        "cause_type": "pipeline_data_bug",
+        "number": "wrong",
+        "label": "Pipeline / data bug",
+        "text": "the number is wrong",
+        "owners": [
+          "catalog-data"
+        ],
+        "routing_reason": "data check failed on table order_items; change-log entry CHG-0055 (2017-08-20) names pipeline load_order_items",
+        "confidence": "high"
+      },
+      "message": "SIMULATED Slack message (mock outbox, not a real channel)\n\nSherlog: revenue for the week of 2017-08-14 changed +1051.2% against its 4-week baseline. Verdict: pipeline / data bug -- the number is wrong. Routed to: catalog-data.\n\nSHERLOG investigation report  (agent: the model planned, code computed every number)\nMetric: revenue   Week: 2017-08-14 to 2017-08-20   Dataset: olist\n\nVERDICT: pipeline / data bug -- the number is wrong\n   affected table: order_items\n   confidence: high (one cause survived (h1, c1, c2, c3))\n\n1. Did it move?\n   This week 1,626,625   baseline 141,298 (median of the 4 weeks before)   change +1051.2%\n   Normal range -27.5% to +40.3% (from 20 weeks): outside it, 92.5 spreads from the centre\n\n2. Is the data healthy?\n   [pass] pipeline_log  load_orders            every day has a successful run\n   [pass] pipeline_log  load_order_items       every day has a successful run\n   [pass] pipeline_log  load_order_payments    every day has a successful run\n   [pass] completeness  load_orders            no day is far below its usual row count\n   [pass] completeness  load_order_items       no day is far below its usual row count\n   [pass] completeness  load_order_payments    no day is far below its usual row count\n   [pass] duplicates    load_orders            every (order_id) value is unique\n   [pass] duplicates    load_order_items       every (order_id, order_item_id) value is unique\n   [pass] duplicates    load_order_payments    every (order_id, payment_sequential) value is unique\n   [FAIL] units         load_order_items       price: median 85.0501x the usual from 2017-08-20; freight_value: median 96.8474x the usual from 2017-08-20\n   [pass] time_of_day   load_orders            each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_items       each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_payments    each day's rows fall at the usual times of day\n   [FAIL] precision     load_order_items       price: share with cents moved from 76% from 2017-08-20; freight_value: share with cents moved from 99% from 2017-08-20\n\n3. Where did it move?\n   (shares of the change against the four baseline weeks taken together)\n   1. price_band = 200+   explains 100.3% of the change\n   2. seller_state = SP   explains 71.2% of the change\n   3. seller_state = PR   explains 13.5% of the change\n\n4. What changed recently?  (possibly related; simulated change log)\n   CHG-0055  2017-08-20  pipeline_deploy   pipeline:load_order_items  Switched amount fields to integer centavos (catalog-data)\n   CHG-0054  2017-08-10  business_change   business:seller_state  Renewed the partner contract, terms unchanged, for sellers in São Paulo (marketplace)\n   CHG-0053  2017-08-04  pipeline_deploy   pipeline:load_order_payments  Bumped a client library to a patch release (payments-data)\n   CHG-0052  2017-08-02  pipeline_deploy   pipeline:load_order_items  Moved the nightly run to a new worker pool (catalog-data)\n   CHG-0051  2017-08-01  business_change   business:product_category  Renewed the partner contract, terms unchanged, for baby listings (category-management)\n   CHG-0050  2017-07-31  business_change   business:product_category  Ran a customer survey among kids' playthings listings (category-management)\n\n5. Who should act?\n   catalog-data\n   why: data check failed on table order_items; change-log entry CHG-0055 (2017-08-20) names pipeline load_order_items\n\nThe change log, pipeline log and owners are simulated for this project.\nEvery number above is in the saved run file with the SQL that produced it.\n\n",
+      "counts": {
+        "checks": 14,
+        "checks_passed": 12,
+        "tool_calls": 11,
+        "loop_steps": 7
+      }
+    },
+    {
+      "slug": "currency",
+      "name": "A currency switch",
+      "real": false,
+      "source": {
+        "case": "dev-026",
+        "split": "dev",
+        "run_file": "runs/eval/olist/dev-026_agent_r0.json",
+        "trace_file": "runs/eval/olist/traces/dev-026_agent_r0.jsonl",
+        "run_index": 1,
+        "runs_total": 3,
+        "runs_agreeing": 3,
+        "runs_confidence": [
+          "high"
+        ]
+      },
+      "alert": {
+        "dataset": "olist",
+        "metric": "revenue",
+        "week": "2018-08-13"
+      },
+      "change": -0.8201513075504866,
+      "times": null,
+      "value": 54561.682499999944,
+      "baseline": 303375.4749999994,
+      "baseline_weeks": 4,
+      "series": [
+        {
+          "week": "2018-03-26",
+          "value": 239828.4999999997
+        },
+        {
+          "week": "2018-04-02",
+          "value": 264058.1500000006
+        },
+        {
+          "week": "2018-04-09",
+          "value": 269521.5700000003
+        },
+        {
+          "week": "2018-04-16",
+          "value": 272921.6399999999
+        },
+        {
+          "week": "2018-04-23",
+          "value": 274521.9200000001
+        },
+        {
+          "week": "2018-04-30",
+          "value": 284321.5299999998
+        },
+        {
+          "week": "2018-05-07",
+          "value": 338954.2400000011
+        },
+        {
+          "week": "2018-05-14",
+          "value": 299725.9300000009
+        },
+        {
+          "week": "2018-05-21",
+          "value": 153490.14999999988
+        },
+        {
+          "week": "2018-05-28",
+          "value": 209323.77999999997
+        },
+        {
+          "week": "2018-06-04",
+          "value": 241246.04000000065
+        },
+        {
+          "week": "2018-06-11",
+          "value": 258912.5900000004
+        },
+        {
+          "week": "2018-06-18",
+          "value": 227259.99000000017
+        },
+        {
+          "week": "2018-06-25",
+          "value": 222931.42000000057
+        },
+        {
+          "week": "2018-07-02",
+          "value": 186189.11999999985
+        },
+        {
+          "week": "2018-07-09",
+          "value": 183505.0100000002
+        },
+        {
+          "week": "2018-07-16",
+          "value": 260502.3700000004
+        },
+        {
+          "week": "2018-07-23",
+          "value": 282995.3999999997
+        },
+        {
+          "week": "2018-07-30",
+          "value": 323755.54999999906
+        },
+        {
+          "week": "2018-08-06",
+          "value": 324773.01999999967
+        },
+        {
+          "week": "2018-08-13",
+          "value": 54561.682499999944
+        },
+        {
+          "week": "2018-08-20",
+          "value": 27894.591599999992
+        },
+        {
+          "week": "2018-08-27",
+          "value": 2279.150700000002
+        },
+        {
+          "week": "2018-09-03",
+          "value": 31.6274
+        }
+      ],
+      "series_weeks": {
+        "before": 20,
+        "after": 4
+      },
+      "event": null,
+      "log": [
+        {
+          "kind": "stage",
+          "text": "revenue, week of 2018-08-13: 54,562 against a baseline of 303,375, -82.0%",
+          "ms": 4886.22
+        },
+        {
+          "kind": "stage",
+          "text": "read the change log: 6 entries near the week",
+          "ms": 4.064
+        },
+        {
+          "kind": "stage",
+          "text": "ran 14 data checks: 14 passed",
+          "ms": 5917.303
+        },
+        {
+          "kind": "stage",
+          "text": "compared the revenue_weekly dashboard with the official definition: they match",
+          "ms": 6234.728
+        },
+        {
+          "kind": "stage",
+          "text": "scanned 24 segments: 7 moved outside their bands",
+          "ms": 27339.838
+        },
+        {
+          "kind": "stage",
+          "text": "split the change across every dimension",
+          "ms": 32598.488
+        },
+        {
+          "kind": "stage",
+          "text": "the rules looked for a known cause",
+          "ms": 0.132
+        },
+        {
+          "kind": "stage",
+          "text": "looked up the owner in the owners file",
+          "ms": 9.795
+        },
+        {
+          "kind": "stage",
+          "text": "wrote the rules' first answer",
+          "ms": 0.119
+        },
+        {
+          "kind": "stage",
+          "text": "the agent proposed 1 hypotheses",
+          "ms": 66.075
+        },
+        {
+          "kind": "stage",
+          "text": "the agent tested them with tools: 5 calls",
+          "ms": 16139.231
+        },
+        {
+          "kind": "call",
+          "text": "data_checks: order_payments: data checks",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "definition_versions: revenue: definition versions (config)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "search_docs: document search (corpus; incidents are simulated)",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "reconcile: revenue_weekly dashboard against the official definition",
+          "ms": null
+        },
+        {
+          "kind": "note",
+          "text": "the agent ruled out h1 during the test loop",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "code tested the theories and added 5 of its own",
+          "ms": 73018.656
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back seller_state = SP at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: seller_state = SP: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back price_band = 200+ at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: price_band = 200+: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "put_it_back: put back customer_state = SP at their 4-week level",
+          "ms": null
+        },
+        {
+          "kind": "call",
+          "text": "segment_history: customer_state = SP: weekly revenue against its own band",
+          "ms": null
+        },
+        {
+          "kind": "stage",
+          "text": "re-ran every query the supported cause cites: 1 of 1 gave the same result",
+          "ms": 0.243
+        },
+        {
+          "kind": "stage",
+          "text": "classified the cause: Definition change",
+          "ms": 52.709
+        },
+        {
+          "kind": "stage",
+          "text": "drafted the report",
+          "ms": 0.959
+        },
+        {
+          "kind": "stage",
+          "text": "waiting for a person to approve",
+          "ms": 0.16
+        }
+      ],
+      "suspects": [
+        {
+          "id": "pipeline",
+          "title": "A broken data pipeline",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "all 14 data checks passed"
+        },
+        {
+          "id": "dashboard",
+          "title": "A dashboard change",
+          "by": "code",
+          "kind": "check",
+          "state": "struck",
+          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+        },
+        {
+          "id": "h1",
+          "title": "Pipeline / data bug: part of a day's data never loaded",
+          "by": "agent",
+          "kind": "hypothesis",
+          "state": "struck",
+          "reason": "all 4 data checks on order_payments passed"
+        },
+        {
+          "id": "c2",
+          "title": "Internal business change: seller_state = SP",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "putting back segments that usually hold 59% of revenue at their usual level gives -82.2% against the baseline; code's verdict: does not explain it"
+        },
+        {
+          "id": "c3",
+          "title": "Internal business change: price_band = 200+",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "putting back segments that usually hold 47% of revenue at their usual level gives -80.8% against the baseline; code's verdict: does not explain it"
+        },
+        {
+          "id": "c4",
+          "title": "Internal business change: customer_state = SP",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "putting back segments that usually hold 38% of revenue at their usual level gives -83.0% against the baseline; code's verdict: does not explain it"
+        },
+        {
+          "id": "c5",
+          "title": "No real change",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "open",
+          "reason": "left open: the total moved -82.0%, outside its normal band"
+        },
+        {
+          "id": "c1",
+          "title": "Definition change: revenue",
+          "by": "code",
+          "kind": "hypothesis",
+          "state": "supported",
+          "reason": "version 2 of revenue took effect on 2018-08-13"
+        }
+      ],
+      "verdict": {
+        "cause_type": "definition_change",
+        "number": "redefined",
+        "label": "Definition change",
+        "text": "the number now means something new",
+        "owners": [
+          "commercial-analytics"
+        ],
+        "routing_reason": "a new definition of revenue took effect; its owner should tell dashboard readers",
+        "confidence": "high"
+      },
+      "message": "SIMULATED Slack message (mock outbox, not a real channel)\n\nThe alert shows revenue down -82.0% against its four-week median, well outside the usual range. The likely cause is the revenue definition change to version 2, effective 2018-08-13, rather than a pipeline issue. Ask commercial-analytics to confirm the definition change’s effect on the metric and ensure dashboard readers are informed.\n\nSHERLOG investigation report  (agent: the model planned, code computed every number)\nMetric: revenue   Week: 2018-08-13 to 2018-08-19   Dataset: olist\n\nVERDICT: definition change -- the number now means something new\n   affected metric: revenue\n   confidence: high (one cause survived (c1))\n\n1. Did it move?\n   This week 54,562   baseline 303,375 (median of the 4 weeks before)   change -82.0%\n   Normal range -55.1% to +60.3% (from 20 weeks): outside it, 4.4 spreads from the centre\n\n2. Is the data healthy?\n   [pass] pipeline_log  load_orders            every day has a successful run\n   [pass] pipeline_log  load_order_items       every day has a successful run\n   [pass] pipeline_log  load_order_payments    every day has a successful run\n   [pass] completeness  load_orders            no day is far below its usual row count\n   [pass] completeness  load_order_items       no day is far below its usual row count\n   [pass] completeness  load_order_payments    no day is far below its usual row count\n   [pass] duplicates    load_orders            every (order_id) value is unique\n   [pass] duplicates    load_order_items       every (order_id, order_item_id) value is unique\n   [pass] duplicates    load_order_payments    every (order_id, payment_sequential) value is unique\n   [pass] units         load_order_items       no numeric column changed scale\n   [pass] time_of_day   load_orders            each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_items       each day's rows fall at the usual times of day\n   [pass] time_of_day   load_order_payments    each day's rows fall at the usual times of day\n   [pass] precision     load_order_items       no numeric column lost or gained its fractions\n\n3. Where did it move?\n   (shares of the change against the four baseline weeks taken together)\n   1. payment_type = credit_card   explains 76.8% of the change\n   2. payment_type = boleto   explains 17.9% of the change\n   3. price_band = 200+   explains 46.8% of the change\n\n4. What changed recently?  (possibly related; simulated change log)\n   CHG-0141  2018-08-17  business_change   business:product_category  Updated the help page for beauty products listings (category-management)\n   CHG-0140  2018-08-14  business_change   business:product_category  Ran a customer survey among sports gear listings (category-management)\n   CHG-0139  2018-08-13  definition_change metric:revenue  Added an owner contact to the definition (commercial-analytics)\n   CHG-0138  2018-08-11  pipeline_deploy   pipeline:load_order_payments  Added a retry on connection timeouts (payments-data)\n   CHG-0137  2018-08-04  pipeline_deploy   pipeline:load_orders  Moved the nightly run to a new worker pool (data-platform)\n   CHG-0136  2018-07-31  business_change   business:payment_type  Renewed the partner contract, terms unchanged, for orders paid with voucher (payments)\n\n5. Who should act?\n   commercial-analytics\n   why: a new definition of revenue took effect; its owner should tell dashboard readers\n\nThe change log, pipeline log and owners are simulated for this project.\nEvery number above is in the saved run file with the SQL that produced it.\n\n",
+      "counts": {
+        "checks": 14,
+        "checks_passed": 14,
+        "tool_calls": 11,
+        "loop_steps": 5
+      }
+    }
+  ],
+  "credits": [
+    {
+      "name": "Olist Brazilian E-Commerce Public Dataset",
+      "licence": "CC BY-NC-SA 4.0"
+    },
+    {
+      "name": "UCI Online Retail",
+      "licence": "CC BY 4.0"
+    }
+  ]
+}
