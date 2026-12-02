@@ -175,3 +175,63 @@ def test_scoreboard_has_a_row_per_template_and_the_three_notes():
     assert "| segment_drop | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |" in board
     assert "| nothing_happened | 1 |" in board and "| **total** | 2 |" in board
     assert "confidence" in board and "calendar" in board and "simulated" in board
+
+
+# --- D-074: error kinds and triage, fixed before the held-out results were opened ---------
+
+
+def kinds(label, said):
+    base = score(business_labels(), result())
+    return base.model_copy(update={"label_cause": label, "b1_cause": said})
+
+
+def test_a_cause_on_a_quiet_week_is_a_false_alarm():
+    assert kinds("no_real_change", "internal_business_change").false_alarm is True
+    assert kinds("no_real_change", "no_real_change").false_alarm is False
+
+
+def test_an_abstention_is_neither_a_false_alarm_nor_a_missed_change():
+    assert kinds("no_real_change", None).false_alarm is False
+    assert kinds("internal_business_change", None).missed_change is False
+
+
+def test_false_alarms_are_counted_over_quiet_cases_only():
+    assert kinds("internal_business_change", "pipeline_data_bug").false_alarm is None
+    assert kinds("no_real_change", "no_real_change").missed_change is None
+
+
+def test_no_change_on_a_real_cause_is_a_missed_change():
+    assert kinds("internal_business_change", "no_real_change").missed_change is True
+    assert kinds("pipeline_data_bug", "pipeline_data_bug").missed_change is False
+
+
+def test_triage_asks_only_whether_the_number_is_wrong():
+    assert kinds("pipeline_data_bug", "dashboard_logic_bug").triage_ok is True  # both: wrong
+    assert kinds("definition_change", "internal_business_change").triage_ok is True  # both: right
+    assert kinds("external_event", "no_real_change").triage_ok is True
+    assert kinds("pipeline_data_bug", "no_real_change").triage_ok is False
+    assert kinds("no_real_change", "pipeline_data_bug").triage_ok is False
+    assert kinds("dashboard_logic_bug", None).triage_ok is False  # an abstention triages nothing
+
+
+def test_costly_misroutes_are_counted_over_their_own_cases():
+    bug = kinds("pipeline_data_bug", "internal_business_change").model_copy(
+        update={"costly_error": "bug_as_business"}
+    )
+    assert bug.bug_as_business is True and bug.business_as_bug is None
+    other = kinds("internal_business_change", "pipeline_data_bug").model_copy(
+        update={"costly_error": "business_as_bug"}
+    )
+    assert other.business_as_bug is True and other.bug_as_business is None
+    assert kinds("pipeline_data_bug", "pipeline_data_bug").bug_as_business is False
+
+
+def test_the_score_keeps_the_trace_form_and_the_stated_confidence():
+    inv = result(ranked=[("region", "north")])
+    inv = inv.model_copy(update={"answer": inv.answer.model_copy(update={"confidence": "high"})})
+    traced = a_case(labels=business_labels(), template="segment_drop_traced")
+    traced = traced.model_copy(update={"params": {"trace": {"form": "paraphrase"}}})
+    s = score_case(traced, inv)
+    assert s.trace_form == "paraphrase" and s.confidence == "high"
+    plain = score(business_labels(), result(ranked=[("region", "north")]))
+    assert plain.trace_form is None and plain.confidence is None

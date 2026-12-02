@@ -47,7 +47,19 @@ COMPARE = [
     ("escalating", "b1plus"),
 ]
 ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
-COMPARED = [("cause type", "cause_type_ok"), ("where top 1", "where_top1"), ("owner", "owner_ok")]
+COMPARED = [
+    ("cause type", "cause_type_ok"),
+    ("where top 1", "where_top1"),
+    ("owner", "owner_ok"),
+    ("triage", "triage_ok"),  # D-074
+]
+KINDS = [  # D-074: each counted over the cases it applies to
+    ("triage: is the number wrong?", "triage_ok"),
+    ("false alarms", "false_alarm"),
+    ("missed changes", "missed_change"),
+    ("bug as business", "bug_as_business"),
+    ("business as bug", "business_as_bug"),
+]
 SCORED = [
     ("cause", "cause_type_ok"),
     ("where top 1", "where_top1"),
@@ -336,6 +348,57 @@ def _family_table(rows: list[str], by_row: dict) -> list[str]:
     return out
 
 
+def _kinds_table(rows: list[str], by_row: dict) -> list[str]:
+    """Triage and the error kinds (D-074), with the number of cases each is counted over."""
+    out = ["", "**Error kinds and triage** (mean [95% interval] (cases counted)):", ""]
+    out += [
+        "| row | " + " | ".join(name for name, _ in KINDS) + " |",
+        "|---" * (len(KINDS) + 1) + "|",
+    ]
+    for r in rows:
+        cells = [r]
+        for _, attr in KINDS:
+            values = list(per_case_means(by_row[r], attr).values())
+            cells.append(f"{_ci(values)} ({len(values)})" if values else "n/a")
+        out.append("| " + " | ".join(cells) + " |")
+    return out
+
+
+def _trace_table(rows: list[str], by_row: dict) -> list[str]:
+    """The traced business family, split by how its entry names the segment (D-074)."""
+    every = [s for r in rows for s in by_row[r] if s.trace_form]
+    every = [s for s in every if family(s.template, s.label_cause) == "business, traced"]
+    if not every:
+        return []
+    head = ["form", "cases"] + [f"{r} cause" for r in rows] + [f"{r} where" for r in rows]
+    out = ["", "**Traced business changes, by how the entry names the segment**:", ""]
+    out += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for form in sorted({s.trace_form for s in every}):
+        cases = {s.case_id for s in every if s.trace_form == form}
+        cells = [form, str(len(cases))]
+        for attr in ("cause_type_ok", "where_top1"):
+            for r in rows:
+                means = per_case_means([s for s in by_row[r] if s.case_id in cases], attr)
+                cells.append(f"{statistics.mean(means.values()):.2f}" if means else "n/a")
+        out.append("| " + " | ".join(cells) + " |")
+    return out
+
+
+def _confidence_table(rows: list[str], by_row: dict) -> list[str]:
+    """Cause-type accuracy by stated confidence, as run counts (D-074)."""
+    body = []
+    for r in rows:
+        for level in ("high", "medium", "low"):
+            ss = [s for s in by_row[r] if s.confidence == level]
+            if ss:
+                share = sum(s.cause_type_ok for s in ss) / len(ss)
+                body.append(f"| {r} | {level} | {len(ss)} | {share:.2f} |")
+    if not body:
+        return []
+    head = ["", "**Cause type by stated confidence** (runs, share correct):", ""]
+    return head + ["| row | confidence | runs | cause type correct |", "|---|---|---|---|"] + body
+
+
 def eval_report(result: EvalResult) -> str:
     rows = [r for r in result.rows if any(s.row == r for s in result.scores)]
     by_row = {r: [s for s in result.scores if s.row == r] for r in rows}
@@ -381,7 +444,10 @@ def eval_report(result: EvalResult) -> str:
                 f"| {a} vs {b} | {name} | {mean:+.2f} [{low:+.2f}, {high:+.2f}] | {claim} |"
             )
 
+    lines += _kinds_table(rows, by_row)
     lines += _family_table(rows, by_row)
+    lines += _trace_table(rows, by_row)
+    lines += _confidence_table(rows, by_row)
 
     runs_note = (
         f"Model rows ran {result.runs} times per case; each case's runs are averaged before the "
@@ -400,6 +466,10 @@ def eval_report(result: EvalResult) -> str:
         runs_note,
         thresholds_note,
         validity_note,
+        (
+            "False causes counts only a confident named cause on a case whose cause is "
+            "labelled unknown. It is not the false-alarm rate: see the error-kinds table (D-074)."
+        ),
         (
             f"Total spent: ${result.spent:.2f}. Cost per investigation counts cached replies "
             "at what they cost when first made; latency counts only runs with no cached reply."

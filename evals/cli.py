@@ -382,7 +382,7 @@ def _eval_command(args: argparse.Namespace) -> int:
         escalate_model=args.escalate_model,
         workers=args.workers,
     )
-    title = f"# Week-2 eval: {args.dataset}, {args.split} cases, model {args.model}"
+    title = f"# Eval: {args.dataset}, {args.split} cases, model {args.model}"
     if args.escalate_model:
         title += f" (escalating to {args.escalate_model} at the step limit)"
     report = title + "\n\n" + eval_report(result)
