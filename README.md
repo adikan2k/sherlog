@@ -20,7 +20,7 @@ times per case; numbers are the share of cases right, with 95% intervals in the 
 
 | Row | What it is | Cause type | Where | Owner | Triage | $ / investigation |
 |---|---|---|---|---|---|---|
-| **Sherlog agent** | the model plans and explains; code decides | **0.86** | 0.63 | **0.82** | 0.96 | 0.007 |
+| **Sherlog agent** | the model plans and explains; code decides | 0.86 | 0.63 | 0.82 | 0.96 | 0.007 |
 | Cascade | rules first, the agent only when they cannot name a cause | 0.88 | 0.71 | 0.82 | 0.97 | 0.003 |
 | B1+ | Sherlog's statistics and rules, no model | 0.85 | 0.68 | 0.75 | 0.97 | 0 |
 | B1+ with the lead bar | B1+ plus the agent's lower bar for a named segment | 0.88 | 0.70 | 0.78 | 0.97 | 0 |
@@ -86,21 +86,28 @@ model plan and explain, and lets code decide everything else.
 ## How an investigation runs
 
 ```mermaid
-flowchart LR
-  A["Alert<br/>metric + week"] --> B["Did it move?<br/>noise band from earlier weeks,<br/>known events left out"]
-  B --> C["Is the number right?<br/>change log, data checks,<br/>dashboard vs. definition"]
-  C --> D["Where did it move?<br/>segment scan with<br/>calibrated tests"]
-  D --> E["Propose causes<br/>reads the change log<br/>and documents"]
-  E --> F["Test them<br/>read-only tools,<br/>fenced SQL"]
-  F --> G["Decide<br/>put it back, timing;<br/>every cited query re-run"]
-  G --> H["Who acts?<br/>looked up in<br/>the owners file"]
-  H --> I{"A person<br/>approves"}
-  I --> J["Report to the<br/>owning team"]
+flowchart TB
+  A(["Alert: a metric moved in a week"]) --> S1
+  subgraph S1["1 · Code: is it real, and is the number right?"]
+    direction LR
+    B["Did it move?<br/>a noise band from earlier<br/>weeks, known events left out"] --> C["Is the number right?<br/>change log, data checks,<br/>dashboard vs. definition"] --> D["Where did it move?<br/>a segment scan with<br/>calibrated tests"]
+  end
+  S1 --> S2
+  subgraph S2["2 · Model, with code's tools: what could it be?"]
+    direction LR
+    E["Propose causes<br/>reads the change log<br/>and documents"] --> F["Test them<br/>read-only tools,<br/>fenced SQL"]
+  end
+  S2 --> S3
+  subgraph S3["3 · Code: decide and route"]
+    direction LR
+    G["Decide<br/>put it back, timing;<br/>every cited query re-run"] --> H["Who acts?<br/>looked up in<br/>the owners file"]
+  end
+  S3 --> I{"A person<br/>approves"} --> J(["Report to the owning team"])
   classDef model fill:#fff4dc,stroke:#c98a00,color:#111
   class E,F model
 ```
 
-The two highlighted steps use the model; every other step is code. The model can also
+The two highlighted steps use the model, with tools that code runs; every other step is code. The model can also
 answer "I don't know", though on the held-out cases it did so in only 2% of runs; when it
 stated high confidence it was right 89% of the time.
 
