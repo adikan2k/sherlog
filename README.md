@@ -152,12 +152,23 @@ agent code change; how well it scores there is in `docs/EVAL_REPORT.md`.
 
 A dataset is weekly unless its config says `grain: day`; then an alert is about one day,
 compared with the same weekday in earlier weeks. The daily path has been checked on ten
-made-up cases only; every published score is weekly.
+made-up cases and in the airline replay below; every other published score is weekly.
 
 **What is simulated:** public data has no change log, pipeline log or record of
 who owns what. Sherlog generates these reproducibly from a seed, and every
 simulated line is marked as such. Causes tied to real-world events are reported
 as "consistent with", not "proven".
+
+## Live replay: US airlines, December 2022
+
+Sherlog was also run the way it would run in production: real US flights (BTS on-time data)
+fed in one day at a time on a simulated clock, 1 December 2022 to 10 January 2023, with no
+hindsight (a note or calendar entry exists only from the day it was public). One run, $0.12,
+17 paid investigations, all stopped at approval. Code told apart a data bug (13 December, a
+planted double load), the winter storm (22 to 26 December, every airline) and Southwest's own
+failure (27 to 29 December); the model abstained on Southwest's first day. Flights, dates and
+events are real; the owners file, the change log and the planted fault are simulated. Write-up:
+`docs/REPLAY_REPORT.md`; command: `uv run python -m replay --dataset airline --reset`.
 
 ## Use it from Claude or Cursor (MCP)
 
