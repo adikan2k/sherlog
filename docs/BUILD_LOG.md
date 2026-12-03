@@ -300,3 +300,7 @@ decided, what surprised me.
 ## 2026-12-03 (the site in plain words, D-085)
 
 - Two outside reviews (an interviewer's read, and what to take from Mixpanel's root cause analysis) said the site was written for insiders. Quick fixes on branch `site-polish`: a line saying what Sherlog is, plain method names, the airline page opening on 13 December, three lessons above the failure log, a link preview, README screenshots and `docs/WALKTHROUGH.md` (Gate 57). The bigger work the reviews point to (fix F-027, a new sealed v2 test) is not started.
+
+## 2026-12-03 (the v2 test, D-086)
+
+- F-027 diagnosed and fixed (daily grain only: an unannounced start comes from the data). Re-check: weekly dev scores identical, daily smoke unchanged, airline replay `r003` 13 right as before. Kept by the keep-or-drop rule. 27 December now names Southwest but routes to the general airline desk: a second, separate bug, logged as F-028 and left for after v2. Agent frozen at tag `v2-freeze`.

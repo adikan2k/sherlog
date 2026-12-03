@@ -273,3 +273,13 @@ once a fix is approved.
 - **Before / after:** paid run, every alert day: model 13 right, 8 wrong; statistics alone (`r001`) 15 right, 6 wrong. Not tuned for.
 - **What it taught me:** "explained" and "ruled out" are opposites, and the model can confuse them when a note supplies the explanation.
 - **Update (2026-12-03, D-086): the diagnosis.** The rule-out stood because a test failed, not because code obeyed it: `decide()` already keeps a hypothesis whose test passes. h2 claimed WN began on 27 December, the alert day; put-it-back said `explains`; but WN's first high day was 21 December, six days off, so the timing check (`_timing_ok`, at most 2 days) refused it. On the daily grain an alert is often one day of a longer incident, and a start no note announces is only the model's guess. The fix (D-086) takes that start from the data on the daily grain; weekly and announced timing are unchanged.
+- **Outcome (2026-12-03): kept, by the rule written before the re-run.** Weekly dev cases, replayed from saved replies: every score the same as before the fix. Daily smoke test: unchanged. Airline replay re-run with the fix (`r003`, the day it was found, not a blind test, $0.003): 13 right, 8 wrong, the same tally as `r002`; no day went right to wrong or wrong to right. On 27 December the agent no longer abstains: it names Southwest as an internal business change, but routes it to `operations-desk` instead of `wn-desk`, so it is still scored wrong (F-028). On 4 January an abstention became a named cause on a day not scored.
+
+### F-028 The agent routes a one-airline cause to the airline team's general desk, not that airline's desk
+
+- **What broke:** in the airline re-run with F-027's fix (`r003`), on 27 December 2022 the agent now names Southwest (WN) as the cause, but sends it to `operations-desk`, the owner of the whole airline dimension, instead of `wn-desk`. Still scored wrong.
+- **How it was found:** comparing `r003` with `r002` day by day while checking F-027's fix.
+- **Why:** the rules route a segment through `_lookup_segment` (`agent/route.py`), which reads the per-segment owners added for the airline data (D-082). The agent's own routing (`route_agent` in `agent/agent_classify.py`) still looks up the dimension's owner only, so it never sees `segments` in `context/airline/owners.yaml`.
+- **Fix:** none yet. The v2 test allows one agent change (F-027's), and Olist lists no per-segment owners, so this cannot change any v2 result. Proposed after v2: `route_agent` uses `_lookup_segment`, with a test.
+- **Before / after:** not fixed; the airline replay stays at 13 right with the model on.
+- **What it taught me:** two code paths answering the same question (who owns this segment?) drift apart; one lookup should serve both.
