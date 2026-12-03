@@ -12,8 +12,10 @@ read-only SQL, and names **the team that owns it**. Every number in its report w
 by code and re-run before the report was written. A person approves every report before it
 goes out.
 
-**See it:** the website in `site/` replays four saved investigations step by step, with the
-scoreboard and the failure log. It is not deployed yet; to run it locally:
+**See it: <https://sherlog-xi.vercel.app/>.** The website replays four saved investigations
+step by step, plays back the live airline replay one day at a time
+([/airline](https://sherlog-xi.vercel.app/airline)), and shows the scoreboard and the failure
+log. To run it locally:
 
 ```powershell
 npm --prefix site install
@@ -24,7 +26,8 @@ npm --prefix site run dev
 ```
 
 Then open http://localhost:3000. Every number on it is read from `site/data/`, written by
-`uv run python -m scripts.export_site_data`.
+`uv run python -m scripts.export_site_data` and, for the airline page,
+`uv run python -m scripts.export_airline_data --run r002 --statistics-run r001`.
 
 ## Results
 
@@ -148,7 +151,9 @@ The main dataset is [Olist's Brazilian e-commerce data](https://www.kaggle.com/d
 a real marketplace with real events in it. A second dataset,
 [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail) (a UK online
 retailer), checks that the agent moves to new data by configuration alone. It did, with no
-agent code change; how well it scores there is in `docs/EVAL_REPORT.md`.
+agent code change; how well it scores there is in `docs/EVAL_REPORT.md`. A third,
+[US airline on-time data](https://www.transtats.bts.gov/Tables.asp?QO_VQ=EFD) from the
+Bureau of Transportation Statistics, feeds the live replay below.
 
 A dataset is weekly unless its config says `grain: day`; then an alert is about one day,
 compared with the same weekday in earlier weeks. The daily path has been checked on ten
@@ -169,6 +174,10 @@ planted double load), the winter storm (22 to 26 December, every airline) and So
 failure (27 to 29 December); the model abstained on Southwest's first day. Flights, dates and
 events are real; the owners file, the change log and the planted fault are simulated. Write-up:
 `docs/REPLAY_REPORT.md`; command: `uv run python -m replay --dataset airline --reset`.
+
+Watch it day by day at <https://sherlog-xi.vercel.app/airline>. The same days run with the model
+switched off scored 15 right against 13 with it on: on these days the model did not beat the
+statistics alone (F-027).
 
 ## Use it from Claude or Cursor (MCP)
 
@@ -218,6 +227,7 @@ Tailwind CSS, shadcn/ui, Motion and anime.js.
 ## More
 
 - `docs/EVAL_REPORT.md`: every result, development, held-out and the second dataset, with what failed
+- `docs/REPLAY_REPORT.md`: the live airline replay, day by day, scored against answers written before the run
 - `docs/GAMEPLAN.md`: the plan and the reasoning behind it
 - `docs/PRIOR_ART.md`: what earlier projects did, and where this one differs
 - `docs/DECISIONS.md`: every design decision, with the alternatives considered
@@ -226,5 +236,6 @@ Tailwind CSS, shadcn/ui, Motion and anime.js.
 ## Licence
 
 The code is MIT-licensed; see `LICENSE`. The datasets are not covered by it:
-Olist data is CC BY-NC-SA 4.0 and UCI Online Retail is CC BY 4.0; neither is committed.
+Olist data is CC BY-NC-SA 4.0, UCI Online Retail is CC BY 4.0, and the airline data is a
+US government work from the Bureau of Transportation Statistics; none of it is committed.
 See `LICENSE-DATA.md`.
