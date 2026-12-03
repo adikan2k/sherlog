@@ -24,30 +24,44 @@ START = "06:00:00"
 FINISH = "06:05:00"
 
 
-def _write(con: duckdb.DuckDBPyConnection, select: str, out: Path) -> None:
-    """Write a query's rows to `out` through a temporary name the landing glob skips."""
+def _write(con: duckdb.DuckDBPyConnection, select: str, out: Path) -> int:
+    """Write a query's rows to `out` through a temporary name the landing glob skips, and
+    return how many rows were written."""
     tmp = out.with_name(out.name + ".tmp")
-    con.execute(f"COPY ({select}) TO '{tmp.as_posix()}' (FORMAT parquet)")
+    rows = con.execute(f"COPY ({select}) TO '{tmp.as_posix()}' (FORMAT parquet)").fetchone()[0]
     os.replace(tmp, out)
+    return rows
+
+
+def _land(
+    con: duckdb.DuckDBPyConnection,
+    source: str,
+    landing_dir: Path,
+    rc: ReplayConfig,
+    day: date,
+    double: bool = False,
+) -> int:
+    folder = landing_dir / rc.table
+    folder.mkdir(parents=True, exist_ok=True)
+    on_day = f"DATE '{day.isoformat()}'"
+    select = f'SELECT * FROM {source} WHERE CAST("{rc.day_column}" AS DATE) = {on_day}'
+    rows = _write(con, select, folder / f"{day.isoformat()}.parquet")
+    if double:
+        _write(con, select, folder / f"{day.isoformat()}-again.parquet")
+    return rows
+
+
+def _month(archive_dir: Path, day: date) -> str:
+    return (archive_dir / f"{day:%Y-%m}.parquet").as_posix()
 
 
 def land_day(
     archive_dir: Path, landing_dir: Path, rc: ReplayConfig, day: date, double: bool = False
 ) -> int:
     """Land one day's rows from the archive and return how many there are (counted once)."""
-    folder = landing_dir / rc.table
-    folder.mkdir(parents=True, exist_ok=True)
-    month = (archive_dir / f"{day:%Y-%m}.parquet").as_posix()
-    select = (
-        f"SELECT * FROM read_parquet('{month}') "
-        f"WHERE CAST(\"{rc.day_column}\" AS DATE) = DATE '{day.isoformat()}'"
-    )
     with duckdb.connect() as con:
-        out = folder / f"{day.isoformat()}.parquet"
-        _write(con, select, out)
-        if double:
-            _write(con, select, folder / f"{day.isoformat()}-again.parquet")
-        return con.execute(f"SELECT COUNT(*) FROM read_parquet('{out.as_posix()}')").fetchone()[0]
+        source = f"read_parquet('{_month(archive_dir, day)}')"
+        return _land(con, source, landing_dir, rc, day, double)
 
 
 def log_load(
@@ -78,11 +92,17 @@ def backfill(
     last: date,
 ) -> int:
     """Land and log every day from `first` to `last` (the history before the replay starts)."""
-    total = 0
-    day = first
-    while day <= last:
-        rows = land_day(archive_dir, landing_dir, rc, day)
-        log_load(context_dir, pipeline, rc.table, day, rows, "success", simulated=False)
-        total += rows
-        day += timedelta(days=1)
+    total, day, month = 0, first, None
+    with duckdb.connect() as con:  # one connection, each month read once
+        while day <= last:
+            if month != f"{day:%Y-%m}":
+                month = f"{day:%Y-%m}"
+                con.execute(
+                    "CREATE OR REPLACE TEMP TABLE month AS "
+                    f"SELECT * FROM read_parquet('{_month(archive_dir, day)}')"
+                )
+            rows = _land(con, "month", landing_dir, rc, day)
+            log_load(context_dir, pipeline, rc.table, day, rows, "success", simulated=False)
+            total += rows
+            day += timedelta(days=1)
     return total

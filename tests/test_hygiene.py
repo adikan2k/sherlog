@@ -50,3 +50,24 @@ def test_the_mcp_server_never_approves_or_delivers():
         assert not re.search(r"\bimport\b[^\n]*\bCommand\b", text), py
         # agent.graph.investigate resumes the graph after asking for approval
         assert not re.search(r"from agent\.graph import[^\n]*\binvestigate\b", text), py
+
+
+def test_the_replay_never_approves_or_delivers():
+    """The replay runs the graph to its pause and never resumes it (D-082, spec 5.8)."""
+    for py in (repo_root() / "replay").rglob("*.py"):
+        text = py.read_text(encoding="utf-8")
+        assert not re.search(r"Command\(\s*resume", text), py
+        assert not re.search(r"\bimport\b[^\n]*\bCommand\b", text), py
+        assert not re.search(r"from agent\.graph import[^\n]*\binvestigate\b", text), py
+
+
+def test_no_code_reads_the_system_clock():
+    """The replay's clock is the only "today" (D-082, spec 5.4): no code under agent/, evals/
+    or replay/ reads the computer's date or time of day."""
+    banned = re.compile(
+        r"date\.today|datetime\.now|datetime\.utcnow|datetime\.today"
+        r"|time\.time\(|time\.localtime|time\.gmtime"
+    )
+    for folder in ("agent", "evals", "replay"):
+        for py in (repo_root() / folder).rglob("*.py"):
+            assert not banned.search(py.read_text(encoding="utf-8")), py
