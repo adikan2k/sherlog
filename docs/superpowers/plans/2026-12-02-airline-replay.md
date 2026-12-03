@@ -112,7 +112,7 @@ def test_no_change_log_entry_after_the_alert_day_reaches_an_investigation(toy_da
 - [ ] **Step 2: Run** `uv run pytest tests/test_timing.py -q` → FAIL.
 - [ ] **Step 3: Implement** the daily branch of `_timing` and the two readers.
 - [ ] **Step 4: Run** `uv run pytest -q` → all pass, including `tests/test_smoke_daily.py`. If the daily smoke set misses saved replies (its prompts carry the timing text), **stop and ask the owner** to approve re-recording it (cap $0.10, the Task 9 command in D-080's BUILD_LOG entry); do not re-record without that yes.
-- [ ] **Step 5: Acceptance** (cache only, $0): `uv run python -m evals.cli eval --dataset olist --split dev --rows b1plus,b1plus_lead,adtributor,agent --runs 3 --cache-only --out evals/results/replay_timing_after.md`, then `uv run python -m scripts.same_scores evals/results/daily_grain_after.md <new file>` → `same scores`.
+- [ ] **Step 5: Acceptance** (cache only, $0): `uv run python -m evals.cli eval --dataset olist --split dev --rows b1plus,b1plus_lead,adtributor,agent --runs 3 --max-usd 1 --cache-only --out evals/results/replay_timing_after.md`, then `uv run python -m scripts.same_scores evals/results/daily_grain_after.md <new file>` → `same scores`.
 - [ ] **Step 6: Commit** `feat: daily timing sees rises and stays inside the current run (D-082)`.
 
 ### Task 4: Tables that live in a landing folder
