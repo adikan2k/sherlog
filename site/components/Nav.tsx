@@ -4,6 +4,7 @@ import { REPO_URL } from "@/lib/data";
 
 const LINKS = [
   { href: "/", label: "Replay" },
+  { href: "/airline", label: "Live airline replay" },
   { href: "/scoreboard", label: "Scoreboard" },
   { href: "/failures", label: "What it gets wrong" },
   { href: "/architecture", label: "How it works" },

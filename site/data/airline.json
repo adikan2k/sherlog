@@ -1,0 +1,2787 @@
+{
+ "run": {
+  "id": "r002",
+  "days": 41,
+  "investigations": 17,
+  "usd": 0.117707,
+  "model_calls": 245,
+  "seconds": 1178.509,
+  "per_paid_usd": 0.0069239682352941175,
+  "per_paid_seconds": 67.12252941176472,
+  "faults": {
+   "skip_days": [],
+   "double_days": [
+    "2022-12-13"
+   ]
+  }
+ },
+ "metrics": [
+  {
+   "name": "flights",
+   "label": "Flights",
+   "change_as": "relative"
+  },
+  {
+   "name": "cancellation_rate",
+   "label": "Cancellation rate",
+   "change_as": "points"
+  },
+  {
+   "name": "late_arrival_rate",
+   "label": "Late-arrival rate",
+   "change_as": "points"
+  }
+ ],
+ "days": [
+  {
+   "day": "2022-12-01",
+   "weekday": "Thu",
+   "rows": 18612,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18612.0,
+     "low": 18316.4676523096,
+     "high": 19831.950066546164,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.012626262626262626,
+     "low": -0.054037164813359295,
+     "high": 0.05240589148986605,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.18873576992210905,
+     "low": -0.08039557177828549,
+     "high": 0.3356309741918256,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,612 flights \u00b7 load log: success",
+    "Flights 18,612 \u00b7 inside its normal range",
+    "Cancellation rate 1.3% \u00b7 inside its normal range",
+    "Late-arrival rate 18.9% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-02",
+   "weekday": "Fri",
+   "rows": 18600,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18600.0,
+     "low": 18615.98948896893,
+     "high": 19859.92084432151,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.005698924731182796,
+     "low": -0.018934921468010693,
+     "high": 0.037895597033897374,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.17766469983218752,
+     "low": -0.04374579175388324,
+     "high": 0.37582297873416093,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i001",
+     "metric": "flights",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i001",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "airline OO",
+      "airline WN",
+      "distance short"
+     ],
+     "owner": "operations-desk",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Flights fell -3.9% and moved 4.10 spreads from the usual level. The supported lead is an undocumented operational or schedule change affecting OO, WN and short-distance flights, though the cause remains unknown. Operations-desk should check schedule changes for these segments and reconcile the flight counts; data checks passed, and no pipeline fault is established.",
+     "what_changed": null,
+     "tool_calls": 13,
+     "validity": 1.0,
+     "usd": 0.00842074,
+     "seconds": 79.902
+    }
+   ],
+   "log": [
+    "loaded 18,600 flights \u00b7 load log: success",
+    "Flights 18,600 \u00b7 outside its normal range",
+    "Cancellation rate 0.6% \u00b7 inside its normal range",
+    "Late-arrival rate 17.8% \u00b7 inside its normal range",
+    "incident i001 (Flights) opened",
+    "Flights: paid investigation (first day)",
+    "13 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0084 \u00b7 80 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2022-12-03",
+   "weekday": "Sat",
+   "rows": 16179,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 16179.0,
+     "low": 14721.621180384807,
+     "high": 17710.573604285284,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.006860745410717597,
+     "low": -0.04465282761247289,
+     "high": 0.05076983395654704,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1680908126988087,
+     "low": -0.08823136884797353,
+     "high": 0.419429290796594,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i001",
+     "metric": "flights",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i001",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "no real change",
+     "abstained": false,
+     "pairs": [],
+     "owner": null,
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2022-12-02; no real change on 2022-12-03.\nNamed segment: airline OO on 2022-12-02; none on 2022-12-03.\nValue: 18,600 on 2022-12-02; 16,179 on 2022-12-03.\nSegments: 0 of 5 airline segments were outside their usual range on 2022-12-02; 0 of 5 are now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.256
+    }
+   ],
+   "log": [
+    "loaded 16,179 flights \u00b7 load log: success",
+    "Flights 16,179 \u00b7 inside its normal range",
+    "Cancellation rate 0.7% \u00b7 inside its normal range",
+    "Late-arrival rate 16.8% \u00b7 inside its normal range",
+    "incident i001 (Flights) open",
+    "Flights: statistics only (quiet day)",
+    "answer: no real change"
+   ]
+  },
+  {
+   "day": "2022-12-04",
+   "weekday": "Sun",
+   "rows": 18603,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18603.0,
+     "low": 17630.431750195217,
+     "high": 19477.622044787247,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.00440789120034403,
+     "low": -0.03813524276923506,
+     "high": 0.04200740730633081,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.21415038163806638,
+     "low": -0.12266637641733852,
+     "high": 0.4722185730231661,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i001",
+     "metric": "flights",
+     "state": "closed"
+    }
+   ],
+   "actions": [],
+   "log": [
+    "loaded 18,603 flights \u00b7 load log: success",
+    "Flights 18,603 \u00b7 inside its normal range",
+    "Cancellation rate 0.4% \u00b7 inside its normal range",
+    "Late-arrival rate 21.4% \u00b7 inside its normal range",
+    "incident i001 (Flights) closed"
+   ]
+  },
+  {
+   "day": "2022-12-05",
+   "weekday": "Mon",
+   "rows": 18699,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18699.0,
+     "low": 17306.700414215346,
+     "high": 19947.89711609703,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.003101770148136264,
+     "low": -0.055170781312761125,
+     "high": 0.06216806667240809,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1864088100993822,
+     "low": -0.13274572114461508,
+     "high": 0.4006368140439553,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,699 flights \u00b7 load log: success",
+    "Flights 18,699 \u00b7 inside its normal range",
+    "Cancellation rate 0.3% \u00b7 inside its normal range",
+    "Late-arrival rate 18.6% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-06",
+   "weekday": "Tue",
+   "rows": 17721,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17721.0,
+     "low": 17403.58111695269,
+     "high": 18617.76329166721,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.005755882850854918,
+     "low": -0.05193510116851632,
+     "high": 0.05272888470701739,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1253340915553028,
+     "low": -0.12019705920552964,
+     "high": 0.39967623498725474,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 17,721 flights \u00b7 load log: success",
+    "Flights 17,721 \u00b7 inside its normal range",
+    "Cancellation rate 0.6% \u00b7 inside its normal range",
+    "Late-arrival rate 12.5% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-07",
+   "weekday": "Wed",
+   "rows": 17814,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17814.0,
+     "low": 17597.49559551,
+     "high": 18763.33329825371,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0029751880543392836,
+     "low": -0.0309413537775908,
+     "high": 0.03418223548898174,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.16046249294980258,
+     "low": -0.03497302213331721,
+     "high": 0.2697597155469196,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 17,814 flights \u00b7 load log: success",
+    "Flights 17,814 \u00b7 inside its normal range",
+    "Cancellation rate 0.3% \u00b7 inside its normal range",
+    "Late-arrival rate 16.0% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-08",
+   "weekday": "Thu",
+   "rows": 18688,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18688.0,
+     "low": 18432.98134136966,
+     "high": 19702.07236097173,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0035316780821917806,
+     "low": -0.060810243285211195,
+     "high": 0.06130581948000923,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.16024537236332329,
+     "low": -0.09766602386456597,
+     "high": 0.34951538499435747,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,688 flights \u00b7 load log: success",
+    "Flights 18,688 \u00b7 inside its normal range",
+    "Cancellation rate 0.4% \u00b7 inside its normal range",
+    "Late-arrival rate 16.0% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-09",
+   "weekday": "Fri",
+   "rows": 18703,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18703.0,
+     "low": 18594.237217727117,
+     "high": 19461.056662017934,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0021921616852911296,
+     "low": -0.014622999651184954,
+     "high": 0.032372890259191364,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1720453203028513,
+     "low": 0.0091036823521366,
+     "high": 0.3814577585017086,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,703 flights \u00b7 load log: success",
+    "Flights 18,703 \u00b7 inside its normal range",
+    "Cancellation rate 0.2% \u00b7 inside its normal range",
+    "Late-arrival rate 17.2% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-10",
+   "weekday": "Sat",
+   "rows": 16228,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 16228.0,
+     "low": 14556.7885278594,
+     "high": 17419.701616530376,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.005114616711856051,
+     "low": -0.03555915357016606,
+     "high": 0.049173589973430354,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.20047169811320756,
+     "low": -0.02759896206109072,
+     "high": 0.3833844104935754,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 16,228 flights \u00b7 load log: success",
+    "Flights 16,228 \u00b7 inside its normal range",
+    "Cancellation rate 0.5% \u00b7 inside its normal range",
+    "Late-arrival rate 20.0% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-11",
+   "weekday": "Sun",
+   "rows": 18588,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18588.0,
+     "low": 17579.238412109487,
+     "high": 19171.692401447217,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.010598235420701528,
+     "low": -0.03341868883673873,
+     "high": 0.04029255531489533,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.23783282409428197,
+     "low": -0.05220472856306316,
+     "high": 0.4382178526469147,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,588 flights \u00b7 load log: success",
+    "Flights 18,588 \u00b7 inside its normal range",
+    "Cancellation rate 1.1% \u00b7 inside its normal range",
+    "Late-arrival rate 23.8% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-12",
+   "weekday": "Mon",
+   "rows": 18639,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18639.0,
+     "low": 17197.377465522906,
+     "high": 19638.128134697396,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.007511132571489887,
+     "low": -0.05046038061610906,
+     "high": 0.047010339928355675,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.20308692120227456,
+     "low": -0.13274572114461508,
+     "high": 0.4006368140439553,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,639 flights \u00b7 load log: success",
+    "Flights 18,639 \u00b7 inside its normal range",
+    "Cancellation rate 0.8% \u00b7 inside its normal range",
+    "Late-arrival rate 20.3% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-13",
+   "weekday": "Tue",
+   "rows": 17637,
+   "load_status": "success",
+   "fault": "double",
+   "metrics": {
+    "flights": {
+     "value": 35274.0,
+     "low": 17033.558090358434,
+     "high": 18571.33779639361,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.02398367069229461,
+     "low": -0.04505592174670758,
+     "high": 0.048964379288964355,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.2848082853319369,
+     "low": -0.12648278363343232,
+     "high": 0.3637844846614263,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i002",
+     "metric": "flights",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i002",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "pipeline data bug",
+     "abstained": false,
+     "pairs": [],
+     "owner": "data-pipeline",
+     "verdict": "right",
+     "expected": "pipeline data bug \u2192 data-pipeline",
+     "draft": "Flights rose +97.1% versus weekday history, well outside the normal range. Duplicate flight IDs in ontime are the likely cause, consistent with the failed data check and the broad movement across segments. Data-pipeline should inspect the ontime load, reconcile duplicate IDs, and rerun validation to confirm the count.",
+     "what_changed": null,
+     "tool_calls": 15,
+     "validity": 1.0,
+     "usd": 0.0074341,
+     "seconds": 71.034
+    }
+   ],
+   "log": [
+    "loaded 17,637 flights \u00b7 load log: success \u00b7 planted: loaded twice (simulated)",
+    "Flights 35,274 \u00b7 outside its normal range",
+    "Cancellation rate 2.4% \u00b7 inside its normal range",
+    "Late-arrival rate 28.5% \u00b7 inside its normal range",
+    "incident i002 (Flights) opened",
+    "Flights: paid investigation (first day)",
+    "15 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0074 \u00b7 71 s \u2192 waiting for approval",
+    "answer: pipeline data bug \u2192 data-pipeline"
+   ]
+  },
+  {
+   "day": "2022-12-14",
+   "weekday": "Wed",
+   "rows": 17732,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17732.0,
+     "low": 17237.816976392634,
+     "high": 18989.974008985464,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.007105797428378074,
+     "low": -0.02926699861581242,
+     "high": 0.029566556949402,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.20278646573784476,
+     "low": -0.03627155600006024,
+     "high": 0.2814194831972825,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i002",
+     "metric": "flights",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i002",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "no real change",
+     "abstained": false,
+     "pairs": [],
+     "owner": null,
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: pipeline data bug on 2022-12-13; no real change on 2022-12-14.\nNamed segment: none on 2022-12-13; none on 2022-12-14.\nValue: 35,274 on 2022-12-13; 17,732 on 2022-12-14.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.235
+    }
+   ],
+   "log": [
+    "loaded 17,732 flights \u00b7 load log: success",
+    "Flights 17,732 \u00b7 inside its normal range",
+    "Cancellation rate 0.7% \u00b7 inside its normal range",
+    "Late-arrival rate 20.3% \u00b7 inside its normal range",
+    "incident i002 (Flights) open",
+    "Flights: statistics only (quiet day)",
+    "answer: no real change"
+   ]
+  },
+  {
+   "day": "2022-12-15",
+   "weekday": "Thu",
+   "rows": 18807,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18807.0,
+     "low": 18203.80450163336,
+     "high": 19496.295251477695,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.009358217684904557,
+     "low": -0.0634009267180556,
+     "high": 0.06714840025859468,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.3209537650034986,
+     "low": -0.06650756520647219,
+     "high": 0.3405632960763171,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i002",
+     "metric": "flights",
+     "state": "closed"
+    }
+   ],
+   "actions": [],
+   "log": [
+    "loaded 18,807 flights \u00b7 load log: success",
+    "Flights 18,807 \u00b7 inside its normal range",
+    "Cancellation rate 0.9% \u00b7 inside its normal range",
+    "Late-arrival rate 32.1% \u00b7 inside its normal range",
+    "incident i002 (Flights) closed"
+   ]
+  },
+  {
+   "day": "2022-12-16",
+   "weekday": "Fri",
+   "rows": 19226,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 19226.0,
+     "low": 18310.030358994496,
+     "high": 19127.766701030007,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.014511598876521377,
+     "low": -0.014622999651184954,
+     "high": 0.032372890259191364,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.3426895020615287,
+     "low": 0.0091036823521366,
+     "high": 0.3814577585017086,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i003",
+     "metric": "flights",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i003",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "departure_time evening"
+     ],
+     "owner": "schedule-planning",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Flights rose +2.0%, beyond the usual band; data checks passed and the definition was unchanged. The leading explanation is the schedule-planning account-manager assignment, which may have affected evening flights. The evening segment rose +6.7% but was not flagged against its own history, so schedule-planning should verify whether the assignment changed evening flight volume.",
+     "what_changed": null,
+     "tool_calls": 13,
+     "validity": 1.0,
+     "usd": 0.00722442,
+     "seconds": 70.563
+    }
+   ],
+   "log": [
+    "loaded 19,226 flights \u00b7 load log: success",
+    "Flights 19,226 \u00b7 outside its normal range",
+    "Cancellation rate 1.5% \u00b7 inside its normal range",
+    "Late-arrival rate 34.3% \u00b7 inside its normal range",
+    "incident i003 (Flights) opened",
+    "Flights: paid investigation (first day)",
+    "13 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0072 \u00b7 71 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 schedule-planning"
+   ]
+  },
+  {
+   "day": "2022-12-17",
+   "weekday": "Sat",
+   "rows": 17061,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17061.0,
+     "low": 14638.214696442858,
+     "high": 17386.673792824757,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0057440947189496515,
+     "low": -0.02861551233161339,
+     "high": 0.03926286434562405,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.2974025974025974,
+     "low": 0.020311099417149814,
+     "high": 0.36785523442973367,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i003",
+     "metric": "flights",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i003",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region west",
+      "airline G4",
+      "airline UA"
+     ],
+     "owner": "g4-desk",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2022-12-16; internal business change on 2022-12-17.\nNamed segment: departure_time evening on 2022-12-16; origin_region west on 2022-12-17.\nValue: 19,226 on 2022-12-16; 17,061 on 2022-12-17.\nSegments: 0 of 4 origin_region segments were outside their usual range on 2022-12-16; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.304
+    }
+   ],
+   "log": [
+    "loaded 17,061 flights \u00b7 load log: success",
+    "Flights 17,061 \u00b7 inside its normal range",
+    "Cancellation rate 0.6% \u00b7 inside its normal range",
+    "Late-arrival rate 29.7% \u00b7 inside its normal range",
+    "incident i003 (Flights) open",
+    "Flights: statistics only (quiet day)",
+    "answer: internal business change \u2192 g4-desk"
+   ]
+  },
+  {
+   "day": "2022-12-18",
+   "weekday": "Sun",
+   "rows": 18648,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18648.0,
+     "low": 17647.568110366934,
+     "high": 19246.21189576007,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.006327756327756328,
+     "low": -0.032532430642781066,
+     "high": 0.0412375709982645,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.24241768935503055,
+     "low": -0.017165231246072304,
+     "high": 0.47325734996390556,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i003",
+     "metric": "flights",
+     "state": "closed"
+    }
+   ],
+   "actions": [],
+   "log": [
+    "loaded 18,648 flights \u00b7 load log: success",
+    "Flights 18,648 \u00b7 inside its normal range",
+    "Cancellation rate 0.6% \u00b7 inside its normal range",
+    "Late-arrival rate 24.2% \u00b7 inside its normal range",
+    "incident i003 (Flights) closed"
+   ]
+  },
+  {
+   "day": "2022-12-19",
+   "weekday": "Mon",
+   "rows": 18798,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18798.0,
+     "low": 17270.923903485684,
+     "high": 19722.112705918164,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.009522289605277158,
+     "low": -0.05046038061610906,
+     "high": 0.047010339928355675,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.2609327093755043,
+     "low": -0.1130183004715623,
+     "high": 0.42036423471700807,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,798 flights \u00b7 load log: success",
+    "Flights 18,798 \u00b7 inside its normal range",
+    "Cancellation rate 1.0% \u00b7 inside its normal range",
+    "Late-arrival rate 26.1% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-20",
+   "weekday": "Tue",
+   "rows": 18470,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18470.0,
+     "low": 17443.630121801805,
+     "high": 19126.19505110775,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.017866811044937737,
+     "low": -0.0550655061851501,
+     "high": 0.06268236719139884,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.24125179379622474,
+     "low": -0.11236256441381809,
+     "high": 0.3779047038810405,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,470 flights \u00b7 load log: success",
+    "Flights 18,470 \u00b7 inside its normal range",
+    "Cancellation rate 1.8% \u00b7 inside its normal range",
+    "Late-arrival rate 24.1% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2022-12-21",
+   "weekday": "Wed",
+   "rows": 18882,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18882.0,
+     "low": 16885.798890597474,
+     "high": 18833.772770844334,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.028598665395614873,
+     "low": -0.034945452346960615,
+     "high": 0.03966396268479054,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.31701185857150666,
+     "low": -0.02163468505119584,
+     "high": 0.30757992539757084,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "opened"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "schedule-planning",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Sherlog: flights for 2022-12-21 changed +4.9% against its baseline (4 earlier days of the same weekday). Verdict: I don't know: confidence is too low to name a cause; two candidate owners below. Routed to: schedule-planning, operations-desk.",
+     "what_changed": null,
+     "tool_calls": 11,
+     "validity": 1.0,
+     "usd": 0.00717916,
+     "seconds": 69.164
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i005",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "departure_time afternoon",
+      "distance medium",
+      "departure_time evening"
+     ],
+     "owner": "schedule-planning",
+     "verdict": "wrong",
+     "expected": "external event \u2192 operations-desk",
+     "draft": "Late-arrival rate rose to 0.32 from 0.15, a change of +16.6 points; the winter storm and arctic blast are supported as the main explanation, accounting for 78.1% of the gap. The afternoon segment moved by +19.4 points, with medium-distance and evening departures also elevated (+18.5 points and +23.1 points). Schedule-planning should check afternoon schedules and assess how weather disruption affected these segments; data checks passed and no nearby change-log entries were found.",
+     "what_changed": null,
+     "tool_calls": 11,
+     "validity": 1.0,
+     "usd": 0.006500820000000001,
+     "seconds": 69.146
+    }
+   ],
+   "log": [
+    "loaded 18,882 flights \u00b7 load log: success",
+    "Flights 18,882 \u00b7 outside its normal range",
+    "Cancellation rate 2.9% \u00b7 inside its normal range",
+    "Late-arrival rate 31.7% \u00b7 outside its normal range",
+    "incident i004 (Flights) opened",
+    "incident i005 (Late-arrival rate) opened",
+    "Flights: paid investigation (first day)",
+    "11 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0072 \u00b7 69 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 schedule-planning",
+    "Late-arrival rate: paid investigation (first day)",
+    "11 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0065 \u00b7 69 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 schedule-planning"
+   ]
+  },
+  {
+   "day": "2022-12-22",
+   "weekday": "Thu",
+   "rows": 19182,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 19182.0,
+     "low": 18196.211834234582,
+     "high": 19190.573970897716,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.1299134605359191,
+     "low": -0.057083980291984485,
+     "high": 0.06734547052722484,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.49489580187254606,
+     "low": -0.09378742687081948,
+     "high": 0.3935551404463892,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "opened"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "no real change",
+     "abstained": false,
+     "pairs": [],
+     "owner": null,
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: no answer on 2022-12-21; no real change on 2022-12-22.\nNamed segment: none on 2022-12-21; none on 2022-12-22.\nValue: 18,882 on 2022-12-21; 19,182 on 2022-12-22.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.242
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": "Cancellation rate rose to 0.13 from a baseline of 0.01, a change of +12.3 points. The winter storm and arctic blast are the likely cause, with unusually high cancellations among medium-distance flights, WN flights, and evening departures. Data checks passed and the pipeline change is not implicated; operations should review cancellations across affected regions and note the weather event.",
+     "what_changed": null,
+     "tool_calls": 15,
+     "validity": 1.0,
+     "usd": 0.00763624,
+     "seconds": 69.971
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i005",
+     "kind": "paid",
+     "reason": "the picture changed: internal business change (departure_time afternoon) \u2192 external event",
+     "status": "waiting for approval",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": "Late-arrival rate rose well above its usual level, reaching 0.49 against 0.16 (change +33.6 points). The supported cause is the winter storm and arctic blast, with afternoon departures, the South, and medium-distance flights among the most affected segments. Operations should check disruption by region and flight segment; data checks passed, and the pipeline-retry explanation was ruled out.",
+     "what_changed": "Cause type: internal business change on 2022-12-21; external event on 2022-12-22.\nNamed segment: departure_time afternoon on 2022-12-21; none on 2022-12-22.\nValue: 31.7% on 2022-12-21; 49.5% on 2022-12-22.\nSegments: 2 of 3 departure_time segments were outside their usual range on 2022-12-21; 3 of 3 are now.",
+     "tool_calls": 15,
+     "validity": 1.0,
+     "usd": 0.00754444,
+     "seconds": 70.537
+    }
+   ],
+   "log": [
+    "loaded 19,182 flights \u00b7 load log: success",
+    "Flights 19,182 \u00b7 inside its normal range",
+    "Cancellation rate 13.0% \u00b7 outside its normal range",
+    "Late-arrival rate 49.5% \u00b7 outside its normal range",
+    "incident i004 (Flights) open",
+    "incident i006 (Cancellation rate) opened",
+    "incident i005 (Late-arrival rate) open",
+    "Flights: statistics only (quiet day)",
+    "answer: no real change",
+    "Cancellation rate: paid investigation (first day)",
+    "15 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0076 \u00b7 70 s \u2192 waiting for approval",
+    "answer: external event \u2192 operations-desk",
+    "Late-arrival rate: paid investigation (the picture changed: internal business change (departure_time afternoon) \u2192 external event)",
+    "15 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0075 \u00b7 71 s \u2192 waiting for approval",
+    "answer: external event \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2022-12-23",
+   "weekday": "Fri",
+   "rows": 19145,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 19145.0,
+     "low": 18310.030358994496,
+     "high": 19127.766701030007,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.27584225646382865,
+     "low": -0.02139471690011828,
+     "high": 0.03543580160178979,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.6214114397848681,
+     "low": -0.0169960029704338,
+     "high": 0.5153393845449036,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "paid",
+     "reason": "the picture changed: internal business change (departure_time evening) \u2192 internal business change (distance long)",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "distance long",
+      "departure_time evening",
+      "departure_time night"
+     ],
+     "owner": "network-planning",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Flights were up +1.5% versus the usual baseline. Long-distance flights were up +9.3% and were the clearest flagged contributor; the winter storm is the supported explanation, while the suspected load-duplication issue was ruled out. Network-planning should check long-distance and evening schedules against storm disruption; data checks passed.",
+     "what_changed": "Cause type: no real change on 2022-12-22; internal business change on 2022-12-23.\nNamed segment: none on 2022-12-22; distance long on 2022-12-23.\nValue: 19,182 on 2022-12-22; 19,145 on 2022-12-23.\nSegments: 0 of 3 distance segments were outside their usual range on 2022-12-22; 1 of 3 is now.",
+     "tool_calls": 11,
+     "validity": 1.0,
+     "usd": 0.0073168400000000015,
+     "seconds": 69.582
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-22; external event on 2022-12-23.\nNamed segment: none on 2022-12-22; none on 2022-12-23.\nValue: 13.0% on 2022-12-22; 27.6% on 2022-12-23.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.519
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i005",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-22; external event on 2022-12-23.\nNamed segment: none on 2022-12-22; none on 2022-12-23.\nValue: 49.5% on 2022-12-22; 62.1% on 2022-12-23.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.584
+    }
+   ],
+   "log": [
+    "loaded 19,145 flights \u00b7 load log: success",
+    "Flights 19,145 \u00b7 outside its normal range",
+    "Cancellation rate 27.6% \u00b7 outside its normal range",
+    "Late-arrival rate 62.1% \u00b7 outside its normal range",
+    "incident i004 (Flights) open",
+    "incident i006 (Cancellation rate) open",
+    "incident i005 (Late-arrival rate) open",
+    "Flights: paid investigation (the picture changed: internal business change (departure_time evening) \u2192 internal business change (distance long))",
+    "11 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0073 \u00b7 70 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 network-planning",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk",
+    "Late-arrival rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2022-12-24",
+   "weekday": "Sat",
+   "rows": 14772,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 14772.0,
+     "low": 14864.104356010293,
+     "high": 18016.150799873787,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.21879230977525047,
+     "low": -0.020977169725397714,
+     "high": 0.028332579850021928,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.5552853296273778,
+     "low": 0.02307548785371688,
+     "high": 0.3802678619361746,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "paid",
+     "reason": "the picture changed: internal business change (distance long) \u2192 internal business change (distance short)",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "distance short",
+      "airline DL",
+      "departure_time evening"
+     ],
+     "owner": "network-planning",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Flights fell -11.2% versus usual, beyond the normal range by 4.23 spreads. The winter storm likely drove the decline in short-distance flights (-17.3%); the pipeline retry issue was ruled out. Network-planning should verify short-haul capacity and disruption records; data checks passed.",
+     "what_changed": "Cause type: internal business change on 2022-12-23; internal business change on 2022-12-24.\nNamed segment: distance long on 2022-12-23; distance short on 2022-12-24.\nValue: 19,145 on 2022-12-23; 14,772 on 2022-12-24.\nSegments: 1 of 3 distance segments were outside their usual range on 2022-12-23; 1 of 3 is now.",
+     "tool_calls": 14,
+     "validity": 1.0,
+     "usd": 0.008085519999999999,
+     "seconds": 74.625
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-23; external event on 2022-12-24.\nNamed segment: none on 2022-12-23; none on 2022-12-24.\nValue: 27.6% on 2022-12-23; 21.9% on 2022-12-24.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.49
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i005",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-23; external event on 2022-12-24.\nNamed segment: none on 2022-12-23; none on 2022-12-24.\nValue: 62.1% on 2022-12-23; 55.5% on 2022-12-24.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.564
+    }
+   ],
+   "log": [
+    "loaded 14,772 flights \u00b7 load log: success",
+    "Flights 14,772 \u00b7 outside its normal range",
+    "Cancellation rate 21.9% \u00b7 outside its normal range",
+    "Late-arrival rate 55.5% \u00b7 outside its normal range",
+    "incident i004 (Flights) open",
+    "incident i006 (Cancellation rate) open",
+    "incident i005 (Late-arrival rate) open",
+    "Flights: paid investigation (the picture changed: internal business change (distance long) \u2192 internal business change (distance short))",
+    "14 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0081 \u00b7 75 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 network-planning",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk",
+    "Late-arrival rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2022-12-25",
+   "weekday": "Sun",
+   "rows": 15142,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 15142.0,
+     "low": 17676.038817974204,
+     "high": 19277.261685057092,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.2094175141989169,
+     "low": -0.03205235208853205,
+     "high": 0.04171764955251352,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.4318753142282554,
+     "low": 0.015169898692095424,
+     "high": 0.47180600015023,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "paid",
+     "reason": "the picture changed: internal business change (distance short) \u2192 external event",
+     "status": "waiting for approval",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": "Flights fell to 15,142 from the usual 18,626 (-18.7%), an unusually large move at 16.66 spreads. Christmas Day is the best-supported explanation, with short and medium segments down -26.6% and -17.6%; the storm\u2019s contribution remains uncertain. Operations-desk should confirm holiday schedules and cancellations and check whether storm disruption contributed; data checks passed, with no new version in the window.",
+     "what_changed": "Cause type: internal business change on 2022-12-24; external event on 2022-12-25.\nNamed segment: distance short on 2022-12-24; none on 2022-12-25.\nValue: 14,772 on 2022-12-24; 15,142 on 2022-12-25.\nSegments: 1 of 3 distance segments were outside their usual range on 2022-12-24; 3 of 3 are now.",
+     "tool_calls": 18,
+     "validity": 1.0,
+     "usd": 0.00841256,
+     "seconds": 87.465
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-24; external event on 2022-12-25.\nNamed segment: none on 2022-12-24; none on 2022-12-25.\nValue: 21.9% on 2022-12-24; 20.9% on 2022-12-25.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.969
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i005",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "airline WN",
+      "departure_time morning",
+      "distance short"
+     ],
+     "owner": "wn-desk",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-24; internal business change on 2022-12-25.\nNamed segment: none on 2022-12-24; airline WN on 2022-12-25.\nValue: 55.5% on 2022-12-24; 43.2% on 2022-12-25.\nSegments: 3 of 5 airline segments were outside their usual range on 2022-12-24; 1 of 5 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.363
+    }
+   ],
+   "log": [
+    "loaded 15,142 flights \u00b7 load log: success",
+    "Flights 15,142 \u00b7 outside its normal range",
+    "Cancellation rate 20.9% \u00b7 outside its normal range",
+    "Late-arrival rate 43.2% \u00b7 inside its normal range",
+    "incident i004 (Flights) open",
+    "incident i006 (Cancellation rate) open",
+    "incident i005 (Late-arrival rate) open",
+    "Flights: paid investigation (the picture changed: internal business change (distance short) \u2192 external event)",
+    "18 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0084 \u00b7 87 s \u2192 waiting for approval",
+    "answer: external event \u2192 operations-desk",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk",
+    "Late-arrival rate: statistics only (quiet day)",
+    "answer: internal business change \u2192 wn-desk"
+   ]
+  },
+  {
+   "day": "2022-12-26",
+   "weekday": "Mon",
+   "rows": 18525,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18525.0,
+     "low": 17285.685386576017,
+     "high": 19864.882232011376,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.21668016194331985,
+     "low": -0.041510067010070324,
+     "high": 0.044441884559998375,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.47283660492120544,
+     "low": -0.10108419928884588,
+     "high": 0.4742365187079392,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    },
+    {
+     "id": "i005",
+     "metric": "late_arrival_rate",
+     "state": "closed"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i004",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region northeast",
+      "distance long",
+      "airline YX"
+     ],
+     "owner": "regional-operations",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-25; internal business change on 2022-12-26.\nNamed segment: none on 2022-12-25; origin_region northeast on 2022-12-26.\nValue: 15,142 on 2022-12-25; 18,525 on 2022-12-26.\nSegments: 4 of 4 origin_region segments were outside their usual range on 2022-12-25; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.348
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": null,
+     "what_changed": "Cause type: external event on 2022-12-25; external event on 2022-12-26.\nNamed segment: none on 2022-12-25; none on 2022-12-26.\nValue: 20.9% on 2022-12-25; 21.7% on 2022-12-26.\nSegments: no segment was named on either day.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.593
+    }
+   ],
+   "log": [
+    "loaded 18,525 flights \u00b7 load log: success",
+    "Flights 18,525 \u00b7 inside its normal range",
+    "Cancellation rate 21.7% \u00b7 outside its normal range",
+    "Late-arrival rate 47.3% \u00b7 inside its normal range",
+    "incident i004 (Flights) open",
+    "incident i006 (Cancellation rate) open",
+    "incident i005 (Late-arrival rate) closed",
+    "Flights: statistics only (quiet day)",
+    "answer: internal business change \u2192 regional-operations",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: external event \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2022-12-27",
+   "weekday": "Tue",
+   "rows": 18284,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18284.0,
+     "low": 17707.31180207765,
+     "high": 19645.39041807332,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.17211769853423758,
+     "low": -0.05440515285327127,
+     "high": 0.0784823714363719,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.38708181517058626,
+     "low": -0.06468868697838653,
+     "high": 0.4317972948906205,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i004",
+     "metric": "flights",
+     "state": "closed"
+    },
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "paid",
+     "reason": "the picture changed: external event \u2192 internal business change (airline WN)",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "network-planning",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "Cancellation rate rose to 0.17 from a same-weekday baseline of 0.01, a change of +16.0 points and 9.64 spreads from its usual range. WN was the largest flagged segment, with short-distance and western-origin segments also flagged; data checks passed and the metric definition was unchanged. Network planning should investigate WN and short-distance operational changes, while regional operations checks western-origin changes; no cause is established.",
+     "what_changed": "Cause type: external event on 2022-12-26; no answer on 2022-12-27.\nNamed segment: none on 2022-12-26; none on 2022-12-27.\nValue: 21.7% on 2022-12-26; 17.2% on 2022-12-27.\nSegments: no segment was named on either day.",
+     "tool_calls": 10,
+     "validity": 1.0,
+     "usd": 0.00365644,
+     "seconds": 34.331
+    }
+   ],
+   "log": [
+    "loaded 18,284 flights \u00b7 load log: success",
+    "Flights 18,284 \u00b7 inside its normal range",
+    "Cancellation rate 17.2% \u00b7 outside its normal range",
+    "Late-arrival rate 38.7% \u00b7 inside its normal range",
+    "incident i004 (Flights) closed",
+    "incident i006 (Cancellation rate) open",
+    "Cancellation rate: paid investigation (the picture changed: external event \u2192 internal business change (airline WN))",
+    "10 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0037 \u00b7 34 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 network-planning"
+   ]
+  },
+  {
+   "day": "2022-12-28",
+   "weekday": "Wed",
+   "rows": 18166,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18166.0,
+     "low": 16917.25219783744,
+     "high": 18780.543227120717,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.15815259275569746,
+     "low": -0.035179348500858756,
+     "high": 0.038716972623865975,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.2828593893329839,
+     "low": -0.043939816233975276,
+     "high": 0.34078823621129306,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "airline WN",
+      "distance short",
+      "origin_region west"
+     ],
+     "owner": "wn-desk",
+     "verdict": "right",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": null,
+     "what_changed": "Cause type: no answer on 2022-12-27; internal business change on 2022-12-28.\nNamed segment: none on 2022-12-27; airline WN on 2022-12-28.\nValue: 17.2% on 2022-12-27; 15.8% on 2022-12-28.\nSegments: 1 of 5 airline segments were outside their usual range on 2022-12-27; 1 of 5 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.344
+    }
+   ],
+   "log": [
+    "loaded 18,166 flights \u00b7 load log: success",
+    "Flights 18,166 \u00b7 inside its normal range",
+    "Cancellation rate 15.8% \u00b7 outside its normal range",
+    "Late-arrival rate 28.3% \u00b7 inside its normal range",
+    "incident i006 (Cancellation rate) open",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: internal business change \u2192 wn-desk"
+   ]
+  },
+  {
+   "day": "2022-12-29",
+   "weekday": "Thu",
+   "rows": 18377,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18377.0,
+     "low": 18154.998078911925,
+     "high": 19204.141061738206,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.13647494150296566,
+     "low": -0.04958853507833067,
+     "high": 0.057012155947425446,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.24370543320502303,
+     "low": -0.06537223138951764,
+     "high": 0.3617539036813387,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "airline WN",
+      "distance short",
+      "origin_region west"
+     ],
+     "owner": "wn-desk",
+     "verdict": "right",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2022-12-28; internal business change on 2022-12-29.\nNamed segment: airline WN on 2022-12-28; airline WN on 2022-12-29.\nValue: 15.8% on 2022-12-28; 13.6% on 2022-12-29.\nSegments: 1 of 5 airline segments were outside their usual range on 2022-12-28; 1 of 5 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.387
+    }
+   ],
+   "log": [
+    "loaded 18,377 flights \u00b7 load log: success",
+    "Flights 18,377 \u00b7 inside its normal range",
+    "Cancellation rate 13.6% \u00b7 outside its normal range",
+    "Late-arrival rate 24.4% \u00b7 inside its normal range",
+    "incident i006 (Cancellation rate) open",
+    "Cancellation rate: statistics only (same picture as the last investigation)",
+    "answer: internal business change \u2192 wn-desk"
+   ]
+  },
+  {
+   "day": "2022-12-30",
+   "weekday": "Fri",
+   "rows": 18339,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18339.0,
+     "low": 18134.883159839243,
+     "high": 19305.877683634495,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.007088718032608103,
+     "low": -0.018484395096574197,
+     "high": 0.03234226356602882,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.25258525852585256,
+     "low": 0.026925553623813603,
+     "high": 0.4698251666035824,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "cancellation_rate",
+     "incident": "i006",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region northeast",
+      "airline AA",
+      "airline 9E"
+     ],
+     "owner": "aa-desk",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2022-12-29; internal business change on 2022-12-30.\nNamed segment: airline WN on 2022-12-29; origin_region northeast on 2022-12-30.\nValue: 13.6% on 2022-12-29; 0.7% on 2022-12-30.\nSegments: 4 of 4 origin_region segments were outside their usual range on 2022-12-29; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.28
+    }
+   ],
+   "log": [
+    "loaded 18,339 flights \u00b7 load log: success",
+    "Flights 18,339 \u00b7 inside its normal range",
+    "Cancellation rate 0.7% \u00b7 inside its normal range",
+    "Late-arrival rate 25.3% \u00b7 inside its normal range",
+    "incident i006 (Cancellation rate) open",
+    "Cancellation rate: statistics only (quiet day)",
+    "answer: internal business change \u2192 aa-desk"
+   ]
+  },
+  {
+   "day": "2022-12-31",
+   "weekday": "Sat",
+   "rows": 14828,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 14828.0,
+     "low": 14629.38993074678,
+     "high": 18216.027419459046,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.01288103587806852,
+     "low": -0.01828187740582563,
+     "high": 0.02542592811365482,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.25997656626921223,
+     "low": 0.03277078281569068,
+     "high": 0.36547591072719526,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i006",
+     "metric": "cancellation_rate",
+     "state": "closed"
+    }
+   ],
+   "actions": [],
+   "log": [
+    "loaded 14,828 flights \u00b7 load log: success",
+    "Flights 14,828 \u00b7 inside its normal range",
+    "Cancellation rate 1.3% \u00b7 inside its normal range",
+    "Late-arrival rate 26.0% \u00b7 inside its normal range",
+    "incident i006 (Cancellation rate) closed"
+   ]
+  },
+  {
+   "day": "2023-01-01",
+   "weekday": "Sun",
+   "rows": 15856,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 15856.0,
+     "low": 17609.579479010376,
+     "high": 19438.236800425297,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.017154389505549948,
+     "low": -0.026058529951814055,
+     "high": 0.034596892816269285,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.25972850678733034,
+     "low": 0.009069633210710526,
+     "high": 0.4714805260570919,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i007",
+     "metric": "flights",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i007",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "external event",
+     "abstained": false,
+     "pairs": [],
+     "owner": "operations-desk",
+     "verdict": "right",
+     "expected": "external event \u2192 operations-desk",
+     "draft": "Flight volume fell -14.9% versus its weekday baseline, with flagged declines in short-distance flights -22.8%, morning departures -18.5%, and medium-distance flights -14.8%. New Year\u2019s Day is the supported likely driver; data checks passed, but no documented cause ID is available. Operations-desk should verify holiday scheduling and the short- and medium-distance patterns, and note the event for future comparisons.",
+     "what_changed": null,
+     "tool_calls": 12,
+     "validity": 1.0,
+     "usd": 0.007407479999999999,
+     "seconds": 71.983
+    }
+   ],
+   "log": [
+    "loaded 15,856 flights \u00b7 load log: success",
+    "Flights 15,856 \u00b7 outside its normal range",
+    "Cancellation rate 1.7% \u00b7 inside its normal range",
+    "Late-arrival rate 26.0% \u00b7 inside its normal range",
+    "incident i007 (Flights) opened",
+    "Flights: paid investigation (first day)",
+    "12 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0074 \u00b7 72 s \u2192 waiting for approval",
+    "answer: external event \u2192 operations-desk"
+   ]
+  },
+  {
+   "day": "2023-01-02",
+   "weekday": "Mon",
+   "rows": 18075,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18075.0,
+     "low": 17306.39221710986,
+     "high": 19859.87877867181,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0440387275242047,
+     "low": -0.041169160449265364,
+     "high": 0.04574598392674694,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.3989473684210526,
+     "low": -0.10083549293355779,
+     "high": 0.4675085443475232,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i007",
+     "metric": "flights",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i007",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region northeast",
+      "airline YV",
+      "airline YX"
+     ],
+     "owner": "regional-operations",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: external event on 2023-01-01; internal business change on 2023-01-02.\nNamed segment: none on 2023-01-01; origin_region northeast on 2023-01-02.\nValue: 15,856 on 2023-01-01; 18,075 on 2023-01-02.\nSegments: 2 of 4 origin_region segments were outside their usual range on 2023-01-01; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.521
+    }
+   ],
+   "log": [
+    "loaded 18,075 flights \u00b7 load log: success",
+    "Flights 18,075 \u00b7 inside its normal range",
+    "Cancellation rate 4.4% \u00b7 inside its normal range",
+    "Late-arrival rate 39.9% \u00b7 inside its normal range",
+    "incident i007 (Flights) open",
+    "Flights: statistics only (quiet day)",
+    "answer: internal business change \u2192 regional-operations"
+   ]
+  },
+  {
+   "day": "2023-01-03",
+   "weekday": "Tue",
+   "rows": 17683,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17683.0,
+     "low": 17605.543189680335,
+     "high": 19729.017487647983,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.03885087372052254,
+     "low": -0.0632894711171312,
+     "high": 0.08652984034184295,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.3889811410271617,
+     "low": -0.013050774220782158,
+     "high": 0.37189731158519757,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i007",
+     "metric": "flights",
+     "state": "closed"
+    },
+    {
+     "id": "i008",
+     "metric": "late_arrival_rate",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i008",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "regional-operations",
+     "verdict": "wrong",
+     "expected": "internal business change (airline WN) \u2192 wn-desk",
+     "draft": "The late-arrival rate moved to 0.39 from 0.19, a change of +19.7 points (4.36 spreads) on 2023-01-03. West-origin, morning, and WN segments are notable contributors, but no cause is confirmed; data checks passed and no definition change was found. Regional operations should verify whether west-coast operations changed, and schedule planning should investigate morning departures; the help-page update is only a lead, while the pipeline-duplication theory was ruled out.",
+     "what_changed": null,
+     "tool_calls": 14,
+     "validity": 1.0,
+     "usd": 0.006962059999999999,
+     "seconds": 67.822
+    }
+   ],
+   "log": [
+    "loaded 17,683 flights \u00b7 load log: success",
+    "Flights 17,683 \u00b7 inside its normal range",
+    "Cancellation rate 3.9% \u00b7 inside its normal range",
+    "Late-arrival rate 38.9% \u00b7 outside its normal range",
+    "incident i007 (Flights) closed",
+    "incident i008 (Late-arrival rate) opened",
+    "Late-arrival rate: paid investigation (first day)",
+    "14 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0070 \u00b7 68 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 regional-operations"
+   ]
+  },
+  {
+   "day": "2023-01-04",
+   "weekday": "Wed",
+   "rows": 16989,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 16989.0,
+     "low": 16553.563635808125,
+     "high": 19112.36019718956,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.05009123550532698,
+     "low": -0.03096684355560378,
+     "high": 0.03415674571096876,
+     "status": "moved"
+    },
+    "late_arrival_rate": {
+     "value": 0.3520636499254102,
+     "low": -0.034716130889771685,
+     "high": 0.31437290392123585,
+     "status": "moved"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i009",
+     "metric": "cancellation_rate",
+     "state": "opened"
+    },
+    {
+     "id": "i008",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "cancellation_rate",
+     "incident": "i009",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "regional-operations",
+     "verdict": "not scored",
+     "expected": null,
+     "draft": "The cancellation rate moved to 0.05 from 0.01, a change of +4.5 points, outside its usual range. Data checks passed and no metric-definition version change was found; the proposed operational-change explanation was ruled out, so the cause remains unclear. Regional operations and the operations desk should investigate cancellations across the flagged regions, distance bands, departure times, and airlines, and check for any operational disruption.",
+     "what_changed": null,
+     "tool_calls": 8,
+     "validity": 1.0,
+     "usd": 0.00256508,
+     "seconds": 30.396
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i008",
+     "kind": "paid",
+     "reason": "the picture changed: internal business change (origin_region west) \u2192 internal business change (origin_region south)",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "regional-operations",
+     "verdict": "not scored",
+     "expected": null,
+     "draft": "On 2023-01-04, late-arrival rate rose to 0.35 from 0.15, a change of +20.1 points. The increase is concentrated in south and west origins and afternoon departures; data checks passed, the metric definition is unchanged, and a suspected pipeline issue was ruled out. Regional operations should investigate whether an operational change explains the west-origin shift, while schedule planning should check what drove the afternoon movement.",
+     "what_changed": "Cause type: no answer on 2023-01-03; no answer on 2023-01-04.\nNamed segment: none on 2023-01-03; none on 2023-01-04.\nValue: 38.9% on 2023-01-03; 35.2% on 2023-01-04.\nSegments: no segment was named on either day.",
+     "tool_calls": 17,
+     "validity": 1.0,
+     "usd": 0.007770040000000001,
+     "seconds": 69.476
+    }
+   ],
+   "log": [
+    "loaded 16,989 flights \u00b7 load log: success",
+    "Flights 16,989 \u00b7 inside its normal range",
+    "Cancellation rate 5.0% \u00b7 outside its normal range",
+    "Late-arrival rate 35.2% \u00b7 outside its normal range",
+    "incident i009 (Cancellation rate) opened",
+    "incident i008 (Late-arrival rate) open",
+    "Cancellation rate: paid investigation (first day)",
+    "8 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0026 \u00b7 30 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 regional-operations",
+    "Late-arrival rate: paid investigation (the picture changed: internal business change (origin_region west) \u2192 internal business change (origin_region south))",
+    "17 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0078 \u00b7 69 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 regional-operations"
+   ]
+  },
+  {
+   "day": "2023-01-05",
+   "weekday": "Thu",
+   "rows": 17021,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17021.0,
+     "low": 18004.609390707377,
+     "high": 19326.88308546059,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.012396451442335938,
+     "low": -0.04309214916914049,
+     "high": 0.047677900672089754,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.24485780719012698,
+     "low": -0.07709288892542548,
+     "high": 0.37008851993349795,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i010",
+     "metric": "flights",
+     "state": "opened"
+    },
+    {
+     "id": "i009",
+     "metric": "cancellation_rate",
+     "state": "open"
+    },
+    {
+     "id": "i008",
+     "metric": "late_arrival_rate",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i010",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "distance short",
+      "origin_region south",
+      "departure_time afternoon"
+     ],
+     "owner": "network-planning",
+     "verdict": "not scored",
+     "expected": null,
+     "draft": "Flight volume fell to 17,021 from 18,896 (-9.9%), an unusually large move at 9.95 spreads. The strongest segment signal is short-distance flights (-16.8%; 11.76 spreads), with south-region and afternoon declines also supporting an operational or scheduling change; the specific cause remains unknown. Data checks passed, and the nearby change log does not document a matching operational change; network-planning should investigate recent schedule and capacity decisions affecting these segments.",
+     "what_changed": null,
+     "tool_calls": 16,
+     "validity": 1.0,
+     "usd": 0.008117919999999999,
+     "seconds": 76.87
+    },
+    {
+     "metric": "cancellation_rate",
+     "incident": "i009",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region northeast"
+     ],
+     "owner": "operations-desk",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: no answer on 2023-01-04; internal business change on 2023-01-05.\nNamed segment: none on 2023-01-04; origin_region northeast on 2023-01-05.\nValue: 5.0% on 2023-01-04; 1.2% on 2023-01-05.\nSegments: 1 of 4 origin_region segments were outside their usual range on 2023-01-04; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.297
+    },
+    {
+     "metric": "late_arrival_rate",
+     "incident": "i008",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "origin_region northeast",
+      "distance long",
+      "distance short"
+     ],
+     "owner": "network-planning",
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: no answer on 2023-01-04; internal business change on 2023-01-05.\nNamed segment: none on 2023-01-04; origin_region northeast on 2023-01-05.\nValue: 35.2% on 2023-01-04; 24.5% on 2023-01-05.\nSegments: 3 of 4 origin_region segments were outside their usual range on 2023-01-04; 1 of 4 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.331
+    }
+   ],
+   "log": [
+    "loaded 17,021 flights \u00b7 load log: success",
+    "Flights 17,021 \u00b7 outside its normal range",
+    "Cancellation rate 1.2% \u00b7 inside its normal range",
+    "Late-arrival rate 24.5% \u00b7 inside its normal range",
+    "incident i010 (Flights) opened",
+    "incident i009 (Cancellation rate) open",
+    "incident i008 (Late-arrival rate) open",
+    "Flights: paid investigation (first day)",
+    "16 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0081 \u00b7 77 s \u2192 waiting for approval",
+    "answer: internal business change \u2192 network-planning",
+    "Cancellation rate: statistics only (quiet day)",
+    "answer: internal business change \u2192 operations-desk",
+    "Late-arrival rate: statistics only (quiet day)",
+    "answer: internal business change \u2192 network-planning"
+   ]
+  },
+  {
+   "day": "2023-01-06",
+   "weekday": "Fri",
+   "rows": 17087,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17087.0,
+     "low": 17887.170000265713,
+     "high": 19556.554626657267,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.0057938783870778955,
+     "low": -0.020491387588796,
+     "high": 0.03416603982603371,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1475477481726008,
+     "low": -0.0169960029704338,
+     "high": 0.5153393845449036,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i010",
+     "metric": "flights",
+     "state": "open"
+    },
+    {
+     "id": "i009",
+     "metric": "cancellation_rate",
+     "state": "closed"
+    },
+    {
+     "id": "i008",
+     "metric": "late_arrival_rate",
+     "state": "closed"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i010",
+     "kind": "statistics",
+     "reason": "same picture as the last investigation",
+     "status": "statistics only",
+     "cause": "internal business change",
+     "abstained": false,
+     "pairs": [
+      "distance short",
+      "departure_time afternoon",
+      "origin_region northeast"
+     ],
+     "owner": "network-planning",
+     "verdict": "not scored",
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2023-01-05; internal business change on 2023-01-06.\nNamed segment: distance short on 2023-01-05; distance short on 2023-01-06.\nValue: 17,021 on 2023-01-05; 17,087 on 2023-01-06.\nSegments: 2 of 3 distance segments were outside their usual range on 2023-01-05; 1 of 3 is now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.326
+    }
+   ],
+   "log": [
+    "loaded 17,087 flights \u00b7 load log: success",
+    "Flights 17,087 \u00b7 outside its normal range",
+    "Cancellation rate 0.6% \u00b7 inside its normal range",
+    "Late-arrival rate 14.8% \u00b7 inside its normal range",
+    "incident i010 (Flights) open",
+    "incident i009 (Cancellation rate) closed",
+    "incident i008 (Late-arrival rate) closed",
+    "Flights: statistics only (same picture as the last investigation)",
+    "answer: internal business change \u2192 network-planning"
+   ]
+  },
+  {
+   "day": "2023-01-07",
+   "weekday": "Sat",
+   "rows": 15589,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 15589.0,
+     "low": 14198.165001309273,
+     "high": 18548.90232912153,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.0028225030470203348,
+     "low": -0.0176969596639049,
+     "high": 0.025052369788529136,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.15330583838123468,
+     "low": 0.045607596507877324,
+     "high": 0.3577357532820142,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i010",
+     "metric": "flights",
+     "state": "open"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i010",
+     "kind": "statistics",
+     "reason": "quiet day",
+     "status": "statistics only",
+     "cause": "no real change",
+     "abstained": false,
+     "pairs": [],
+     "owner": null,
+     "verdict": null,
+     "expected": null,
+     "draft": null,
+     "what_changed": "Cause type: internal business change on 2023-01-06; no real change on 2023-01-07.\nNamed segment: distance short on 2023-01-06; none on 2023-01-07.\nValue: 17,087 on 2023-01-06; 15,589 on 2023-01-07.\nSegments: 1 of 3 distance segments were outside their usual range on 2023-01-06; 0 of 3 are now.",
+     "tool_calls": 0,
+     "validity": null,
+     "usd": 0.0,
+     "seconds": 1.322
+    }
+   ],
+   "log": [
+    "loaded 15,589 flights \u00b7 load log: success",
+    "Flights 15,589 \u00b7 inside its normal range",
+    "Cancellation rate 0.3% \u00b7 inside its normal range",
+    "Late-arrival rate 15.3% \u00b7 inside its normal range",
+    "incident i010 (Flights) open",
+    "Flights: statistics only (quiet day)",
+    "answer: no real change"
+   ]
+  },
+  {
+   "day": "2023-01-08",
+   "weekday": "Sun",
+   "rows": 17773,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17773.0,
+     "low": 17578.43092066058,
+     "high": 19470.89633847341,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.004163618972598886,
+     "low": -0.024053722135541494,
+     "high": 0.03371901959952296,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.1603981675244613,
+     "low": 0.046721387537800085,
+     "high": 0.4402545113045253,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i010",
+     "metric": "flights",
+     "state": "closed"
+    }
+   ],
+   "actions": [],
+   "log": [
+    "loaded 17,773 flights \u00b7 load log: success",
+    "Flights 17,773 \u00b7 inside its normal range",
+    "Cancellation rate 0.4% \u00b7 inside its normal range",
+    "Late-arrival rate 16.0% \u00b7 inside its normal range",
+    "incident i010 (Flights) closed"
+   ]
+  },
+  {
+   "day": "2023-01-09",
+   "weekday": "Mon",
+   "rows": 18233,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 18233.0,
+     "low": 17290.84300253405,
+     "high": 19939.077320632034,
+     "status": "no_real_change"
+    },
+    "cancellation_rate": {
+     "value": 0.00685570120111885,
+     "low": -0.03248004757935956,
+     "high": 0.04234005806532687,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.13285745905267818,
+     "low": -0.1010841992888459,
+     "high": 0.47423651870793915,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [],
+   "actions": [],
+   "log": [
+    "loaded 18,233 flights \u00b7 load log: success",
+    "Flights 18,233 \u00b7 inside its normal range",
+    "Cancellation rate 0.7% \u00b7 inside its normal range",
+    "Late-arrival rate 13.3% \u00b7 inside its normal range"
+   ]
+  },
+  {
+   "day": "2023-01-10",
+   "weekday": "Tue",
+   "rows": 17068,
+   "load_status": "success",
+   "fault": null,
+   "metrics": {
+    "flights": {
+     "value": 17068.0,
+     "low": 17598.051158728154,
+     "high": 19754.651061422814,
+     "status": "moved"
+    },
+    "cancellation_rate": {
+     "value": 0.010077337707991563,
+     "low": -0.06376338521707252,
+     "high": 0.08784060380017318,
+     "status": "no_real_change"
+    },
+    "late_arrival_rate": {
+     "value": 0.14753514860295427,
+     "low": -0.0209199571437699,
+     "high": 0.3880285650560039,
+     "status": "no_real_change"
+    }
+   },
+   "incidents": [
+    {
+     "id": "i011",
+     "metric": "flights",
+     "state": "opened"
+    }
+   ],
+   "actions": [
+    {
+     "metric": "flights",
+     "incident": "i011",
+     "kind": "paid",
+     "reason": "first day",
+     "status": "waiting for approval",
+     "cause": "no answer (abstained)",
+     "abstained": true,
+     "pairs": [],
+     "owner": "schedule-planning",
+     "verdict": "false alarm",
+     "expected": null,
+     "draft": "Flights were below the usual level, changing by -9.0% to 17,068 against a baseline of 18,756. The overall movement was unusually large at 5.97 from history, and morning departures were flagged, though the cause remains unclear. Schedule-planning should check whether the morning account-manager change affected departures, while the owning team validates the flight-count movement.",
+     "what_changed": null,
+     "tool_calls": 9,
+     "validity": 1.0,
+     "usd": 0.0054735999999999995,
+     "seconds": 58.216
+    }
+   ],
+   "log": [
+    "loaded 17,068 flights \u00b7 load log: success",
+    "Flights 17,068 \u00b7 outside its normal range",
+    "Cancellation rate 1.0% \u00b7 inside its normal range",
+    "Late-arrival rate 14.8% \u00b7 inside its normal range",
+    "incident i011 (Flights) opened",
+    "Flights: paid investigation (first day)",
+    "9 tool calls \u00b7 cited queries re-run: 100% \u00b7 $0.0055 \u00b7 58 s \u2192 waiting for approval",
+    "answer: no answer (abstained) \u2192 schedule-planning"
+   ]
+  }
+ ],
+ "incidents": [
+  {
+   "id": "i001",
+   "metric": "flights",
+   "opened": "2022-12-02",
+   "last": "2022-12-03",
+   "paid": 1
+  },
+  {
+   "id": "i002",
+   "metric": "flights",
+   "opened": "2022-12-13",
+   "last": "2022-12-14",
+   "paid": 1
+  },
+  {
+   "id": "i003",
+   "metric": "flights",
+   "opened": "2022-12-16",
+   "last": "2022-12-17",
+   "paid": 1
+  },
+  {
+   "id": "i004",
+   "metric": "flights",
+   "opened": "2022-12-21",
+   "last": "2022-12-26",
+   "paid": 4
+  },
+  {
+   "id": "i005",
+   "metric": "late_arrival_rate",
+   "opened": "2022-12-21",
+   "last": "2022-12-25",
+   "paid": 2
+  },
+  {
+   "id": "i006",
+   "metric": "cancellation_rate",
+   "opened": "2022-12-22",
+   "last": "2022-12-30",
+   "paid": 2
+  },
+  {
+   "id": "i007",
+   "metric": "flights",
+   "opened": "2023-01-01",
+   "last": "2023-01-02",
+   "paid": 1
+  },
+  {
+   "id": "i008",
+   "metric": "late_arrival_rate",
+   "opened": "2023-01-03",
+   "last": "2023-01-05",
+   "paid": 2
+  },
+  {
+   "id": "i009",
+   "metric": "cancellation_rate",
+   "opened": "2023-01-04",
+   "last": "2023-01-05",
+   "paid": 1
+  },
+  {
+   "id": "i010",
+   "metric": "flights",
+   "opened": "2023-01-05",
+   "last": "2023-01-07",
+   "paid": 1
+  },
+  {
+   "id": "i011",
+   "metric": "flights",
+   "opened": "2023-01-10",
+   "last": "2023-01-10",
+   "paid": 1
+  }
+ ],
+ "stories": [
+  {
+   "day": "2022-12-13",
+   "metric": "flights",
+   "title": "A data bug",
+   "text": "Planted: the day was loaded twice, and the load log said success."
+  },
+  {
+   "day": "2022-12-22",
+   "metric": "cancellation_rate",
+   "title": "The storm",
+   "text": "Every airline at once, inside the storm's dates."
+  },
+  {
+   "day": "2022-12-27",
+   "metric": "cancellation_rate",
+   "title": "Southwest alone",
+   "text": "Putting Southwest back brings the rate back to normal."
+  },
+  {
+   "day": "2023-01-10",
+   "metric": "flights",
+   "title": "A false alarm",
+   "text": "A knock-on of the planted bug: the doubled day stayed in the history."
+  }
+ ],
+ "tally": {
+  "right": 13,
+  "wrong": 8,
+  "not scored": 4,
+  "false alarm": 1
+ },
+ "tally_paid": {
+  "right": 5,
+  "wrong": 8,
+  "not scored": 3,
+  "false alarm": 1
+ },
+ "statistics": {
+  "run": "r001",
+  "tally": {
+   "right": 15,
+   "wrong": 6,
+   "not scored": 4,
+   "false alarm": 1
+  }
+ }
+}

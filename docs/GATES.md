@@ -2228,3 +2228,44 @@ owner's answer). A quiet day inside an open incident gets statistics only. The d
 whether naming Southwest is right, even on storm days (the owner's answer). The scan's size
 rule (D-083) was added after the first calibration found no setting within budget (F-026).
 One planted data bug on 13 December, marked simulated (the owner's answer).
+
+## Gate 56 — The airline replay page (D-084)
+
+**What it does.** A new page, `/airline`, shows the saved airline run (`r002`) one simulated day at
+a time. Pick a day on the strip (or press play) and the page shows that morning: the number,
+whether it was inside its normal range, the chart with the band, the day's log, and a card for
+each thing Sherlog did, with how it scored against the answers written before the run.
+
+**File by file.**
+- `scripts/export_airline_data.py`: reads the run's `run.json`, `days.jsonl`, the saved records and
+  incidents, and writes `site/data/airline.json`. It moves each day's band back onto the metric's
+  own units (the band is learned on the change from the usual level), writes each day's log lines,
+  scores each answer with `scripts/replay_report.py`'s rules, and counts the tallies. With
+  `--statistics-run r001` it adds the model-off run's tally for comparison.
+- `tests/test_site_airline.py`: every saved day is on the page; the band in the metric's units
+  agrees with the inside/outside verdict; a paid day has its draft and waits for approval; the
+  band arithmetic; verdicts follow the expected answers.
+- `site/lib/airline.ts`: the data file's types, and three small formatters (value, label,
+  verdict in words).
+- `site/components/airline/AirlineReplay.tsx`: the page's state (which day, which metric, playing
+  or not), the header, the chart and log cards, and the day's action cards.
+- `site/components/airline/DayStrip.tsx`: 41 marks, one per day; arrow keys, Home and End move.
+- `site/components/airline/AirlineChart.tsx`: the line, the band (clamped at zero), incident
+  shading, dots for alert days, and a narrower drawing for phones.
+- `site/components/airline/ActionCard.tsx`: one answer, its "what changed" block, the draft, the
+  routing, and its score.
+- `site/app/airline/page.tsx`: the page, the run's totals, the score table and what is real.
+- `site/data/failures.json`: refreshed, so F-026 and F-027 are on the failures page.
+
+**Worked example.** 27 December. The strip opens there. The number is 17.2% cancelled, outside a
+normal range of 0.0% to 7.8%. The lede: Southwest alone; putting Southwest back brings the rate
+back to normal; the paid investigation gave no answer, scored wrong. The card shows why it paid
+(the picture changed from external event to one airline), the "what changed" block written by
+code, 10 tool calls, every cited query re-run, $0.0037, 34 s, routed to network-planning, waiting
+for approval, and "Wrong. Expected: internal business change (airline WN) → wn-desk."
+
+**Calls made.** The page opens on 27 December, the mock-up's day. Statistics-only days get a
+card too, so the reader sees the free answers beside the paid ones. The score section says
+plainly that the model did not beat the statistics alone here. No new motion: play steps the
+clock. The export script was written before its test (a slip from test-first); the tests were
+then run against it and pass.

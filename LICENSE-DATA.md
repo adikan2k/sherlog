@@ -31,9 +31,9 @@ every file is present and loads them into DuckDB.
   government; such works are generally not subject to copyright in the United States
   (17 U.S.C. § 105). The BTS table page and DOT's web policies state no licence or
   restriction for it; that was checked on 2026-12-02, and no explicit BTS reuse statement
-  was found. Credit the source as above. Used so far only for the replay brief's Step 0
-  check (`scripts/airline_event_check.py`, which downloads the monthly files into
-  `data/raw/airline/`; they are not committed).
+  was found. Credit the source as above. Used for the replay brief's Step 0 check
+  (`scripts/airline_event_check.py`) and the live airline replay (`scripts/airline_download.py`
+  writes the monthly archive under the data folder); no raw or archive file is committed.
 
 The change log, pipeline run log, owners file and dashboard views in `context/`
 and `dashboards/` are simulated for this project. They are not Olist's, and they
