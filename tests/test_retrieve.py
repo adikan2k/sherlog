@@ -9,6 +9,7 @@ import pytest
 from agent.config import MetricVersion, load_config
 from agent.corpus import Doc, corpus_docs
 from agent.paths import repo_root
+from agent.period import Period
 from agent.record import Alert, Investigation
 from agent.retrieve import build_index, search
 from agent.summary import tool_result
@@ -106,3 +107,58 @@ def test_search_docs_without_an_index_is_a_tool_error(toy_ctx, tmp_path):
     inv = Investigation(dataset="toy", alert=Alert(metric="sales", week_start=toy.WEEK25))
     _, call, summary = call_tool(inv, ctx, "search_docs", {"query": "sales"}, step=1)
     assert summary is None and "no document index" in call.error
+
+
+# --- No hindsight (D-082): a document is seen from the day it became public ---------------
+
+DAY = Period("day")
+
+
+def storm_note(**dates):
+    return Doc(
+        id="n1",
+        kind="incident",
+        title="Storm note",
+        valid_to=None,
+        simulated=False,
+        body="storm cancellations",
+        **{"valid_from": date(2022, 12, 21), **dates},
+    )
+
+
+def test_a_backdated_document_stays_hidden_until_published(tmp_path):
+    build_index([storm_note(published=date(2022, 12, 27))], tmp_path / "docs.sqlite")
+    seen = lambda d: [
+        h.doc_id for h in search(tmp_path / "docs.sqlite", "storm", as_of=d, period=DAY)
+    ]
+    assert seen(date(2022, 12, 26)) == []
+    assert seen(date(2022, 12, 27)) == ["n1"]
+
+
+def test_a_document_without_published_is_seen_from_valid_from(tmp_path):
+    build_index([storm_note()], tmp_path / "docs.sqlite")
+    seen = lambda d: [
+        h.doc_id for h in search(tmp_path / "docs.sqlite", "storm", as_of=d, period=DAY)
+    ]
+    assert seen(date(2022, 12, 20)) == []
+    assert seen(date(2022, 12, 21)) == ["n1"]
+
+
+def test_an_index_built_before_published_dates_still_searches(tmp_path):
+    """Cached case folders keep indexes written before D-082; they have no published column
+    and no published dates, so valid_from decides, as before."""
+    import sqlite3
+
+    path = tmp_path / "docs.sqlite"
+    with sqlite3.connect(path) as con:
+        con.execute(
+            "CREATE TABLE docs (id TEXT PRIMARY KEY, kind TEXT, title TEXT, valid_from TEXT, valid_to TEXT)"
+        )
+        con.execute(
+            "CREATE VIRTUAL TABLE docs_fts USING fts5(id UNINDEXED, title, body, tokenize='porter unicode61')"
+        )
+        con.execute("INSERT INTO docs VALUES ('n1', 'incident', 'Storm note', '2022-12-21', NULL)")
+        con.execute("INSERT INTO docs_fts VALUES ('n1', 'Storm note', 'storm cancellations')")
+    con.close()
+    assert search(path, "storm", as_of=date(2022, 12, 20), period=DAY) == []
+    assert [h.doc_id for h in search(path, "storm", as_of=date(2022, 12, 21), period=DAY)] == ["n1"]

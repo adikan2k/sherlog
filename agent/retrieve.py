@@ -39,7 +39,7 @@ def build_index(docs: list[Doc], path: Path) -> None:
     with sqlite3.connect(path) as con:
         con.execute(
             "CREATE TABLE docs (id TEXT PRIMARY KEY, kind TEXT, title TEXT, "
-            "valid_from TEXT, valid_to TEXT)"
+            "valid_from TEXT, valid_to TEXT, published TEXT)"
         )
         con.execute(
             "CREATE VIRTUAL TABLE docs_fts USING fts5(id UNINDEXED, title, body, "
@@ -47,13 +47,14 @@ def build_index(docs: list[Doc], path: Path) -> None:
         )
         for d in docs:
             con.execute(
-                "INSERT INTO docs VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO docs VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     d.id,
                     d.kind,
                     d.title,
                     d.valid_from and d.valid_from.isoformat(),
                     d.valid_to and d.valid_to.isoformat(),
+                    (d.published or d.valid_from) and (d.published or d.valid_from).isoformat(),
                 ),
             )
             con.execute("INSERT INTO docs_fts VALUES (?, ?, ?)", (d.id, d.title, d.body))
@@ -72,16 +73,20 @@ def fts_query(query: str) -> str:
 
 def search(path: Path, query: str, as_of: date, k: int = 5, period: Period = WEEKLY) -> list[Hit]:
     """The k best documents for the alert week starting on `as_of`: current ones first,
-    then stale ones, each group in BM25 order; nothing written after the week."""
+    then stale ones, each group in BM25 order; nothing written after the week, and nothing
+    published after it (D-082)."""
     match = fts_query(query)
     week_end = period.end(as_of).isoformat()
     con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
     try:
+        columns = {r[1] for r in con.execute("PRAGMA table_info(docs)")}
+        # an index written before D-082 has no published dates: valid_from decides, as then
+        public = "d.published" if "published" in columns else "d.valid_from"
         rows = con.execute(
             "SELECT d.id, d.title, d.kind, d.valid_from, d.valid_to, "
             f"snippet(docs_fts, 2, '', '', ' ... ', {SNIPPET_TOKENS}), bm25(docs_fts) "
             "FROM docs_fts JOIN docs d ON d.id = docs_fts.id "
-            "WHERE docs_fts MATCH ? AND (d.valid_from IS NULL OR d.valid_from <= ?)",
+            f"WHERE docs_fts MATCH ? AND ({public} IS NULL OR {public} <= ?)",
             (match, week_end),
         ).fetchall()
     finally:

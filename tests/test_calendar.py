@@ -173,3 +173,44 @@ def test_segment_bands_ignore_the_calendar(toy_db, toy_config, toy_ctx, monkeypa
             alert, ctx, "segment_history", {"dimension": "region", "segment": "north"}, 1
         )
     assert seen and all(s == frozenset() for s in seen)
+
+
+def test_an_event_is_hidden_before_it_is_public(tmp_path):
+    """No hindsight (D-082): the replay sees an entry only from its public date; evals and
+    backtests, which pass no date, see every entry."""
+    storm = {
+        "id": "storm",
+        "name": "Storm",
+        "start": date(2022, 12, 21),
+        "end": date(2022, 12, 26),
+        "public_from": date(2022, 12, 19),
+        "source": "test",
+    }
+    holiday = {
+        "id": "xmas",
+        "name": "Christmas",
+        "start": date(2022, 12, 25),
+        "end": date(2022, 12, 25),
+        "source": "test",
+    }
+    (tmp_path / "events.yaml").write_text(yaml.safe_dump({"events": [storm, holiday]}))
+    assert load_events(tmp_path, as_of=date(2022, 12, 18)) == []
+    assert [e.id for e in load_events(tmp_path, as_of=date(2022, 12, 19))] == ["storm"]
+    assert [e.id for e in load_events(tmp_path, as_of=date(2022, 12, 25))] == ["storm", "xmas"]
+    assert len(load_events(tmp_path)) == 2
+
+
+def test_open_context_filters_events_by_its_day(toy_db, toy_daily_config, tmp_path):
+    storm = {
+        "id": "storm",
+        "name": "Storm",
+        "start": date(2024, 6, 20),
+        "end": date(2024, 6, 22),
+        "public_from": date(2024, 6, 18),
+        "source": "test",
+    }
+    (tmp_path / "events.yaml").write_text(yaml.safe_dump({"events": [storm]}))
+    with open_context(toy_db, toy_daily_config, tmp_path, as_of=date(2024, 6, 17)) as ctx:
+        assert ctx.events == []
+    with open_context(toy_db, toy_daily_config, tmp_path) as ctx:
+        assert [e.id for e in ctx.events] == ["storm"]
