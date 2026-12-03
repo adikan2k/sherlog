@@ -239,7 +239,7 @@ def generate_cases(
     return cases
 
 
-SEALED = ("heldout", "transfer")  # generated once, never opened before their one run
+SEALED = ("heldout", "transfer", "v2")  # generated once, never opened before their one run
 
 
 def split_cases(split: str, ws: Workspace, avoid: set[tuple], templates=TEMPLATES) -> list[Case]:

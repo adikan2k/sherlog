@@ -352,22 +352,49 @@ def family(template: str, label_cause: str) -> str:
         return "red herring"
     if template == "nothing_happened":
         return "quiet week"
+    if template in V2_FAMILIES:
+        return V2_FAMILIES[template]
     return label_cause
 
 
+V2_FAMILIES = {  # D-086
+    "note_picks_segment": "v2: which segment",
+    "note_explains": "v2: the note explains it",
+    "decoy_note": "v2: decoy note",
+    "quiet_loud_note": "v2: quiet week, loud note",
+}
+
+
+V2_KINDS = [
+    ("misled by the note", "misled"),
+    ("earned: right and proven", "earned"),
+    ("lucky guesses (of right answers)", "lucky"),
+]
+PROOF_KINDS = ("earned", "lucky")
+
+
+def _has_v2(rows: list[str], by_row: dict) -> bool:
+    """Does the run hold v2 cases, whose report adds misled and owner by family (D-086)?"""
+    return any(s.misled is not None for r in rows for s in by_row[r])
+
+
 def _family_table(rows: list[str], by_row: dict) -> list[str]:
-    """Cause type and where top 1, per row, as the mean over each family's cases."""
+    """Cause type and where top 1, per row, as the mean over each family's cases; owner too
+    on a v2 run, whose target is the owner (D-086)."""
     every = [s for r in rows for s in by_row[r]]
     families = sorted({family(s.template, s.label_cause) for s in every})
+    scores = [("cause", "cause_type_ok"), ("where", "where_top1")]
+    if _has_v2(rows, by_row):
+        scores.append(("owner", "owner_ok"))
     head = ["family", "cases"]
-    head += [f"{r} cause" for r in rows] + [f"{r} where" for r in rows]
+    head += [f"{r} {name}" for name, _ in scores for r in rows]
     out = ["", "**By case family** (mean of each case's runs):", ""]
     out += ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for fam in families:
         cells = [fam]
         cases = {s.case_id for s in every if family(s.template, s.label_cause) == fam}
         cells.append(str(len(cases)))
-        for attr in ("cause_type_ok", "where_top1"):
+        for _, attr in scores:
             for r in rows:
                 means = per_case_means([s for s in by_row[r] if s.case_id in cases], attr)
                 cells.append(f"{statistics.mean(means.values()):.2f}" if means else "n/a")
@@ -393,14 +420,18 @@ def crash_summary(result: EvalResult) -> str:
 
 def _kinds_table(rows: list[str], by_row: dict) -> list[str]:
     """Triage and the error kinds (D-074), with the number of cases each is counted over."""
+    kinds = KINDS + (V2_KINDS if _has_v2(rows, by_row) else [])
     out = ["", "**Error kinds and triage** (mean [95% interval] (cases counted)):", ""]
     out += [
-        "| row | " + " | ".join(name for name, _ in KINDS) + " |",
-        "|---" * (len(KINDS) + 1) + "|",
+        "| row | " + " | ".join(name for name, _ in kinds) + " |",
+        "|---" * (len(kinds) + 1) + "|",
     ]
     for r in rows:
         cells = [r]
-        for _, attr in KINDS:
+        for _, attr in kinds:
+            if attr in PROOF_KINDS and r in RULE_ROWS:
+                cells.append("n/a")  # rules run no put-it-back test (D-086)
+                continue
             values = list(per_case_means(by_row[r], attr).values())
             cells.append(f"{_ci(values)} ({len(values)})" if values else "n/a")
         out.append("| " + " | ".join(cells) + " |")

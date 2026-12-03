@@ -2,7 +2,8 @@
   "permissions": {
     "deny": [
       "Read(./evals/cases/heldout/**)",
-      "Read(./evals/cases/transfer/**)"
+      "Read(./evals/cases/transfer/**)",
+      "Read(./evals/cases/v2/**)"
     ]
   }
 }

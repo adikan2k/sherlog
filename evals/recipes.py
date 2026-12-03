@@ -39,7 +39,7 @@ class Labels(BaseModel):
 class Case(BaseModel):
     id: str
     dataset: str
-    split: Literal["dev", "heldout", "shakeout", "transfer"]
+    split: Literal["dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2"]
     template: str
     seed: str  # the case's own seed; random.Random(seed) always draws the same values
     redraws: int = 0  # how many draws failed their self-check before this one
@@ -113,6 +113,10 @@ class EvalConfig(BaseModel):
     shakeout_plan: list[dict] = []
     transfer_seed: int | None = None  # D-076: the second dataset's sealed cases
     transfer_plan: list[dict] = []
+    v2_shakeout_seed: int | None = None  # D-086: open trial cases, read by rules only
+    v2_shakeout_plan: list[dict] = []
+    v2_seed: int | None = None  # D-086: the sealed v2 set, chosen before it was drawn
+    v2_plan: list[dict] = []
 
     def excluded(self, week: date, period: AlertPeriod = WEEKLY) -> str | None:
         """The reason a week (or day, D-080) may not be planted in, or None."""

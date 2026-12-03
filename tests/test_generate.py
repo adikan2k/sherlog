@@ -169,7 +169,7 @@ def test_heldout_needs_its_own_seed_and_plan(toy_config, toy_db, tmp_path):
         split_cases("heldout", workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
 
 
-@pytest.mark.parametrize("split", ["heldout", "transfer"])
+@pytest.mark.parametrize("split", ["heldout", "transfer", "v2"])
 def test_a_sealed_split_is_generated_only_once(split, capsys, monkeypatch, tmp_path):
     folder = tmp_path / "evals" / "cases" / split
     folder.mkdir(parents=True)
@@ -234,7 +234,7 @@ def test_eligible_weeks_do_not_ask_the_band(toy_config, toy_db, tmp_path):
     assert eligible_weeks(ws, "late_share") == expected
 
 
-@pytest.mark.parametrize("split", ["heldout", "shakeout", "transfer"])
+@pytest.mark.parametrize("split", ["heldout", "shakeout", "transfer", "v2_shakeout", "v2"])
 def test_the_eval_runs_on_every_split(split, capsys, monkeypatch, tmp_path):
     """D-073, D-076: the sealed runs and the shake-out use the same eval command as dev."""
     (tmp_path / "evals" / "cases" / split).mkdir(parents=True)
@@ -259,14 +259,16 @@ def test_a_split_with_no_seed_or_plan_is_refused(toy_config, toy_db, tmp_path):
         split_cases("shakeout", workspace(toy_config, toy_db, tmp_path), set(), {"stub": stub(0)})
 
 
-def test_only_held_out_and_transfer_are_sealed(tmp_path):
+def test_only_held_out_transfer_and_v2_are_sealed(tmp_path):
     from evals.cli import already_sealed
 
-    for split in ("heldout", "transfer", "shakeout", "dev"):
+    for split in ("heldout", "transfer", "v2", "shakeout", "v2_shakeout", "dev"):
         (tmp_path / split).mkdir()
         (tmp_path / split / f"{split}-001.yaml").write_text("x", encoding="utf-8")
     assert already_sealed("heldout", tmp_path) and already_sealed("transfer", tmp_path)
+    assert already_sealed("v2", tmp_path)  # D-086
     assert not already_sealed("shakeout", tmp_path) and not already_sealed("dev", tmp_path)
+    assert not already_sealed("v2_shakeout", tmp_path)
     (tmp_path / "transfer" / "transfer-001.yaml").unlink()
     assert not already_sealed("transfer", tmp_path)  # an empty sealed folder may be filled
 
@@ -276,7 +278,7 @@ def test_a_sealed_split_avoids_every_open_case_of_its_dataset(tmp_path):
     from evals.cli import open_case_keys
     from tests.test_recipes import a_case
 
-    for split in ("dev", "shakeout"):
+    for split in ("dev", "shakeout", "v2_shakeout"):
         folder = tmp_path / split
         folder.mkdir()
         case = a_case(split=split, id=f"{split}-001")
@@ -287,5 +289,42 @@ def test_a_sealed_split_avoids_every_open_case_of_its_dataset(tmp_path):
     sealed.mkdir()
     save_case(a_case(split="transfer", id="transfer-001"), sealed / "transfer-001.yaml")
     keys = open_case_keys(tmp_path, "toy")
-    assert len(keys) == 1  # dev-001 and shakeout-001 share a key; the other dataset's is out
+    assert len(keys) == 1  # the open cases share a key; the other dataset's is out
     assert open_case_keys(tmp_path, "elsewhere") and open_case_keys(tmp_path, "none") == set()
+
+
+# --- D-086: the v2 splits -------------------------------------------------------------
+
+
+def test_the_v2_split_reads_its_own_seed_and_plan(toy_config, toy_db, tmp_path):
+    ws = split_ws(toy_config, toy_db, tmp_path, "v2", 11, 2)
+    cases = split_cases("v2", ws, set(), {"stub": stub(0)})
+    assert [c.id for c in cases] == ["v2-001", "v2-002"]
+    assert all(c.split == "v2" and c.seed.startswith("11:v2:") for c in cases)
+
+
+def test_the_olist_v2_seeds_and_plans_are_written_down():
+    from agent import paths
+
+    eval_config = load_eval_config(paths.repo_root() / "evals" / "datasets" / "olist.yaml")
+    shake = {p["template"]: p["count"] for p in eval_config.v2_shakeout_plan}
+    sealed = {p["template"]: p["count"] for p in eval_config.v2_plan}
+    assert shake == {
+        "note_picks_segment": 8,
+        "note_explains": 1,
+        "decoy_note": 1,
+        "quiet_loud_note": 1,
+    }
+    assert sealed == {
+        "note_picks_segment": 16,
+        "note_explains": 10,
+        "decoy_note": 8,
+        "quiet_loud_note": 6,
+    }
+    seeds = {
+        eval_config.dev_seed,
+        eval_config.heldout_seed,
+        eval_config.v2_shakeout_seed,
+        eval_config.v2_seed,
+    }
+    assert None not in seeds and len(seeds) == 4  # never a held-out seed again
