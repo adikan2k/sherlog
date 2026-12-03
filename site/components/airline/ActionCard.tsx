@@ -49,7 +49,7 @@ export function ActionCard({ a }: { a: Action }) {
       </div>
 
       {a.what_changed && (
-        <div className="rounded-md border-l-2 border-primary bg-primary/5 px-4 py-3">
+        <div className="rounded-md border border-primary/40 bg-primary/5 px-4 py-3">
           <p className="font-mono text-[11px] tracking-wider text-primary uppercase">
             What changed since the last report · written by code
           </p>
