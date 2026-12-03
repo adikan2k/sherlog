@@ -30,10 +30,14 @@ def _quote(text: str) -> str:
 
 
 def _fingerprint(config: DatasetConfig, raw_dir: Path) -> str:
-    """SHA-256 over every raw file's bytes, in table-name order."""
+    """SHA-256 over every raw file's bytes, in table-name order. A landing table's files
+    arrive later, so its config stands in for them (D-082)."""
     digest = hashlib.sha256()
     for name in sorted(config.tables):
         digest.update(name.encode())
+        if config.tables[name].source == "landing":
+            digest.update(config.tables[name].model_dump_json().encode())
+            continue
         with open(raw_dir / config.tables[name].file, "rb") as f:
             while chunk := f.read(1 << 20):
                 digest.update(chunk)
@@ -43,6 +47,9 @@ def _fingerprint(config: DatasetConfig, raw_dir: Path) -> str:
 def _build(con: duckdb.DuckDBPyConnection, config: DatasetConfig, raw_dir: Path) -> dict[str, int]:
     rows = {}
     for name, table in config.tables.items():
+        if table.source == "landing":
+            rows[name] = _landing_view(con, name, table.file, raw_dir)
+            continue
         types = ", ".join(f"{_quote(col)}: {_quote(kind)}" for col, kind in table.types.items())
         options = "header = true" + (f", types = {{{types}}}" if types else "")
         path = _quote(str(raw_dir / table.file))
@@ -70,9 +77,28 @@ def _build(con: duckdb.DuckDBPyConnection, config: DatasetConfig, raw_dir: Path)
     return rows
 
 
+def _landing_view(con: duckdb.DuckDBPyConnection, name: str, pattern: str, folder: Path) -> int:
+    """A view over a landing folder's Parquet files (D-082). DuckDB lists the files again on
+    every query, so a day landed later is seen without touching this database."""
+    glob = _quote((folder.resolve() / pattern).as_posix())
+    try:
+        con.execute(f'CREATE VIEW "{name}" AS SELECT * FROM read_parquet({glob})')
+        return con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+    except duckdb.Error as error:
+        if not list(folder.glob(pattern)):
+            raise LoadError(f"{pattern}: no files found in {folder}") from error
+        reason = str(error).splitlines()[0]
+        raise LoadError(f"{pattern}: could not be read as Parquet: {reason}") from error
+
+
 def load_dataset(config: DatasetConfig, raw_dir: Path, db_path: Path) -> LoadReport:
-    """Load every configured raw file into a fresh database at db_path."""
-    missing = [t.file for t in config.tables.values() if not (raw_dir / t.file).is_file()]
+    """Load every configured raw file into a fresh database at db_path. For a landing table,
+    raw_dir is the landing folder and the table is a view over it."""
+    missing = [
+        t.file
+        for t in config.tables.values()
+        if t.source == "csv" and not (raw_dir / t.file).is_file()
+    ]
     if missing:
         raise LoadError(f"missing raw file(s) in {raw_dir}: {', '.join(missing)}")
 
