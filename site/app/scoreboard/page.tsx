@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { scoreboard as s } from "@/lib/data";
-import { diff, usd } from "@/lib/format";
+import { diff, scoreName, share, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Scoreboard · Sherlog" };
@@ -21,17 +21,23 @@ export default function ScoreboardPage() {
   const agent = s.rows.find((r) => r.row === "agent")!;
   const rules = s.rows.find((r) => r.row === "b1plus")!;
   const lead = s.paired.find((p) => p.against === "b1plus" && p.score === "cause type")!;
+  const prompt = s.rows.find((r) => r.row === "b0")!;
   const met = lead.mean >= s.target.value;
   const against = Array.from(new Set(s.paired.map((p) => p.against)));
   const scores = Array.from(new Set(s.paired.map((p) => p.score)));
   return (
     <main className="flex flex-col">
-      <PageHeader label="The scoreboard" title={met ? "Target met" : "Target missed"}>
-        Before the sealed cases were run, the bar was set: beat {rules.label} on cause type by{" "}
-        {diff(s.target.value)} ({s.target.source}). On {s.cases.heldout} held-out cases the{" "}
-        {agent.label} leads by {diff(lead.mean)}, with an interval of{" "}
-        {diff(lead.low)} to {diff(lead.high)}.{" "}
-        {met ? "That clears the bar." : "That is a tie, and the target was missed."}
+      <PageHeader label="The scoreboard" title="What the tests show">
+        On {s.cases.heldout} sealed cases: rules alone name the right kind of cause{" "}
+        {share(rules.cause!.mean, 0)} of the time, for nothing. A single prompt manages{" "}
+        {share(prompt.cause!.mean, 0)}; Sherlog, {share(agent.cause!.mean, 0)}, and{" "}
+        {agent.validity!.mean === 1
+          ? "every number it cited re-ran to the same value"
+          : `${share(agent.validity!.mean, 0)} of the numbers it cited re-ran to the same value`}
+        . Before the run the bar was set: beat {rules.label.toLowerCase()} by{" "}
+        {diff(s.target.value)}. Sherlog leads by {diff(lead.mean)} (interval {diff(lead.low)} to{" "}
+        {diff(lead.high)}).{" "}
+        {met ? "That clears the bar." : "That is a tie: the target was missed, and is published unchanged."}
       </PageHeader>
 
       <Section
@@ -48,7 +54,7 @@ export default function ScoreboardPage() {
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
-              <TableHead className="text-dim">Cause type</TableHead>
+              <TableHead className="text-dim">Kind of cause</TableHead>
               <TableHead className="text-dim">Where</TableHead>
               <TableHead className="text-dim">Owner</TableHead>
               <TableHead className="text-dim">Is the number wrong?</TableHead>
@@ -97,8 +103,8 @@ export default function ScoreboardPage() {
         </Table>
         <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          The cascade was added after the held-out run was planned, so its row is an add-on and
-          not a blind result. The agent&apos;s median time per investigation was{" "}
+          The rules-first row was added after the held-out run was planned, so it is an add-on and
+          not a blind result. Sherlog&apos;s median time per investigation was{" "}
           {s.latency.median_s} seconds (slowest twentieth: {s.latency.p95_s}), the first run
           measured without saved model replies.
         </p>
@@ -106,7 +112,7 @@ export default function ScoreboardPage() {
 
       <Section
         label="Paired differences"
-        title={`The ${agent.label} against each method`}
+        title={`${agent.label} against each method`}
         intro={
           <>
             The difference per case, averaged, with its confidence interval. A difference counts only
@@ -119,8 +125,8 @@ export default function ScoreboardPage() {
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="sticky left-0 z-10 bg-background text-dim">Against</TableHead>
               {scores.map((sc) => (
-                <TableHead key={sc} className="text-dim capitalize">
-                  {sc}
+                <TableHead key={sc} className="text-dim">
+                  {scoreName(sc)}
                 </TableHead>
               ))}
             </TableRow>
@@ -218,8 +224,8 @@ export default function ScoreboardPage() {
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
-              <TableHead className="text-dim">Cause type, Olist held-out</TableHead>
-              <TableHead className="text-dim">Cause type, second dataset</TableHead>
+              <TableHead className="text-dim">Kind of cause, Olist held-out</TableHead>
+              <TableHead className="text-dim">Kind of cause, second dataset</TableHead>
               <TableHead className="text-right text-dim">Change</TableHead>
             </TableRow>
           </TableHeader>

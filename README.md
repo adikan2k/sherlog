@@ -15,7 +15,15 @@ goes out.
 **See it: <https://sherlog-xi.vercel.app/>.** The website replays four saved investigations
 step by step, plays back the live airline replay one day at a time
 ([/airline](https://sherlog-xi.vercel.app/airline)), and shows the scoreboard and the failure
-log. To run it locally:
+log.
+
+[![The home page: an investigation of a 47.3% drop in orders](docs/images/home.png)](https://sherlog-xi.vercel.app/)
+
+[![The live airline replay on 13 December 2022, the day a planted double load was caught](docs/images/airline.png)](https://sherlog-xi.vercel.app/airline)
+
+How it works, file by file, in one page: [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md).
+
+To run the website locally:
 
 ```powershell
 npm --prefix site install

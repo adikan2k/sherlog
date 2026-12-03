@@ -72,13 +72,17 @@ FAILURES = repo_root() / "docs" / "FAILURES.md"
 LICENSES = repo_root() / "LICENSE-DATA.md"
 
 # The scoreboard's rows, in the README's order and words.
+# Plain names on the site (D-085); the reports keep their short codes (B1+, B0).
 ROWS = {
-    "agent": ("Sherlog agent", "the model plans and explains; code decides"),
-    "cascade": ("Cascade", "rules first, the agent only when they cannot name a cause"),
-    "b1plus": ("B1+", "Sherlog's statistics and rules, no model"),
-    "b1plus_lead": ("B1+ with the lead bar", "B1+ plus the agent's lower bar for a named segment"),
-    "b0": ("B0", "one model call over a weekly table"),
-    "adtributor": ("Adtributor", "a classical root-cause attribution method"),
+    "agent": ("Sherlog", "the model plans and explains; code decides"),
+    "cascade": ("Rules first, then Sherlog", "the model only when the rules cannot name a cause"),
+    "b1plus": ("Rules only", "Sherlog's statistics and rules, no model"),
+    "b1plus_lead": (
+        "Rules only, lower bar",
+        "rules only, with Sherlog's lower bar for naming a segment",
+    ),
+    "b0": ("Single prompt", "one model call over a weekly table"),
+    "adtributor": ("Adtributor", "a classic root-cause method from the research literature"),
 }
 WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}
 
@@ -602,7 +606,7 @@ def _scoreboard() -> dict:
         transfer_cases = int(transfer_rows["agent"]["cases"])
     agent = main_rows["agent"]
     return {
-        "target": {"value": TARGET_CAUSE_TYPE, "source": "D-059"},
+        "target": {"value": TARGET_CAUSE_TYPE, "source": "docs/DECISIONS.md"},
         "cases": {"heldout": int(agent["cases"]), "transfer": transfer_cases},
         "rows": rows,
         "paired": paired,
@@ -613,7 +617,7 @@ def _scoreboard() -> dict:
             "p95_s": _number(agent["latency p95 s"]),
             "source": HELDOUT.name,
         },
-        "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["D-059"],
+        "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["docs/DECISIONS.md"],
     }
 
 

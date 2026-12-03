@@ -870,3 +870,17 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Phones:** the chart draws a narrower picture of its own below 640 px, so its labels stay readable instead of shrinking with the width.
 - **Alternatives:** reuse the single-investigation replay page (it shows one alert, not a month); a video of the run (numbers not checkable, no reduced-motion fallback).
 - **Revisit if:** a second replay run is saved (the page reads one run id).
+
+## D-085 The site in plain words, after two outside reviews (2026-12-03)
+- **Context:** two reviews of the live site and repo (an interviewer's read and a comparison with Mixpanel's root cause analysis) found it written for someone who already knows the project: codes such as "B1+", "D-059" and "r002" on public pages, no line saying what Sherlog is, the airline page opening on the day the model gave no answer, no link preview, no picture in the README, and no short walkthrough.
+- **Decision:**
+  - The home page says what Sherlog is in one line above the big number; the note on why that story was chosen moves from the hero to a note at the foot of the page, still shown, linked from the hero.
+  - Methods get plain names everywhere on the site: "Sherlog", "Rules first, then Sherlog", "Rules only", "Rules only, lower bar", "Single prompt", "Adtributor". "Cause type" reads "kind of cause". Decision and run ids leave the public pages (they stay in the repo).
+  - The scoreboard leads with what the tests show (rules alone, a single prompt, every cited number re-run) and states the missed target in the same first paragraph: the miss stays on the first screen.
+  - The airline page opens on 13 December, the data bug it caught. The 27 December miss is one click away, and the score table is unchanged.
+  - The failure log opens with three lessons, each linked to its entries.
+  - A link preview image and a README screenshot, both taken from the built site by the browser already on the machine (Microsoft Edge, headless); no new dependency.
+  - `docs/WALKTHROUGH.md`: one page that follows one investigation through `graph.py`, `restore.py`, `validate.py`, `tools.py` and `llm.py`, linked from the README.
+- **Alternatives:** lead the scoreboard with the findings and move the miss lower (rejected: publishing the miss unchanged is the project's strongest point); keep the codes with a glossary (a reader should not need one); generate the preview image in code with `next/og` (more code for one picture).
+- **Revisit if:** the scores change (the preview image and the README screenshot are pictures of the site and must be retaken), or a reader still cannot say what Sherlog does after the first screen.
+

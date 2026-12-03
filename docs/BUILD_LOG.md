@@ -296,3 +296,7 @@ decided, what surprised me.
 - The owner approved a mock-up of the airline page (`docs/mockups/airline-replay-page.html`); the page itself is next.
 - Built the page (D-084, Gate 56): `/airline`, from `site/data/airline.json` written by `scripts/export_airline_data.py --run r002 --statistics-run r001`. A design review (impeccable finish reviewer, code only) asked for a readable phone chart, an honest lede on 27 December, the mock-up's card and strip styling and a sticky score table; all done. The export was written before its test, a slip from test-first.
 - 2026-12-03: merged and pushed; the owner deployed the site on Vercel, live at <https://sherlog-xi.vercel.app/> (the airline page at `/airline`). The README and `site/README.md` now link it.
+
+## 2026-12-03 (the site in plain words, D-085)
+
+- Two outside reviews (an interviewer's read, and what to take from Mixpanel's root cause analysis) said the site was written for insiders. Quick fixes on branch `site-polish`: a line saying what Sherlog is, plain method names, the airline page opening on 13 December, three lessons above the failure log, a link preview, README screenshots and `docs/WALKTHROUGH.md` (Gate 57). The bigger work the reviews point to (fix F-027, a new sealed v2 test) is not started.

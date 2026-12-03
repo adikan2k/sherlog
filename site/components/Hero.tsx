@@ -1,6 +1,6 @@
 import { CountDown } from "@/components/CountDown";
 import { buttonVariants } from "@/components/ui/button";
-import { chosen, type Replay } from "@/lib/data";
+import type { Replay } from "@/lib/data";
 import { capital, count, weekLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,9 @@ export function Hero({ r }: { r: Replay }) {
   return (
     <section className="page-width grid gap-x-16 gap-y-10 pt-14 pb-20 sm:pt-20 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end">
       <div>
+        <p className="mb-8 max-w-xl text-xl leading-snug text-balance text-foreground sm:text-2xl">
+          An AI on-call analyst. When a business number moves, it finds out why.
+        </p>
         <p className="font-mono text-xs tracking-[0.2em] text-dim uppercase">
           {capital(r.alert.metric)} · week of {weekLabel(r.alert.week)} ·{" "}
           {capital(r.alert.dataset)}
@@ -53,10 +56,10 @@ export function Hero({ r }: { r: Replay }) {
             ? "A real event in real data. "
             : "Simulated: this change was planted in real data, so the right answer is known. "}
           Run {s.run_index} of {s.runs_total}, replayed as saved; {agreed.toLowerCase()} reached
-          the same verdict, with {s.runs_confidence.join(" or ")} confidence. The story was
-          chosen because Sherlog got it right: it is one of the {chosen.right} of {chosen.total}{" "}
-          development cases, the set its thresholds were tuned on, that every run got fully
-          right with high confidence. The held-out score is below.
+          the same verdict.{" "}
+          <a href="#why-this-story" className="text-primary hover:underline">
+            Why this story?
+          </a>
         </p>
       </div>
     </section>

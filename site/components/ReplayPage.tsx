@@ -8,7 +8,7 @@ import { Section } from "@/components/Section";
 import { StorySwitcher } from "@/components/StorySwitcher";
 import { Suspects } from "@/components/Suspects";
 import { Verdict } from "@/components/Verdict";
-import { type Replay, scoreboard } from "@/lib/data";
+import { chosen, type Replay, scoreboard } from "@/lib/data";
 
 export function ReplayPage({ r }: { r: Replay }) {
   return (
@@ -31,6 +31,13 @@ export function ReplayPage({ r }: { r: Replay }) {
       </Section>
       <Section label="The scoreboard" title="How often it is right">
         <ScoreStrip s={scoreboard} />
+        <p id="why-this-story" className="mt-10 max-w-3xl scroll-mt-8 text-sm leading-relaxed text-muted-foreground">
+          <b className="font-semibold text-foreground">Why this story?</b> It was chosen because
+          Sherlog got it right, with {r.source.runs_confidence.join(" or ")} confidence: it is one
+          of the {chosen.right} of {chosen.total} development cases, the set its thresholds were
+          tuned on, that every run got fully right with high confidence. The scores above are on
+          sealed cases it never saw while it was built.
+        </p>
       </Section>
     </main>
   );

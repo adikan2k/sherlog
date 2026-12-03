@@ -26,6 +26,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  // The live address, so link previews get a full URL for app/opengraph-image.png (D-085).
+  metadataBase: new URL("https://sherlog-xi.vercel.app"),
   title: "Sherlog: an on-call business analyst agent",
   description:
     "When a business number moves, Sherlog works out whether the number is wrong or the business changed, tests the cause with read-only SQL, and names the team that owns it.",

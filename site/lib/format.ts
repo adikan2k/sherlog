@@ -73,3 +73,7 @@ export const shortDay = (iso: string) =>
     month: "short",
     timeZone: "UTC",
   });
+
+/** A score's name as the reports write it -> plain words for the site (D-085). */
+export const scoreName = (s: string) =>
+  ({ "cause type": "Kind of cause", "where top 1": "Where (top pick)", owner: "Owner" })[s] ?? capital(s);
