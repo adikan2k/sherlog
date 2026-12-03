@@ -674,6 +674,14 @@ def _v2() -> dict:
         top = next(
             r for r in parse_md_table(text, "row | owner | vs b1plus") if r["row"] == "agent"
         )
+        # the final review (C1): the split again, the agent counted by its report's top segment
+        recount = text[text.index("## Owner split, counted by the report's top segment") :]
+        split_top = {
+            r["part"]: {"cases": int(r["cases"]), **_diff(r["difference [95% interval]"])}
+            for r in parse_md_table(recount, "part | cases | agent owner")
+        }
+        # the final review (I1): misled counting only an answer that names a cause
+        wrong = {r["row"]: r for r in parse_md_table(text, "row | named a wrong cause")}
     misled = {r["row"]: r["misled"]["mean"] for r in rows}
     return {
         "target": {"value": TARGET_V2_OWNER, "source": "docs/DECISIONS.md"},
@@ -684,6 +692,12 @@ def _v2() -> dict:
         "rows": rows,
         "families": families,
         "split": split,
+        "split_top_segment": split_top,
+        "named_wrong": {
+            "agent": _number(wrong["agent"]["named a wrong cause"]),
+            "b1plus": _number(wrong["b1plus"]["named a wrong cause"]),
+            **_diff(wrong["agent"]["vs b1plus [95% interval]"]),
+        },
         "flaw": "F-029",  # docs/FAILURES.md: the report's top segment and its owner disagree
         "by_top_segment": {
             "owner": _number(top["owner"]),

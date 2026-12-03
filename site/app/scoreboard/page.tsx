@@ -28,6 +28,7 @@ export default function ScoreboardPage() {
   const v2 = s.v2;
   const agent2 = v2.rows.find((r) => r.row === "agent")!;
   const prompt2 = v2.rows.find((r) => r.row === "b0")!;
+  const rules2 = v2.rows.find((r) => r.row === "b1plus")!;
   return (
     <main className="flex flex-col">
       <PageHeader label="The scoreboard" title="What the tests show">
@@ -143,13 +144,24 @@ export default function ScoreboardPage() {
             ? "which would also meet it."
             : "which would miss it. Both are published."}
         </p>
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          The guard was that Sherlog is wrong on the decoy and quiet cases no more often than rules
+          only. As written it {v2.guard_met ? "held" : "failed"}: {score(agent2.misled!.mean)}{" "}
+          against {score(rules2.misled!.mean)}, but that count includes rules only missing a drop
+          altogether. Counting only answers that named a wrong cause, Sherlog was wrong{" "}
+          {score(v2.named_wrong.agent!)} of the time against {score(v2.named_wrong.b1plus!)}
+          {v2.named_wrong.agent! <= v2.named_wrong.b1plus!
+            ? ", so it holds that way too."
+            : ", so read that way the guard fails."}
+        </p>
         <Table className="text-sm">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
               <TableHead className="text-dim">Owner</TableHead>
               <TableHead className="text-dim">Where</TableHead>
-              <TableHead className="text-dim">Misled by the note</TableHead>
+              <TableHead className="text-dim">Wrong on decoy and quiet cases</TableHead>
+              <TableHead className="text-dim">Proven right</TableHead>
               <TableHead className="text-dim">Right but unproven</TableHead>
               <TableHead className="text-right text-dim">Cost per investigation</TableHead>
             </TableRow>
@@ -176,6 +188,9 @@ export default function ScoreboardPage() {
                 </TableCell>
                 <TableCell>
                   <Interval v={r.misled} />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.earned} />
                 </TableCell>
                 <TableCell>
                   <Interval v={r.lucky} />
@@ -224,10 +239,14 @@ export default function ScoreboardPage() {
 
         <ul className="mt-8 flex max-w-3xl list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-muted-foreground">
           <li>
-            Where rules only did notice the change, Sherlog still leads on owner by{" "}
+            Where rules only did notice the change, Sherlog leads on owner by{" "}
             {diff(v2.split.noticed.mean)} (interval {diff(v2.split.noticed.low)} to{" "}
-            {diff(v2.split.noticed.high)}, {v2.split.noticed.cases} cases): the gain comes from
-            reading the note, not only from spotting the drop.
+            {diff(v2.split.noticed.high)}, {v2.split.noticed.cases} cases). Counted by the
+            report&apos;s top segment, by {diff(v2.split_top_segment.noticed.mean)} (interval{" "}
+            {diff(v2.split_top_segment.noticed.low)} to {diff(v2.split_top_segment.noticed.high)}).{" "}
+            {v2.split_top_segment.noticed.low > 0
+              ? "Either way, the gain comes from reading the note."
+              : "So reading the note shows in where the case is sent, not in the segment the report names first; the rest of the lead comes from drops the rules missed."}
           </li>
           <li>
             A single prompt scores {score(prompt2.owner!.mean)} on owner against Sherlog&apos;s{" "}
@@ -235,8 +254,9 @@ export default function ScoreboardPage() {
             {prompt2.lucky && prompt2.lucky.mean === 1
               ? "none of its right answers is backed by a test: it cannot run one."
               : `${share(prompt2.lucky!.mean, 0)} of its right answers are unproven.`}{" "}
-            Sherlog backs its right answers with the put-it-back test; {share(agent2.lucky!.mean, 0)}{" "}
-            had no test behind them.
+            Sherlog proved the right segment with its own put-it-back test on{" "}
+            {share(agent2.earned!.mean, 0)} of the cases with a planted drop;{" "}
+            {share(agent2.lucky!.mean, 0)} of its right top picks had no test behind them.
           </li>
         </ul>
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">

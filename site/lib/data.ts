@@ -124,6 +124,11 @@ export type V2 = {
   }[];
   families: { family: string; cases: number; owner: Record<string, number | null> }[];
   split: Record<"noticed" | "missed", { cases: number; mean: number; low: number; high: number }>;
+  split_top_segment: Record<
+    "noticed" | "missed",
+    { cases: number; mean: number; low: number; high: number }
+  >;
+  named_wrong: { agent: number | null; b1plus: number | null; mean: number; low: number; high: number };
   flaw: string;
   by_top_segment: { owner: number | null; mean: number; low: number; high: number };
   sources: string[];

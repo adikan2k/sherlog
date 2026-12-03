@@ -691,3 +691,17 @@ def test_v2_reads_the_committed_report():  # D-086
     assert v2["by_top_segment"] == {"owner": 0.53, "mean": 0.08, "low": -0.04, "high": 0.23}
     assert v2["cases"] == 40
     assert v2["flaw"] == "F-029"
+    # the final review: the split again by the report's top segment, and a named wrong cause
+    assert v2["split_top_segment"]["noticed"] == {
+        "cases": 21,
+        "mean": 0.03,
+        "low": -0.17,
+        "high": 0.22,
+    }
+    assert v2["named_wrong"] == {
+        "agent": 0.21,
+        "b1plus": 0.14,
+        "mean": 0.07,
+        "low": -0.14,
+        "high": 0.26,
+    }

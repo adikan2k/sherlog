@@ -9,11 +9,12 @@ built for the one job a model can do and rules cannot, reading a messily written
 
 ## The short version
 
-- **v2 (the fair test for the model): target met as written, not by a margin that survives
-  F-029.** On 40 sealed cases where only a messy note settles the answer, the agent beats the
-  rules on owner by +0.20 [+0.08, +0.34] (target: +0.10). Counted by its report's top
-  segment instead, +0.08 [-0.04, +0.23]. A single prompt ties it on owner but proves nothing
-  and raises false alarms on half the quiet weeks. Details below.
+- **v2 (the fair test for the model): target and guard met as written; neither survives a
+  closer count.** On 40 sealed cases where only a messy note settles the answer, the agent
+  beats the rules on owner by +0.20 [+0.08, +0.34] (target: +0.10). Counted by its report's
+  top segment (F-029), +0.08 [-0.04, +0.23], and +0.03 where the rules noticed the change.
+  Counting only a named wrong cause, it was misled more often than the rules (0.21 against
+  0.14). A single prompt ties it on owner but proves nothing. Details below.
 - **The target was missed.** D-059 fixed it in advance: on sealed held-out cases the agent
   beats B1+ (rules and statistics, no model) by at least +0.15 on cause type, with where and
   owner also ahead. On the 40 held-out cases the agent ties B1+: +0.01 [-0.05, +0.07] on
@@ -32,14 +33,25 @@ built for the one job a model can do and rules cannot, reading a messily written
 
 ## v2: where a model should win (40 sealed cases, run once, D-086)
 
-**Target met as written, by a margin that does not survive a flaw found in the run (F-029).**
-D-086 fixed the target before the cases existed: on owner correct, the agent beats B1+ by at
-least +0.10 with a 95% interval that excludes 0. It did: **+0.20 [+0.08, +0.34]**. The guard
-held too: on the 14 decoy and quiet cases the agent was misled 0.33 of the time against
-B1+'s 0.36. But 14 of the agent's right owners came from runs whose report put a *different*
-team's segment first (F-029). Counted by the report's top segment, the agent's owner score is
-0.53 and its lead over B1+ is +0.08 [-0.04, +0.23]: short of the target, interval through 0.
-Both numbers are published; the first is the one written in advance.
+**Target and guard met as written; neither survives a closer count.** D-086 fixed the target
+before the cases existed: on owner correct, the agent beats B1+ by at least +0.10 with a 95%
+interval that excludes 0. It did: **+0.20 [+0.08, +0.34]**. The guard held as written too: on
+the 14 decoy and quiet cases the agent was "misled" 0.33 of the time against B1+'s 0.36.
+
+The final review of the branch found what both numbers lean on:
+- **Owner leans on F-029.** 14 of the agent's right owners came from runs whose report put a
+  *different* team's segment first. Counted by the report's top segment, the agent's owner
+  score is 0.53 and its lead is +0.08 [-0.04, +0.23]: short of the target. The split D-086
+  asked for, recounted the same way, puts the lead where B1+ noticed the change at **+0.03
+  [-0.17, +0.22]** and where it missed the change at +0.23 [+0.00, +0.46]. By D-086's own
+  words, a lead only in the missed part is a win on noticing, not on reading the note.
+- **The guard leans on B1+'s missed drops.** D-086's `misled` counts "no real change" on a
+  decoy as misled, which is how B1+ reaches 0.36: it cannot read notes at all. Counting only
+  an answer that names a wrong cause (the spec's wording), the agent was wrong 0.21 of the
+  time against B1+'s 0.14, +0.07 [-0.14, +0.26]: read that way, the guard fails.
+
+All three counts are published; the first is the one written in advance
+(`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).
 
 **Why v2.** On the held-out set the model tied the rules, but that set barely let it compete:
 only 4 of its 40 cases had a reworded note. v2 asks the fair question: when the numbers alone
@@ -49,12 +61,12 @@ a drop in the overlap of two segments, the note names one), *the note explains i
 *decoy note* (8, the note names a segment that did not move), *quiet week, loud note* (6).
 The keyword rule reads none of the notes (a test checks each). Cost of the run: $0.83.
 
-| row | cause type | where top 1 | owner | misled (14) | earned (34) | lucky share of right answers | $ / investigation |
-|---|---|---|---|---|---|---|---|
-| Single prompt (B0) | 0.87 | 0.68 | 0.64 | 0.31 | 0.00 | 1.00 | 0.0004 |
-| Rules only (B1+) | 0.65 | 0.53 | 0.45 | 0.36 | n/a | n/a | 0.0000 |
-| Sherlog (agent) | 0.75 | 0.49 | **0.65** | 0.33 | 0.39 | 0.16 | 0.0073 |
-| Rules first, then Sherlog | 0.75 | 0.56 | 0.57 | 0.33 | 0.45 | 0.15 | 0.0039 |
+| row | cause type | where top 1 | owner | misled as D-086 counts it (14) | named a wrong cause (14) | earned (34) | lucky share of right answers | $ / investigation |
+|---|---|---|---|---|---|---|---|---|
+| Single prompt (B0) | 0.87 | 0.68 | 0.64 | 0.31 | 0.31 | 0.00 | 1.00 | 0.0004 |
+| Rules only (B1+) | 0.65 | 0.53 | 0.45 | 0.36 | 0.14 | n/a | n/a | 0.0000 |
+| Sherlog (agent) | 0.75 | 0.49 | **0.65** | 0.33 | 0.21 | 0.39 | 0.16 | 0.0073 |
+| Rules first, then Sherlog | 0.75 | 0.56 | 0.57 | 0.33 | 0.21 | 0.45 | 0.15 | 0.0039 |
 
 Owner by family (mean of each case's runs; `evals/results/v2_olist.md`):
 
@@ -67,17 +79,16 @@ Owner by family (mean of each case's runs; `evals/results/v2_olist.md`):
 
 What it says:
 
-- **Reading the note is real, and it is not only noticing the change.** The shake-out showed
-  the rules say "no real change" on some planted drops, so D-086 asked, before the run, for
-  the owner lead split in two (`evals/results/v2_olist_extra.md`). Where B1+ noticed the
-  change, the agent still leads by **+0.24 [+0.06, +0.43]** (21 cases); where B1+ missed it,
-  by +0.26 [+0.05, +0.49] (13 cases).
-- **A single prompt reads the notes just as well.** B0 ties the agent on owner (+0.01
-  [-0.18, +0.21]) and beats it on where (by 0.19). It never misses a change, because it
-  names one every time: it raised a false alarm on half the quiet weeks (the agent: 0.22) and
-  it proves nothing (earned 0.00: none of its right answers has a test behind it). The agent's
-  right answers were proven by its own put-it-back test in 0.39 of planted cases; 16% of them
-  were lucky.
+- **The model's reading of the note is real, but it lands in routing, not in the report's
+  top line.** As scored, the agent leads where B1+ noticed the change by **+0.24 [+0.06,
+  +0.43]** (21 cases): the model lists the note's segment first, and routing follows it. The
+  report's top segment follows size instead (F-029), and counted by it that lead is +0.03.
+  One choice should serve both; that fix is the next step, not part of this run.
+- **A single prompt matches the agent on owner.** B0 ties it (+0.01 [-0.18, +0.21]) and beats
+  it on where (by 0.19). It missed no planted change, and said "no real change" on only half
+  the quiet weeks: it raised a false alarm on the other half (the agent: 0.22). It proves
+  nothing (earned 0.00). The agent proved the right segment with its own put-it-back test on
+  0.39 of planted cases; 16% of its right top picks had no test behind them.
 - **Rules first, then Sherlog, loses most of the reading gain.** The cascade escalates only
   when the rules are unsure, and the rules cannot read: on the cases B1+ noticed, its lead is
   +0.08 [-0.11, +0.27].
