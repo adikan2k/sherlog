@@ -559,3 +559,141 @@ def test_the_noticed_missed_split_follows_b1plus_on_planted_cases():
     text = "\n".join(noticed_split(scores, "agent"))
     assert "| noticed | 1 | 1.00 | 1.00 | +0.00" in text
     assert "| missed | 2 | 0.50 | 0.00 | +0.50" in text
+
+
+# --- the free-SQL row (D-088) --------------------------------------------------------------
+
+
+def test_free_sql_is_a_model_row_run_like_b0(jobs, tmp_path):
+    from evals.free_sql import FreeSqlStep
+    from evals.runner import MODEL_ROWS
+
+    assert "free_sql" in MODEL_ROWS
+    reply = B0Reply(
+        cause_type="internal_business_change",
+        object=None,
+        pairs=[NORTH],
+        cause_id="unknown",
+        text="North fell 71% (the move: -0.25).",
+    )
+    answer = FreeSqlStep(action="answer", select=None, query=None, answer=reply)
+    result = evaluate(
+        jobs,
+        ["free_sql"],
+        runs=2,
+        make_llm=lambda row, i, budget: FakeClient({"free_sql": [answer]}),
+        budget=Budget(10.0),
+        runs_dir=tmp_path,
+    )
+    assert sorted((s.row, s.run_index) for s in result.scores) == [("free_sql", 0), ("free_sql", 1)]
+    assert all(s.error is None and s.cause_type_ok for s in result.scores)
+
+
+def test_free_sql_validity_reads_what_it_was_shown():
+    from agent.record import Answer, Evidence, Investigation
+    from evals.runner import _validity
+    from evals.validity import typed_validity
+
+    text = "Sales fell to 120 from 400; north had 3 rows."
+    shown = {"rows": [["north", 3]], "row_count": 1}
+    inv = Investigation(
+        dataset="toy",
+        alert=Alert(metric="sales", week_start=toy.WEEK25),
+        answer=Answer(
+            cause_type="internal_business_change",
+            object=None,
+            pairs=[],
+            cause_id="unknown",
+            mechanism=None,
+            owners=[],
+            confidence="medium",
+            text=text,
+        ),
+        evidence={
+            "ev-move": Evidence(label="m", queries=[], result={"values": [120.0, 400.0]}),
+            "ev-2": Evidence(label="q", queries=["SELECT 1"], result=shown),
+        },
+    )
+    assert _validity("free_sql", inv) == typed_validity(text, [[120.0, 400.0], shown]) == 1.0
+
+
+def test_free_sql_shows_na_for_earned_and_lucky():
+    from evals.runner import EvalResult
+
+    business = "internal_business_change"
+    scores = [
+        kind_score("d1", row, business, business, template="decoy_note", misled=False, earned=False)
+        for row in ("b1plus", "agent", "free_sql")
+    ]
+    text = eval_report(
+        EvalResult(
+            scores=scores, stopped=None, rows=["b1plus", "agent", "free_sql"], runs=1, spent=0
+        )
+    )
+    lines = text.splitlines()
+    at = next(i for i, line in enumerate(lines) if "misled by the note" in line)
+    row = next(line for line in lines[at:] if line.startswith("| free_sql |"))
+    assert row.rstrip(" |").endswith("n/a | n/a")
+
+
+def test_free_sql_is_compared_with_agent_b0_and_b1plus():
+    from evals.runner import EvalResult
+
+    business = "internal_business_change"
+    rows = ["b1plus", "b0", "agent", "free_sql"]
+    scores = [kind_score(c, r, business, business) for c in ("c1", "c2") for r in rows]
+    text = eval_report(EvalResult(scores=scores, stopped=None, rows=rows, runs=1, spent=0))
+    for other in ("agent", "b0", "b1plus"):
+        assert f"| free_sql vs {other} | owner |" in text
+
+
+def test_eval_cases_option_keeps_only_the_named_cases(monkeypatch, capsys):
+    from evals import cli
+
+    seen = {}
+
+    def fake_run_eval(jobs, rows, *a, **k):
+        seen["ids"] = sorted(j.case.id for j in jobs)
+        raise SystemExit(0)
+
+    monkeypatch.setattr(cli, "run_eval", fake_run_eval)
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    with pytest.raises(SystemExit):
+        cli.main(
+            [
+                "eval",
+                "--dataset",
+                "olist",
+                "--split",
+                "dev",
+                "--rows",
+                "b1plus",
+                "--cases",
+                "dev-001,dev-006",
+                "--max-usd",
+                "0",
+            ]
+        )
+    assert seen["ids"] == ["dev-001", "dev-006"]
+
+
+def test_eval_cases_option_refuses_an_unknown_id(monkeypatch, capsys):
+    from evals import cli
+
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    code = cli.main(
+        [
+            "eval",
+            "--dataset",
+            "olist",
+            "--split",
+            "dev",
+            "--rows",
+            "b1plus",
+            "--cases",
+            "dev-001,dev-999",
+            "--max-usd",
+            "0",
+        ]
+    )
+    assert code == 2 and "dev-999" in capsys.readouterr().err
