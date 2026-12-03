@@ -13,6 +13,15 @@ grain: day
 data_start: 2022-01-01
 data_end: 2023-01-10
 
+# Noise bands, from evals/results/band_backtest_airline.md (January to November 2022 only;
+# D-080, D-083): the smallest band, scan band and size rule that keep every metric's quiet
+# days within the 10% budget (flights 9.9%, cancellations 7.2%, late arrivals 1.4%). Without
+# the size rule no pair fitted: the scan flagged one-airline bad days on 21-36% of quiet
+# cancellation days.
+band_k: 4.0
+scan_band_k: 6.0
+scan_min_push: 1.0
+
 # The flights arrive a day at a time: the table is a view over the landing folder's Parquet
 # files, one per landed day (D-082). flight_id is added by the archive script (the month and
 # the row's position in its file): the table has no key of its own.

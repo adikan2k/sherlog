@@ -2,8 +2,8 @@
 #
 # All three are dated by the day of the flight and cut by the same four dimensions (see
 # dataset.yaml). Rates are measured in percentage points. The four thresholds under each
-# metric are set by the backtests on January to November 2022 only (plan Task 9); until
-# then they are unset, which switches those tests off.
+# metric were set by the backtests on January to November 2022 only (D-082), with the bands
+# in dataset.yaml; a null one is switched off, with the reason beside it.
 
 metrics:
   flights:
@@ -16,6 +16,14 @@ metrics:
     numerator: COUNT(*)
     dimensions: [airline, origin_region, departure_time, distance]
     depends_on: [ontime]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_airline.md
+    contrib_k: null  # off: no k on the grid keeps quiet days within 10% (8 gives 11.3%)
+    # share-shift test threshold (D-057), from evals/results/share_backtest_airline.md
+    share_k: 8.0
+    # claim test threshold (D-064), from evals/results/claim_backtest_airline.md
+    claim_k: 7.0
+    # lead test threshold (D-071), from evals/results/lead_backtest_airline.md
+    lead_k: 2.0  # the grid's floor
 
   cancellation_rate:
     # Of the day's scheduled flights, the share cancelled.
@@ -29,6 +37,14 @@ metrics:
     change_as: points
     dimensions: [airline, origin_region, departure_time, distance]
     depends_on: [ontime]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_airline.md
+    contrib_k: null  # off: no k on the grid keeps quiet days within 10% (8 gives 18.9%)
+    # share-shift test threshold (D-057), from evals/results/share_backtest_airline.md
+    share_k: 8.0
+    # claim test threshold (D-064), from evals/results/claim_backtest_airline.md
+    claim_k: null  # off: no k on the grid keeps quiet days within 10%
+    # lead test threshold (D-071), from evals/results/lead_backtest_airline.md
+    lead_k: 2.0  # the grid's floor
 
   late_arrival_rate:
     # Of the day's flights that operated and were not diverted, the share arriving 15 minutes
@@ -44,3 +60,11 @@ metrics:
     change_as: points
     dimensions: [airline, origin_region, departure_time, distance]
     depends_on: [ontime]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_airline.md
+    contrib_k: 4.5
+    # share-shift test threshold (D-057), from evals/results/share_backtest_airline.md
+    share_k: 6.0
+    # claim test threshold (D-064), from evals/results/claim_backtest_airline.md
+    claim_k: 5.0
+    # lead test threshold (D-071), from evals/results/lead_backtest_airline.md
+    lead_k: 2.0  # the grid's floor
