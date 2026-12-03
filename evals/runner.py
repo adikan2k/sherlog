@@ -402,6 +402,36 @@ def _family_table(rows: list[str], by_row: dict) -> list[str]:
     return out
 
 
+def noticed_split(scores: list, row: str, base: str = "b1plus") -> list[str]:
+    """D-086: owner correct for `row` and `base` on the cases with a planted segment, split
+    by whether `base` named a cause (noticed) or said "no real change" (missed), with the
+    paired difference and its 95% interval."""
+    planted = {s.case_id for s in scores if s.row == base and s.earned is not None}
+    noticed = {
+        s.case_id
+        for s in scores
+        if s.row == base and s.case_id in planted and s.b1_cause not in (None, "no_real_change")
+    }
+    out = [
+        f"| part | cases | {row} owner | {base} owner | difference [95% interval] |",
+        "|---|---|---|---|---|",
+    ]
+    for name, cases in (("noticed", noticed), ("missed", planted - noticed)):
+        a = per_case_means([s for s in scores if s.row == row and s.case_id in cases], "owner_ok")
+        b = per_case_means([s for s in scores if s.row == base and s.case_id in cases], "owner_ok")
+        common = sorted(set(a) & set(b))
+        if not common:
+            out.append(f"| {name} | 0 | n/a | n/a | n/a |")
+            continue
+        xs, ys = [a[c] for c in common], [b[c] for c in common]
+        diff, low, high = paired_ci(xs, ys)
+        out.append(
+            f"| {name} | {len(common)} | {statistics.mean(xs):.2f} | {statistics.mean(ys):.2f} "
+            f"| {diff:+.2f} [{low:+.2f}, {high:+.2f}] |"
+        )
+    return out
+
+
 def crash_summary(result: EvalResult) -> str:
     """Did every run finish? Per row: runs and errors; then each distinct error once, and
     a budget stop if there was one. No answer and no score, by design: the shake-out is

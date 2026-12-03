@@ -536,3 +536,26 @@ def test_a_v2_report_shows_earned_and_lucky_for_model_rows_only():
     assert b1.rstrip(" |").endswith("n/a | n/a")  # rules run no put-it-back test
     agent = next(line for line in kinds if line.startswith("| agent |"))
     assert "0.50" in agent  # one of two right answers was earned
+
+
+def test_the_noticed_missed_split_follows_b1plus_on_planted_cases():
+    from evals.runner import noticed_split
+
+    business, quiet = "internal_business_change", "no_real_change"
+
+    def s(case, row, said, owner_ok, earned=False):
+        return kind_score(case, row, business, said, owner_ok=owner_ok, earned=earned)
+
+    scores = [
+        s("n1", "b1plus", business, True),  # noticed by the rules
+        s("n1", "agent", business, True),
+        s("m1", "b1plus", quiet, False),  # missed by the rules
+        s("m1", "agent", business, True),
+        s("m2", "b1plus", quiet, False),
+        s("m2", "agent", quiet, False),
+        kind_score("q1", "b1plus", quiet, quiet),  # nothing planted: earned None, left out
+        kind_score("q1", "agent", quiet, quiet),
+    ]
+    text = "\n".join(noticed_split(scores, "agent"))
+    assert "| noticed | 1 | 1.00 | 1.00 | +0.00" in text
+    assert "| missed | 2 | 0.50 | 0.00 | +0.50" in text
