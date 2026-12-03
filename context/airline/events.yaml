@@ -1,0 +1,40 @@
+# REAL public events that move US flight numbers, January 2022 to January 2023 (decision
+# D-082). Not simulated: each entry says where its dates come from. The band leaves event
+# days, and the seven after, out of its history (D-044, D-080), and B1+'s calendar rule reads
+# them (D-048).
+#
+# No hindsight (D-082): `public_from` is the day the event became public, when that is before
+# its start; the replay sees an entry only from that day. Federal holidays are known years
+# ahead, so they need none.
+#
+# Federal holidays: the US Office of Personnel Management's published list,
+# https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/ (2022 and 2023), with
+# the observed day where the holiday fell on a weekend.
+events:
+  - {id: mlk_day_2022, name: Martin Luther King Jr. Day, start: 2022-01-17, end: 2022-01-17, source: "OPM federal holidays 2022"}
+  - {id: presidents_day_2022, name: Washington's Birthday, start: 2022-02-21, end: 2022-02-21, source: "OPM federal holidays 2022"}
+  - {id: memorial_day_2022, name: Memorial Day, start: 2022-05-30, end: 2022-05-30, source: "OPM federal holidays 2022"}
+  - {id: juneteenth_2022, name: Juneteenth (observed), start: 2022-06-20, end: 2022-06-20, source: "OPM federal holidays 2022"}
+  - {id: independence_day_2022, name: Independence Day, start: 2022-07-04, end: 2022-07-04, source: "OPM federal holidays 2022"}
+  - {id: labor_day_2022, name: Labor Day, start: 2022-09-05, end: 2022-09-05, source: "OPM federal holidays 2022"}
+  - {id: columbus_day_2022, name: Columbus Day, start: 2022-10-10, end: 2022-10-10, source: "OPM federal holidays 2022"}
+  - {id: veterans_day_2022, name: Veterans Day, start: 2022-11-11, end: 2022-11-11, source: "OPM federal holidays 2022"}
+  - {id: thanksgiving_2022, name: Thanksgiving Day, start: 2022-11-24, end: 2022-11-24, source: "OPM federal holidays 2022"}
+  - {id: christmas_2022, name: Christmas Day (observed Monday 26 December), start: 2022-12-25, end: 2022-12-26, source: "OPM federal holidays 2022"}
+  - {id: new_year_2023, name: New Year's Day (observed Monday 2 January), start: 2023-01-01, end: 2023-01-02, source: "OPM federal holidays 2023"}
+  - id: winter_storm_dec_2022
+    name: Winter storm and arctic blast across the US
+    start: 2022-12-21
+    end: 2022-12-26
+    public_from: 2022-12-20
+    source: >-
+      Forecast reported 20 December 2022 (NPR, via OPB:
+      https://www.opb.org/article/2022/12/20/a-severe-arctic-storm-could-threaten-holiday-travel-across-the-u-s/);
+      warnings across 17 states on 21 December and over 200 million people under winter
+      weather alerts on 22 December (NWS Weather Prediction Center discussion,
+      https://www.wpc.ncep.noaa.gov/archives/discussions/pmdspd/KWBCPMDSPD_20221222_200323);
+      the end date is the storm's last day in the WPC's storm summary,
+      https://www.wpc.ncep.noaa.gov/storm_summaries/2022/finalarchive_2022.shtml
+    note: >-
+      Dates are those the public warnings gave at the time, not the WPC's later summary window
+      (23 to 26 December), as D-082 requires.

@@ -1,0 +1,21 @@
+# Evaluation config for the US airline data (decision D-082). No cases are planted on this
+# dataset; it is used for the calibration backtests only, on January to November 2022. The
+# replay window (December 2022 to January 2023) is never used to set a threshold.
+dataset: airline
+
+# Seed for anything simulated the eval tools generate (the background change log).
+context_seed: 20261202
+
+# The replay window: never planted in, never used to tune (D-082).
+exclude_weeks:
+  - {start: 2022-12-01, end: 2023-01-10, reason: "the replay window"}
+
+# The backtest reports false alarms for this period only.
+periods:
+  - {name: calibration (January to November 2022), start: 2022-01-01, end: 2022-11-30}
+
+# A fact is one flight.
+facts:
+  flight_facts:
+    key: [flight_id]
+    cascade: [ontime]

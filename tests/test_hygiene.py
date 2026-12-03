@@ -8,17 +8,19 @@ from agent.paths import repo_root
 
 
 def test_no_dataset_names_in_code():
-    """No real table or file name may appear in agent/ or evals/ code. They belong in YAML."""
+    """No real table or file name may appear in agent/, evals/, mcp_server/ or replay/ code.
+    They belong in YAML."""
     banned = set()
-    for dataset in ("olist", "online_retail"):  # every real dataset (D-076)
+    for dataset in ("olist", "online_retail", "airline"):  # every real dataset (D-076, D-082)
         path = repo_root() / "semantic" / dataset / "dataset.yaml"
         cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
         banned |= {dataset} | set(cfg["tables"]) | {t["file"] for t in cfg["tables"].values()}
-    assert {"olist", "orders", "online_retail", "invoice_lines"} <= banned
+    assert {"olist", "orders", "online_retail", "invoice_lines", "airline", "ontime"} <= banned
     sources = [
         *(repo_root() / "agent").rglob("*.py"),
         *(repo_root() / "evals").rglob("*.py"),
         *(repo_root() / "mcp_server").rglob("*.py"),  # D-077
+        *(repo_root() / "replay").rglob("*.py"),  # D-082
     ]
     assert sources
     for py in sources:

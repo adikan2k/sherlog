@@ -1,0 +1,68 @@
+# SIMULATED ownership map (decision D-082). The airline data says nothing about who owns what;
+# these desks are invented for this project. The "company" is an operations desk that watches
+# every US airline, with one desk per airline and a team for the data pipeline. Routing is a
+# lookup in this file, never a guess (CLAUDE.md, hard rules).
+teams:
+  - operations-desk        # watches all airlines; owns the three metrics
+  - data-pipeline          # data engineering: the daily flight load
+  - regional-operations    # business area: origin regions
+  - schedule-planning      # business area: departure time bands
+  - network-planning       # business area: distance bands
+  # one desk per reporting airline (BTS codes)
+  - 9e-desk
+  - aa-desk
+  - as-desk
+  - b6-desk
+  - dl-desk
+  - f9-desk
+  - g4-desk
+  - ha-desk
+  - mq-desk
+  - nk-desk
+  - oh-desk
+  - oo-desk
+  - qx-desk
+  - ua-desk
+  - wn-desk
+  - yv-desk
+  - yx-desk
+
+metrics:
+  flights: operations-desk
+  cancellation_rate: operations-desk
+  late_arrival_rate: operations-desk
+
+tables:
+  ontime: data-pipeline
+
+pipelines:
+  load_ontime: data-pipeline
+
+# One business area per dimension: who acts when that dimension's segment moved, unless the
+# segment has its own desk below.
+dimensions:
+  airline: operations-desk
+  origin_region: regional-operations
+  departure_time: schedule-planning
+  distance: network-planning
+
+# A segment's own desk, looked up before its dimension's owner (D-082).
+segments:
+  airline:
+    9E: 9e-desk
+    AA: aa-desk
+    AS: as-desk
+    B6: b6-desk
+    DL: dl-desk
+    F9: f9-desk
+    G4: g4-desk
+    HA: ha-desk
+    MQ: mq-desk
+    NK: nk-desk
+    OH: oh-desk
+    OO: oo-desk
+    QX: qx-desk
+    UA: ua-desk
+    WN: wn-desk
+    YV: yv-desk
+    YX: yx-desk

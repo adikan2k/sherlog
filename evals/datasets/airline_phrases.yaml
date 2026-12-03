@@ -1,0 +1,26 @@
+# SIMULATED: how the simulated change log's business entries name the airline data's segments
+# (decisions D-063, D-082). Eval-side only; the agent never reads this file.
+#
+# No paraphrase names an airline, so no simulated entry can name one: an airline must be
+# named because the flights show it, never because the change log does (D-082 anti-goal).
+#
+# words:        how an entry says what a dimension's segment is ({} is the segment's words)
+# kinds:        dimensions that share one list of paraphrases (none here)
+# paraphrases:  what a person might write instead of the name. B1+'s keyword rule (D-062)
+#               must not read any of these (tests/test_traces.py checks every one).
+words:
+  airline: "flights operated by {}"
+  origin_region: "departures from the {}"
+  departure_time: "flights leaving in the {}"
+  distance: "{} routes"
+kinds: {}
+paraphrases:
+  origin_region:
+    northeast: ["north-east corridor"]
+    west: ["west coast stations"]
+  departure_time:
+    morning: ["first wave of the day"]
+    evening: ["last bank of departures"]
+  distance:
+    long: ["transcontinental"]
+    short: ["shuttle"]

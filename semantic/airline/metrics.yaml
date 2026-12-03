@@ -1,0 +1,46 @@
+# US airline metric definitions, version 1 (decision D-082).
+#
+# All three are dated by the day of the flight and cut by the same four dimensions (see
+# dataset.yaml). Rates are measured in percentage points. The four thresholds under each
+# metric are set by the backtests on January to November 2022 only (plan Task 9); until
+# then they are unset, which switches those tests off.
+
+metrics:
+  flights:
+    # Scheduled flights, cancelled ones included.
+    version: 1
+    valid_from: 2022-01-01
+    kind: count
+    source: flight_facts
+    date_column: flown_on
+    numerator: COUNT(*)
+    dimensions: [airline, origin_region, departure_time, distance]
+    depends_on: [ontime]
+
+  cancellation_rate:
+    # Of the day's scheduled flights, the share cancelled.
+    version: 1
+    valid_from: 2022-01-01
+    kind: ratio
+    source: flight_facts
+    date_column: flown_on
+    numerator: SUM(is_cancelled)
+    denominator: COUNT(*)
+    change_as: points
+    dimensions: [airline, origin_region, departure_time, distance]
+    depends_on: [ontime]
+
+  late_arrival_rate:
+    # Of the day's flights that operated and were not diverted, the share arriving 15 minutes
+    # or more late (the table's own ArrDel15).
+    version: 1
+    valid_from: 2022-01-01
+    kind: ratio
+    source: flight_facts
+    date_column: flown_on
+    numerator: SUM(arrived_late)
+    denominator: COUNT(*)
+    filter: operated = 1
+    change_as: points
+    dimensions: [airline, origin_region, departure_time, distance]
+    depends_on: [ontime]

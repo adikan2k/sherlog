@@ -1,0 +1,85 @@
+# US airline on-time data: what the archive is and how the replay lands it (decision D-082).
+# The Bureau of Transportation Statistics' "Reporting Carrier On-Time Performance" table: one
+# row is one scheduled flight by a reporting airline. REAL data. The raw files are NOT in this
+# repository (a US federal government work; see LICENSE-DATA.md); scripts/airline_download.py
+# fetches January 2022 to January 2023 and writes the monthly archive the replay reads.
+#
+# Daily grain: an alert is about one day, compared with the same weekday in earlier weeks
+# (D-080). Thresholds are set by backtests on January to November 2022 only (D-082);
+# December 2022 and January 2023 are the replay window and are never used to tune.
+dataset: airline
+grain: day
+
+data_start: 2022-01-01
+data_end: 2023-01-10
+
+# The flights arrive a day at a time: the table is a view over the landing folder's Parquet
+# files, one per landed day (D-082). flight_id is added by the archive script (the month and
+# the row's position in its file): the table has no key of its own.
+tables:
+  ontime:
+    file: ontime/*.parquet
+    source: landing
+    primary_key: [flight_id]
+
+# One row per scheduled flight, with every dimension as a column. Four dimensions, none of
+# which rolls up another:
+#   airline         the reporting (operating) airline's code, Reporting_Airline
+#   origin_region   the US Census region of the origin airport's state; Puerto Rico, the
+#                   US Virgin Islands and the Pacific territories are "territories"
+#   departure_time  the scheduled local departure time, in four six-hour bands
+#   distance        DistanceGroup (every 250 miles) in three bands: short under 500 miles,
+#                   medium 500 to 999, long 1,000 or more
+# Left out on purpose: the cancellation reason (it splits only cancelled flights, so it does
+# not fit a rate's dimensions; D-082 says when to revisit) and the airport (too many values).
+views:
+  flight_facts: |
+    SELECT
+      flight_id,
+      FlightDate AS flown_on,
+      Reporting_Airline AS airline,
+      CASE
+        WHEN OriginState IN ('CT', 'ME', 'MA', 'NH', 'RI', 'VT', 'NJ', 'NY', 'PA') THEN 'northeast'
+        WHEN OriginState IN ('IL', 'IN', 'MI', 'OH', 'WI', 'IA', 'KS', 'MN', 'MO', 'NE', 'ND',
+                             'SD') THEN 'midwest'
+        WHEN OriginState IN ('DE', 'FL', 'GA', 'MD', 'NC', 'SC', 'VA', 'DC', 'WV', 'AL', 'KY',
+                             'MS', 'TN', 'AR', 'LA', 'OK', 'TX') THEN 'south'
+        WHEN OriginState IN ('AZ', 'CO', 'ID', 'MT', 'NV', 'NM', 'UT', 'WY', 'AK', 'CA', 'HI',
+                             'OR', 'WA') THEN 'west'
+        ELSE 'territories'
+      END AS origin_region,
+      CASE
+        WHEN CRSDepTime < 600 THEN 'night'
+        WHEN CRSDepTime < 1200 THEN 'morning'
+        WHEN CRSDepTime < 1800 THEN 'afternoon'
+        ELSE 'evening'
+      END AS departure_time,
+      CASE
+        WHEN DistanceGroup <= 2 THEN 'short'
+        WHEN DistanceGroup <= 4 THEN 'medium'
+        ELSE 'long'
+      END AS distance,
+      Cancelled AS is_cancelled,
+      CASE WHEN Cancelled = 0 AND Diverted = 0 THEN 1 ELSE 0 END AS operated,
+      COALESCE(ArrDel15, 0) AS arrived_late
+    FROM ontime
+
+# How the table is loaded: by the replay, one day per landed file, with a REAL load log
+# written as it lands (D-082). Only a planted fault (off by default) is simulated, and its
+# log line says so.
+pipelines:
+  load_ontime:
+    table: ontime
+    rows_sql: SELECT *, FlightDate AS load_date FROM ontime
+
+replay:
+  table: ontime
+  day_column: FlightDate
+
+# Other names a segment is written as (D-062). Only what a person would really write.
+aliases:
+  airline:
+    WN: [Southwest]
+    AA: [American]
+    DL: [Delta]
+    UA: [United]
