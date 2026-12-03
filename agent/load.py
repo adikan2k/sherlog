@@ -86,7 +86,7 @@ def _landing_view(con: duckdb.DuckDBPyConnection, name: str, pattern: str, folde
         return con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
     except duckdb.Error as error:
         if not list(folder.glob(pattern)):
-            raise LoadError(f"{pattern}: no files found in {folder}") from error
+            raise LoadError(f"{pattern}: no files found in {folder}") from None
         reason = str(error).splitlines()[0]
         raise LoadError(f"{pattern}: could not be read as Parquet: {reason}") from error
 

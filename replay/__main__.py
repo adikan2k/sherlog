@@ -15,10 +15,13 @@ import os
 import sys
 from datetime import date
 
+import duckdb
+
 from agent import paths
 from agent.cli import DEFAULT_MODEL
 from agent.env import load_env
 from agent.llm import Budget, ModelUnavailable, OpenAIClient, load_prices
+from agent.load import LoadError
 from replay.run import Settings, new_run, run_days, where
 from replay.state import ReplayState
 
@@ -75,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
         return OpenAIClient(DEFAULT_MODEL, prices[DEFAULT_MODEL], cache, 0, budget)
 
     if args.reset:
-        state = new_run(settings)
+        try:
+            state = new_run(settings)
+        except (LoadError, ValueError, OSError, duckdb.Error) as error:
+            return _fail(str(error).splitlines()[0])
         print(f"run {state.run_id}: history landed up to the day before {settings.start}")
     try:
         state = run_days(state, settings, llm_factory)

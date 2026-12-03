@@ -107,3 +107,6 @@ path. "Not scored" days are broad moves outside any calendar entry (D-082).
 - The model's part did not help on this data, which matches the transfer finding (F-024): the
   rules carry most of the right answers.
 - One run, not repeated; one planted fault; no approvals given.
+- Run `r002` was saved before a final-review fix: its paid reports' "what changed" blocks compare
+  with the previous day's record, not with the last paid report. Runs from now on compare
+  with the last report (spec 5.8).

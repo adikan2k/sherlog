@@ -49,6 +49,7 @@ class Incident(BaseModel):
     paid: int  # paid investigations so far
     last_picture: Picture | None  # the picture at the last paid investigation
     last_record: str | None  # the last saved record of either kind (a path in the run)
+    last_report: str | None = None  # the last paid report's record (final review M3)
 
 
 def step_incident(

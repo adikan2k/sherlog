@@ -10,9 +10,11 @@ from agent.agent_classify import ClassProposal
 from agent.draft import Draft
 from agent.hypothesize import HypothesisSet
 from agent.llm import FakeClient
+from agent.load import LoadError
 from agent.record import Pair
 from replay.__main__ import main
-from replay.run import Settings, new_run, run_days
+from replay.incidents import Incident
+from replay.run import Settings, new_run, previous_record, run_days
 from replay.state import ReplayState
 from tests import toy
 from tests.agent_steps import proposed, step
@@ -238,3 +240,66 @@ def test_a_doubled_day_reads_as_a_data_bug(tmp_path):
     answer = record(out, f"sales_{WED}")["investigation"]["answer"]
     assert (answer["cause_type"], answer["object"]) == ("pipeline_data_bug", "sales")
     assert answer["owners"] == ["shop-data"]
+
+
+def test_a_run_whose_setup_fails_says_why_and_keeps_no_run_id(tmp_path):
+    """Final review I1: no archive -> a plain error, and the run id is not used up."""
+    settings = settings_for(tmp_path, end=START)
+    empty = tmp_path / "no_archive"
+    empty.mkdir()
+    with pytest.raises(ValueError, match="no archive file"):
+        new_run(settings.model_copy(update={"archive_dir": empty}))
+    assert not (tmp_path / "runs" / "r001").exists() and not (tmp_path / "work" / "r001").exists()
+    assert new_run(settings).run_id == "r001"
+
+
+def test_the_command_turns_a_setup_failure_into_one_line(monkeypatch, capsys):
+    def broken(settings):
+        raise LoadError("sales/*.parquet: no files found in somewhere")
+
+    monkeypatch.setattr("replay.__main__.new_run", broken)
+    assert main(["--dataset", "toy_daily", "--reset", "--no-env"]) == 2
+    err = capsys.readouterr().err
+    assert "no files found" in err and "Traceback" not in err
+
+
+def test_money_spent_on_a_stopped_day_is_kept(tmp_path):
+    """Final review I2: an investigation that spent and was then stopped still counts."""
+    settings = settings_for(tmp_path, drop=drop_north(WED))
+    state = new_run(settings)
+
+    class Spends:
+        def __init__(self, budget):
+            self.budget, self.usage = budget, []
+
+        def complete(self, schema, system, user, *, step):
+            self.budget.charge(0.05)
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run_days(state, settings, Spends, sleep=lambda s: None)
+    saved = ReplayState.load(settings.work_root / state.run_id / "state.json")
+    assert saved.usd == pytest.approx(0.05)
+    assert saved.last_day == WED - timedelta(days=1)
+    run_days(saved, settings, scripted(), sleep=lambda s: None)
+    run = json.loads((settings.runs_root / state.run_id / "run.json").read_text(encoding="utf-8"))
+    assert run["totals"]["usd"] == pytest.approx(0.05)
+
+
+def test_a_paid_report_says_what_changed_since_the_last_report():
+    """Final review M3: a paid day compares with the last paid report; a statistics day
+    with the last saved record of either kind (spec 5.8)."""
+    incident = Incident(
+        id="i001",
+        metric="sales",
+        opened=WED,
+        days=[WED],
+        quiet=0,
+        closed=None,
+        paid=1,
+        last_picture=None,
+        last_record="records/sales_2024-06-27.json",
+        last_report="records/sales_2024-06-26.json",
+    )
+    assert previous_record(incident, "investigation") == "records/sales_2024-06-26.json"
+    assert previous_record(incident, "statistics") == "records/sales_2024-06-27.json"

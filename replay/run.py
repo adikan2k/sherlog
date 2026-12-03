@@ -143,8 +143,35 @@ def new_run(settings: Settings) -> ReplayState:
     config = load_config(where(settings, "-").config)
     if config.replay is None:
         raise ValueError(f"{settings.dataset} has no replay setting in its dataset.yaml")
+    archive = where(settings, "-").archive
+    missing = [
+        m
+        for m in _months(config.data_start, settings.end)
+        if not (archive / f"{m}.parquet").is_file()
+    ]
+    if missing:
+        raise ValueError(
+            f"no archive file for {', '.join(missing)} in {archive}; download the archive first"
+        )
     run_id = _new_id(settings)
     w = where(settings, run_id)
+    try:
+        return _set_up(settings, config, run_id, w)
+    except BaseException:
+        shutil.rmtree(w.work, ignore_errors=True)  # a failed set-up keeps no run id
+        shutil.rmtree(w.out, ignore_errors=True)
+        raise
+
+
+def _months(first: date, last: date) -> list[str]:
+    out, day = [], first.replace(day=1)
+    while day <= last:
+        out.append(f"{day:%Y-%m}")
+        day = (day + timedelta(days=32)).replace(day=1)
+    return out
+
+
+def _set_up(settings: Settings, config: DatasetConfig, run_id: str, w: Where) -> ReplayState:
     context = w.work / "context"
     context.mkdir(parents=True)
     for name in CONTEXT_FILES:
@@ -277,11 +304,12 @@ def _act(
         incident = incident.model_copy(update={"paid": incident.paid + 1, "last_picture": now})
     else:
         inv, draft, status = b1, None, STATISTICS
+    earlier = previous_record(incident, action)
     before = (
         Investigation.model_validate(
-            json.loads((w.out / incident.last_record).read_text(encoding="utf-8"))["investigation"]
+            json.loads((w.out / earlier).read_text(encoding="utf-8"))["investigation"]
         )
-        if incident.last_record
+        if earlier
         else None
     )
     changed = what_changed(before, inv) if before is not None else None
@@ -296,7 +324,10 @@ def _act(
             "investigation": inv.model_dump(mode="json"),
         },
     )
-    incident = incident.model_copy(update={"last_record": record})
+    update = {"last_record": record}
+    if action == "investigation":
+        update["last_report"] = record
+    incident = incident.model_copy(update=update)
     entry = {
         "metric": incident.metric,
         "incident": incident.id,
@@ -308,6 +339,12 @@ def _act(
         "seconds": round(time.perf_counter() - started, 3),
     }
     return incident, {**entry, "status": status, "what_changed": changed}
+
+
+def previous_record(incident: Incident, action: str) -> str | None:
+    """What a day's "what changed" compares with (spec 5.8): a paid report, the last paid
+    report; a statistics day, the last saved record of either kind."""
+    return incident.last_report if action == "investigation" else incident.last_record
 
 
 def _save_incident(w: Where, incident: Incident, day: date, entry: dict | None) -> None:
@@ -396,7 +433,12 @@ def run_days(
         started = time.perf_counter()
         _keep_before(days_file, "day", day)
         _keep_before(w.work / "context" / "pipeline_runs.jsonl", "run_date", day)
-        state, line = _one_day(state, settings, w, config, day, llm_factory, total)
+        try:
+            state, line = _one_day(state, settings, w, config, day, llm_factory, total)
+        except BaseException:
+            # the day is redone on resume, but money already spent stays spent (final review I2)
+            state.model_copy(update={"usd": total.spent}).save(w.work / "state.json")
+            raise
         line["seconds"] = round(time.perf_counter() - started, 3)
         with open(days_file, "a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(line) + "\n")
@@ -409,7 +451,7 @@ def run_days(
     totals = {
         "days": len(lines),
         "seconds": round(sum(x["seconds"] for x in lines), 3),
-        "usd": round(sum(a["usd"] for a in actions), 6),
+        "usd": round(state.usd, 6),
         "model_calls": sum(a["model_calls"] for a in actions),
         "investigations": sum(a["action"] == "investigation" for a in actions),
     }
