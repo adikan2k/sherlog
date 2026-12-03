@@ -60,6 +60,9 @@ class Template:
     draw: Callable[[DrawEnv], tuple[Alert, dict]]
     apply: Callable[..., Applied]
     verify: Callable[..., bool]
+    # An extra self-check on the built case with a full run context (D-086), for checks
+    # that need the agent's own tests (put it back, the scan): check(ctx, alert, params).
+    check: Callable[..., bool] | None = None
 
 
 def simple_weeks(config: DatasetConfig, eval_config: EvalConfig) -> list[date]:

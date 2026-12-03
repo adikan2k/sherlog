@@ -27,6 +27,8 @@ class Labels(BaseModel):
     where: list[WherePair] = []  # the planted segment(s), for a business cause
     # segments that moved only because they overlap the planted one
     correlated: list[WherePair] = []
+    # v2 (D-086): the segment a misleading note names, which did not move
+    decoy: list[WherePair] = []
     where_table: str | None = None  # for a data bug: the broken table
     where_check: str | None = None  # for a data bug: the check that should fail
     where_object: str | None = None  # for a dashboard bug or definition change: its name

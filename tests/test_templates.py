@@ -77,8 +77,12 @@ def test_all_templates_are_registered():
     }
 
 
-# real_event cases are written by hand and never drawn (D-069)
-@pytest.mark.parametrize("name", sorted(set(TEMPLATES) - {"real_event"}))
+# real_event cases are written by hand and never drawn (D-069); the v2 templates need a
+# messy phrase file, which the toy shop lacks: tests/test_templates_v2.py draws them
+V2 = {"note_picks_segment", "note_explains", "decoy_note", "quiet_loud_note"}
+
+
+@pytest.mark.parametrize("name", sorted(set(TEMPLATES) - {"real_event"} - V2))
 def test_every_template_draws_from_its_seed(name, toy_config, toy_db):
     with duckdb.connect(str(toy_db), read_only=True) as base:
         draws = []
