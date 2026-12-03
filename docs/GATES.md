@@ -2173,3 +2173,58 @@ band keeps its whole history, as it does weekly (D-044). Field and tool names st
 at both grains, because renaming them would change every weekly prompt. Planting cases on daily
 data is out of scope. On 20 sales a day a pure mix shift cannot be told from noise, so that toy
 case runs on a busier copy of the shop.
+
+## Gate 55 — The live airline replay (D-082, D-083)
+
+**What it does.** Real US flights from December 2022 to 10 January 2023 are fed to Sherlog one
+day at a time on a simulated clock, as if it were running in production. Each morning the day's
+flights land as a file, the load is logged, every metric is checked against its normal range,
+and alerts on following days are grouped into one incident per metric. Sherlog investigates
+when it is worth paying for (rule A) and stops at the approval step: nothing is sent.
+
+**The idea.** Everything Sherlog sees is dated. A day's flights only exist once that day has
+landed; a news note or a calendar entry only exists once it was public. So no report can use
+hindsight, and a test fails if any code reads the computer's own date.
+
+**File by file.**
+- `scripts/airline_download.py`: downloads 13 months of the government's on-time table and
+  writes one Parquet file per month into the data folder (never committed), with a `flight_id`.
+- `semantic/airline/`, `context/airline/`, `corpus/airline/`: the dataset's config (one view
+  over the landing folder, three metrics, four dimensions), owners (one desk per airline,
+  simulated), the calendar (holidays and the storm, with the date the storm was first public),
+  a simulated change log, and six dated notes.
+- `agent/load.py`: a table whose `source` is `landing` becomes a view over its folder's files.
+  DuckDB re-reads the folder on every query, so a newly landed day is seen with no writer.
+- `agent/retrieve.py`, `agent/calendar.py`: a note has a `published` date and a calendar entry a
+  `public_from` date; an investigation sees only what was public by its day.
+- `agent/route.py`: `owners.yaml` may name a desk per segment; it is looked up first.
+- `agent/tools.py`: daily timing now sees rises, and counts back only through the unbroken run
+  of moved days that ends on the alert day.
+- `agent/scan.py`, `evals/backtest.py` (D-083): an optional `scan_min_push`. A segment is
+  flagged only if its own move shifts the total by that many of the total's normal spreads.
+  The band backtest chooses it with the band.
+- `replay/land.py`: `land_day` copies one day from the archive into the landing folder through
+  a temporary name; `log_load` appends the real load log, timed by the simulated clock;
+  `backfill` lands the history before the first day.
+- `replay/check.py`: `daily_check` judges every metric's day with the existing band.
+- `replay/incidents.py`: `step_incident` opens, joins and closes incidents (two quiet days
+  close one); `picture` is the cause type and first named segment; `decide` is rule A: pay on
+  the first day and when the picture changes, at most five times, never past the money limit.
+- `replay/changed.py`: "what changed since the last report", numbers formatted by code only.
+- `replay/state.py`: the saved state, written through a temporary file.
+- `replay/run.py`, `replay/__main__.py`: the loop and the command. `pause_at_approval` runs the
+  graph to its approval pause and never resumes it. A day stopped part-way is redone once.
+- `scripts/replay_base.py`: the calibration database (January to November only).
+- `scripts/airline_expected.py`: the expected labels, written before any full run.
+
+**Worked example.** On 22 December 13.0% of flights were cancelled; with Southwest taken out of
+the day and its history it is still 9.6%, outside its range, so the rise is broad: the storm,
+for the operations desk's information. On 27 December 17.2% were cancelled; without Southwest
+it is 2.9%, inside its range, so it is Southwest alone, for Southwest's desk. The picture
+changed between the two days, so rule A pays for a second investigation.
+
+**Calls made.** One loop, one command (the owner's answer). Rule A: pay on a change (the
+owner's answer). A quiet day inside an open incident gets statistics only. The data decides
+whether naming Southwest is right, even on storm days (the owner's answer). The scan's size
+rule (D-083) was added after the first calibration found no setting within budget (F-026).
+One planted data bug on 13 December, marked simulated (the owner's answer).

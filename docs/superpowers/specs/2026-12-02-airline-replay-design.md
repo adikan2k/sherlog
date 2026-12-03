@@ -295,7 +295,13 @@ Under `runs/replay/<run_id>/`, never overwritten:
   its normal band and the storm and Southwest spans, today's log, one card per paid
   investigation with its "what changed" block, and the honesty footer. Its numbers are
   placeholders; the real page draws every number from the saved run (5.9).
-- Planted load faults are built but off in the official run.
+- The official run plants one load fault (owner, 2026-12-03: "show a replay that was due to
+  a data issue or pipeline issue, not just the storm"): on Tue 13 Dec 2022 the day is loaded
+  twice (`--double-day 2022-12-13`). Both load-log lines say success, so only the data shows
+  it (the same flight ids twice). A right answer is a data bug in `ontime`, routed to
+  `data-pipeline`. It is marked simulated in the load log, the day's saved line, `run.json`
+  and on the page. If the expected-answers table shows 13 Dec is not a quiet day, the
+  nearest quiet weekday before the storm is used instead, and the change is logged.
 - 13 months of data, January 2022 to January 2023.
 
 ## 8. Left to the builder

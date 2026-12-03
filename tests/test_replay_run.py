@@ -226,3 +226,15 @@ def test_model_on_needs_the_api_switch(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("SHERLOG_ALLOW_API", raising=False)
     assert main(["--dataset", "toy_daily", "--reset", "--model", "on", "--no-env"]) != 0
     assert "SHERLOG_ALLOW_API=1" in capsys.readouterr().err
+
+
+def test_a_doubled_day_reads_as_a_data_bug(tmp_path):
+    """A planted double load (owner, 2026-12-03): both log lines say success, so only the
+    data can show it; the record names the table's data bug."""
+    out = replay(settings_for(tmp_path, model_on=False, double_days=[WED]))
+    (line,) = [d for d in days(out) if d["day"] == WED.isoformat()]
+    assert (line["load_status"], line["fault"]) == ("success", "double")
+    assert line["metrics"]["sales"]["status"] == "moved"
+    answer = record(out, f"sales_{WED}")["investigation"]["answer"]
+    assert (answer["cause_type"], answer["object"]) == ("pipeline_data_bug", "sales")
+    assert answer["owners"] == ["shop-data"]
