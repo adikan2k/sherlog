@@ -77,6 +77,29 @@ blind result.
 The development cases, where the thresholds were tuned, gave the agent +0.06 over B1+;
 the gap between that and the sealed result is itself part of the finding.
 
+### v2: the fair test for the model
+
+The held-out set barely let the model compete: only 4 of its cases had a reworded note. So a
+second sealed Olist set of 40 cases asks the one question where a model should win: when the
+numbers point two ways and only a **messily written note** settles it (Portuguese names,
+typos, chat around it, decoy notes about segments that did not move), does reading it beat
+the rules? Target written in advance: beat the rules on **owner** by at least +0.10.
+
+| Row | Cause type | Where | Owner | Misled by the note | Right answers proven | $ / investigation |
+|---|---|---|---|---|---|---|
+| **Sherlog agent** | 0.75 | 0.49 | **0.65** | 0.33 | 84% | 0.007 |
+| Rules first, then Sherlog | 0.75 | 0.56 | 0.57 | 0.33 | 85% | 0.004 |
+| Rules only (B1+) | 0.65 | 0.53 | 0.45 | 0.36 | n/a | 0 |
+| Single prompt (B0) | 0.87 | 0.68 | 0.64 | 0.31 | 0% | 0.0004 |
+
+- **Target met as written: +0.20 on owner [+0.08, +0.34].** The lead holds where the rules
+  did notice the change (+0.24), so it comes from reading the note, not just spotting the drop.
+- **But not by a margin that survives a flaw the run exposed (F-029).** In 14 runs the
+  report's top segment pointed to one team while the case went to another, the right one.
+  Counted by the top segment, the lead is +0.08 [-0.04, +0.23]: short of the target.
+- **A single prompt reads the notes as well.** It ties the agent on owner, but proves none of
+  its answers and raised a false alarm on half the quiet weeks. The agent's edge is proof.
+
 ## What makes it different
 
 Most analytics agents ask a model to read the data and write an answer. Sherlog lets the

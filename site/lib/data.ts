@@ -101,6 +101,32 @@ export type Scoreboard = {
   transfer: { row: string; label: string; olist: Interval; transfer: Interval }[];
   latency: { median_s: number | null; p95_s: number | null; source: string };
   sources: string[];
+  v2: V2;
+};
+
+// D-086: the fair test for the model, where only a messily written note settles the answer.
+export type V2 = {
+  target: { value: number; source: string };
+  cases: number;
+  met: boolean;
+  guard_met: boolean;
+  owner_diff: { mean: number; low: number; high: number };
+  rows: {
+    row: string;
+    label: string;
+    cause: Interval;
+    where: Interval;
+    owner: Interval;
+    misled: Interval;
+    earned: Interval;
+    lucky: Interval;
+    usd: number | null;
+  }[];
+  families: { family: string; cases: number; owner: Record<string, number | null> }[];
+  split: Record<"noticed" | "missed", { cases: number; mean: number; low: number; high: number }>;
+  flaw: string;
+  by_top_segment: { owner: number | null; mean: number; low: number; high: number };
+  sources: string[];
 };
 
 export type Failure = {

@@ -283,3 +283,12 @@ once a fix is approved.
 - **Fix:** none yet. The v2 test allows one agent change (F-027's), and Olist lists no per-segment owners, so this cannot change any v2 result. Proposed after v2: `route_agent` uses `_lookup_segment`, with a test.
 - **Before / after:** not fixed; the airline replay stays at 13 right with the model on.
 - **What it taught me:** two code paths answering the same question (who owns this segment?) drift apart; one lookup should serve both.
+
+### F-029 A report can name one team's segment and send the case to another
+
+- **What broke:** in the v2 run (D-086), 14 of the agent's 120 runs named a top segment whose team was not the team the case was routed to. In all 14, the routed team was the right one.
+- **How it was found:** after the run, reading why the agent's owner score (0.65) was far above its where-top-1 score (0.49) on the *which segment* cases.
+- **Why:** two steps choose a hypothesis by different rules. The report's top segment comes from `draft._pairs`: among the supported hypotheses that put-it-back says fully explain, the one covering the least of the total (D-047). The owner comes from `route_agent`: the first supported business hypothesis in the model's own order. When two segments both explain (the *which segment* family by design), the model tends to list the note's segment first, so routing follows the note while the report's top segment follows size.
+- **Fix:** none in this branch: the agent is frozen for v2 (`v2-freeze`). Proposed: one choice serves both, the report's top segment and its owner, and the model's reading of a note may break a tie between segments that both explain.
+- **Before / after:** owner as written in D-086, agent 0.65 and +0.20 [+0.08, +0.34] over B1+; owner counted by the report's top segment, 0.53 and +0.08 [-0.04, +0.23] (`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).
+- **What it taught me:** a score should not be able to disagree with the report a person reads. The owner score was checked against the label, never against the report's own top line.

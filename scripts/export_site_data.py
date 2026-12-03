@@ -68,6 +68,11 @@ HELDOUT = RESULTS / "heldout_olist.md"
 COLUMNS = RESULTS / "heldout_olist_columns.md"
 CASCADE = RESULTS / "heldout_olist_cascade.md"
 TRANSFER = RESULTS / "transfer_online_retail.md"
+V2 = RESULTS / "v2_olist.md"  # D-086
+V2_EXTRA = RESULTS / "v2_olist_extra.md"  # scripts/v2_extra.py: the split and F-029's recount
+# D-086: the agent had to beat B1+ on v2 owner by this margin, its interval above 0.
+TARGET_V2_OWNER = 0.10
+V2_ROWS = ("agent", "cascade", "b1plus", "b0")
 FAILURES = repo_root() / "docs" / "FAILURES.md"
 LICENSES = repo_root() / "LICENSE-DATA.md"
 
@@ -618,6 +623,73 @@ def _scoreboard() -> dict:
             "source": HELDOUT.name,
         },
         "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["docs/DECISIONS.md"],
+        "v2": _v2(),
+    }
+
+
+def _diff(cell: str) -> dict:
+    """'+0.20 [+0.08, +0.34]' -> {mean, low, high}."""
+    return {k: v for k, v in (_interval(cell) or {}).items() if k != "n"}
+
+
+def _v2() -> dict:
+    """The v2 test (D-086), from its report and the extra tables written from its scores."""
+    with _reading(V2):
+        main = {r["row"]: r for r in _table(V2, "row | cases")}
+        kinds = {r["row"]: r for r in _table(V2, "row | triage")}
+        fams = _table(V2, "family | cases")
+        diff = next(
+            _diff(p["difference"])
+            for p in _table(V2, "comparison")
+            if p["comparison"] == "agent vs b1plus" and p["score"] == "owner"
+        )
+        rows = [
+            {
+                "row": key,
+                "label": ROWS[key][0],
+                "cause": _interval(main[key]["cause"]),
+                "where": _interval(main[key]["where top 1"]),
+                "owner": _interval(main[key]["owner"]),
+                "misled": _interval(kinds[key]["misled by the note"]),
+                "earned": _interval(kinds[key]["earned: right and proven"]),
+                "lucky": _interval(kinds[key]["lucky guesses (of right answers)"]),
+                "usd": _number(main[key]["$ / investigation"]),
+            }
+            for key in V2_ROWS
+        ]
+        families = [
+            {
+                "family": f["family"].removeprefix("v2: "),
+                "cases": int(f["cases"]),
+                "owner": {key: _number(f[f"{key} owner"]) for key in V2_ROWS},
+            }
+            for f in fams
+        ]
+    with _reading(V2_EXTRA):
+        text = V2_EXTRA.read_text(encoding="utf-8")
+        split = {
+            r["part"]: {"cases": int(r["cases"]), **_diff(r["difference [95% interval]"])}
+            for r in parse_md_table(text, "part | cases | agent owner")
+        }
+        top = next(
+            r for r in parse_md_table(text, "row | owner | vs b1plus") if r["row"] == "agent"
+        )
+    misled = {r["row"]: r["misled"]["mean"] for r in rows}
+    return {
+        "target": {"value": TARGET_V2_OWNER, "source": "docs/DECISIONS.md"},
+        "cases": int(main["agent"]["cases"]),
+        "met": diff["mean"] >= TARGET_V2_OWNER and diff["low"] > 0,
+        "guard_met": misled["agent"] <= misled["b1plus"],
+        "owner_diff": diff,
+        "rows": rows,
+        "families": families,
+        "split": split,
+        "flaw": "F-029",  # docs/FAILURES.md: the report's top segment and its owner disagree
+        "by_top_segment": {
+            "owner": _number(top["owner"]),
+            **_diff(top["vs b1plus [95% interval]"]),
+        },
+        "sources": [V2.name, V2_EXTRA.name, "docs/DECISIONS.md", "docs/FAILURES.md"],
     }
 
 
