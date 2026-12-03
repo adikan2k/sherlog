@@ -83,7 +83,7 @@ def code_hypotheses(inv: Investigation, ctx: RunContext) -> list[Hypothesis]:
         wanted.append(("dashboard_logic_bug", d, [], f"the dashboard {d} disagrees"))
     m = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
-    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=6))
+    new = versions_in(m, week - timedelta(weeks=BASELINE_WEEKS), ctx.period.end(week))
     if new and "definition_change" not in types:
         wanted.append(("definition_change", m.name, [], f"{m.name} has a new definition"))
     claimed = {(p.dimension, p.segment) for h in hs if h.cause_type in BUSINESS for p in h.pairs}

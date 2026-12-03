@@ -16,6 +16,7 @@ import yaml
 
 from agent.config import DatasetConfig
 from agent.paths import repo_root
+from agent.period import Period
 
 # Changes that would cut a segment's business (traces and red herrings).
 CUTS = [
@@ -120,7 +121,7 @@ def _draw_background(config: DatasetConfig, owners: dict, seed: int, n: int = 60
         for kind, segment in sorted(paraphrases(config.dataset))
         for d in dimensions_of(config.dataset, kind, dims)
     ]
-    days = (config.data_end + timedelta(days=6) - config.data_start).days + 1
+    days = (Period(config.grain).end(config.data_end) - config.data_start).days + 1
     out = []
     for _ in range(n):
         dimension, segment = rng.choice(keys)

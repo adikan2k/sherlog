@@ -5,13 +5,15 @@ the right answer is (labels). Only the evaluation side reads labels; the agent
 is never given a case file.
 """
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel
 
+from agent.period import WEEKLY
+from agent.period import Period as AlertPeriod
 from agent.record import Alert, CauseType, Pair
 
 WherePair = Pair  # one segment of one dimension; the same type the answers use
@@ -110,9 +112,9 @@ class EvalConfig(BaseModel):
     transfer_seed: int | None = None  # D-076: the second dataset's sealed cases
     transfer_plan: list[dict] = []
 
-    def excluded(self, week: date) -> str | None:
-        """The reason a week may not be planted in, or None."""
-        last = week + timedelta(days=6)
+    def excluded(self, week: date, period: AlertPeriod = WEEKLY) -> str | None:
+        """The reason a week (or day, D-080) may not be planted in, or None."""
+        last = period.end(week)
         for window in self.exclude_weeks:
             if week <= window.end and last >= window.start:
                 return window.reason

@@ -150,6 +150,10 @@ a real marketplace with real events in it. A second dataset,
 retailer), checks that the agent moves to new data by configuration alone. It did, with no
 agent code change; how well it scores there is in `docs/EVAL_REPORT.md`.
 
+A dataset is weekly unless its config says `grain: day`; then an alert is about one day,
+compared with the same weekday in earlier weeks. The daily path has been checked on ten
+made-up cases only; every published score is weekly.
+
 **What is simulated:** public data has no change log, pipeline log or record of
 who owns what. Sherlog generates these reproducibly from a seed, and every
 simulated line is marked as such. Causes tied to real-world events are reported

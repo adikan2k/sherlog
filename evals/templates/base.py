@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from agent.config import DatasetConfig, MetricConfig
 from agent.metrics import MISSING, weekly_series
+from agent.period import Period
 from agent.record import Alert
 from agent.stats import BASELINE_WEEKS, HISTORY_MIN
 from evals.recipes import EvalConfig, FactConfig, Labels, WherePair
@@ -62,14 +63,13 @@ class Template:
 
 
 def simple_weeks(config: DatasetConfig, eval_config: EvalConfig) -> list[date]:
-    """Weeks with room for a baseline and history, and outside every excluded window."""
-    week = config.data_start + timedelta(weeks=BASELINE_WEEKS + HISTORY_MIN)
-    weeks = []
-    while week <= config.data_end:
-        if eval_config.excluded(week) is None:
-            weeks.append(week)
-        week += timedelta(weeks=1)
-    return weeks
+    """Weeks (or days, D-080) with room for a baseline and history, and outside every
+    excluded window."""
+    period = Period(config.grain)
+    first = config.data_start + timedelta(weeks=BASELINE_WEEKS + HISTORY_MIN)
+    return [
+        p for p in period.walk(first, config.data_end) if eval_config.excluded(p, period) is None
+    ]
 
 
 def _lit(d: date) -> str:

@@ -108,7 +108,9 @@ class Sherlog:
                     "metrics": metrics,
                     "first_week": config.data_start.isoformat(),
                     "last_week": config.data_end.isoformat(),
-                    "week": "a Monday, YYYY-MM-DD",
+                    "week": "a Monday, YYYY-MM-DD"
+                    if config.grain == "week"
+                    else "any day, YYYY-MM-DD (this dataset is daily)",
                 }
             )
         return out

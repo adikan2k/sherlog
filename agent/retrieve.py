@@ -9,12 +9,13 @@ ones. Query words are quoted one by one, so FTS5's own syntax is never interpret
 
 import re
 import sqlite3
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from agent.corpus import Doc
+from agent.period import WEEKLY, Period
 
 INDEX_FILE = "docs.sqlite"
 SNIPPET_TOKENS = 40
@@ -69,11 +70,11 @@ def fts_query(query: str) -> str:
     return " OR ".join(f'"{w}"' for w in words)
 
 
-def search(path: Path, query: str, as_of: date, k: int = 5) -> list[Hit]:
+def search(path: Path, query: str, as_of: date, k: int = 5, period: Period = WEEKLY) -> list[Hit]:
     """The k best documents for the alert week starting on `as_of`: current ones first,
     then stale ones, each group in BM25 order; nothing written after the week."""
     match = fts_query(query)
-    week_end = (as_of + timedelta(days=6)).isoformat()
+    week_end = period.end(as_of).isoformat()
     con = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
     try:
         rows = con.execute(

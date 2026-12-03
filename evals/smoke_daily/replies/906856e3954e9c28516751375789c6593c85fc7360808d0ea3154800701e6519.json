@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "put_it_back", "args_json": "{\"pairs\":[{\"dimension\":\"channel\",\"segment\":\"web\"}]}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 3566, "cached_tokens": 0, "output_tokens": 176, "usd": 0.0004446, "cached": false}}

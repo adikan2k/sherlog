@@ -9,8 +9,6 @@ agent.adtributor:
     weeks, and the change is split into mix and within.
 """
 
-from datetime import timedelta
-
 from agent.adtributor import RatioCell, rank_additive, rank_ratio
 from agent.context import RunContext
 from agent.metrics import segment_totals
@@ -20,16 +18,32 @@ from agent.stats import BASELINE_WEEKS
 DISAGREE_NOTE = "the segment totals and the headline change point in different directions"
 
 
-def _cells(ctx, metric, dimension, week):
-    """Each segment's numerator and denominator: four baseline weeks, then the alert week."""
-    before, before_ev = segment_totals(
-        ctx.con, metric, dimension, week - timedelta(weeks=BASELINE_WEEKS), week
-    )
-    now, now_ev = segment_totals(ctx.con, metric, dimension, week, week + timedelta(days=7))
+def segment_cells(ctx, metric, dimension, week):
+    """Each segment's numerator and denominator, summed over the four periods the alert's is
+    compared with, then in the alert's own; and the queries. None when there are not four.
+
+    Four weeks in a row are one range. Four same weekdays are not: the days between them
+    belong to other weekdays (D-080)."""
+    prior = ctx.period.comparable(week, skip=ctx.skip_weeks)
+    if prior is None:
+        return None
+    if ctx.period.grain == "week":
+        ranges = [(prior[-1], week)]
+    else:
+        ranges = [(p, p + ctx.period.length) for p in prior]
+    before: dict[str, tuple[float, float | None]] = {}
+    queries = []
+    for start, end in ranges:
+        totals, ev = segment_totals(ctx.con, metric, dimension, start, end)
+        queries += ev.queries
+        for name, (num, den) in totals.items():
+            num0, den0 = before.get(name, (0.0, None))
+            before[name] = (num0 + num, den if den0 is None else den0 + (den or 0.0))
+    now, now_ev = segment_totals(ctx.con, metric, dimension, week, week + ctx.period.length)
     names = sorted(set(before) | set(now))
     zero = (0.0, 0.0)
     pairs = {name: (before.get(name, zero), now.get(name, zero)) for name in names}
-    return pairs, before_ev.queries + now_ev.queries
+    return pairs, queries + now_ev.queries
 
 
 def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
@@ -42,7 +56,7 @@ def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
 
     dims, evidence = {}, []
     for dimension in metric.dimensions:
-        pairs, queries = _cells(ctx, metric, dimension, week)
+        pairs, queries = segment_cells(ctx, metric, dimension, week)
         if is_ratio:
             segments = {
                 name: RatioCell(b[0], b[1] or 0.0, n[0], n[1] or 0.0)
@@ -54,9 +68,9 @@ def attribute_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             result = {name: list(pair) for name, pair in segments.items()}
         dims[dimension] = segments
         label = (
-            f"{dimension}: four baseline weeks pooled against the alert week"
+            f"{dimension}: {ctx.period.t('pooled')}"
             if is_ratio
-            else f"{dimension}: usual (mean of {BASELINE_WEEKS} weeks) against the alert week"
+            else f"{dimension}: {ctx.period.t('usual', n=BASELINE_WEEKS)}"
         )
         evidence.append(Evidence(label=label, queries=queries, function=function, result=result))
 

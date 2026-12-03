@@ -6,18 +6,18 @@ otherwise they are a symptom or an echo of something else. It judges *which* seg
 explains a move; whether there was a move at all is decided elsewhere (DESIGN-WEEK3 3.2).
 """
 
-from datetime import date, timedelta
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel
 
 from agent.config import MetricConfig, resolve
 from agent.context import RunContext
-from agent.metrics import MISSING, WeekValue, _aggregates, _where
+from agent.metrics import MISSING, WeekValue, _aggregates, bucket, periods_where
+from agent.period import WEEKLY, Period
 from agent.record import Evidence, Investigation, Pair
-from agent.stats import BASELINE_WEEKS, change, median
+from agent.stats import change, median
 
-WEEK = timedelta(weeks=1)
 PART = 0.5  # "explains part": the restored change is at most half the observed one
 
 
@@ -70,13 +70,17 @@ def single_restored_change(
     name: str,
     week: date,
     total_baseline: float | None,
+    period: Period = WEEKLY,
+    skip: frozenset[date] = frozenset(),
 ) -> float | None:
     """The total's change against its baseline with one segment put back at its 4-week
     level, from the scan's own series (the segments partition the metric, MISSING
     included): the same arithmetic as `restore`, with no extra query (D-071)."""
     series = segments.get(name, {})
-    base_weeks = [week - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
-    if total_baseline is None or not any(w in series for w in base_weeks):
+    base_weeks = period.comparable(week, skip=skip)
+    if total_baseline is None or base_weeks is None:
+        return None
+    if not any(w in series for w in base_weeks):
         return None
     if m.change_as == "relative" and total_baseline == 0:
         return None
@@ -149,19 +153,26 @@ def restore(
             queries=[],
             function="agent.restore.restore",
         )
-    first = week - WEEK * BASELINE_WEEKS
+    base_weeks = ctx.period.comparable(week, skip=ctx.skip_weeks)
+    if base_weeks is None:
+        return _cannot(inv, "too little history: fewer than four usable days"), Evidence(
+            label="put back: refused, too little history",
+            queries=[],
+            function="agent.restore.restore",
+        )
+    span = periods_where(m, base_weeks[-1], week, ctx.period)
     seg_sql = (
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
-        f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} AND ({pairs_filter(pairs)}) "
+        f"SELECT {bucket(m, ctx.period)}, {_aggregates(m)} "
+        f"FROM {m.source} WHERE {span} AND ({pairs_filter(pairs)}) "
         f"GROUP BY 1 ORDER BY 1"
     )
     total_sql = (
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
-        f"FROM {m.source} WHERE {_where(m, first, week + WEEK)} GROUP BY 1 ORDER BY 1"
+        f"SELECT {bucket(m, ctx.period)}, {_aggregates(m)} "
+        f"FROM {m.source} WHERE {span} GROUP BY 1 ORDER BY 1"
     )
     names = ", ".join(f"{p.dimension} = {p.segment}" for p in pairs)
     evidence = Evidence(
-        label=f"put back {names} at their 4-week level",
+        label=f"put back {names} {ctx.period.t('level')}",
         queries=[seg_sql, total_sql],
         function="agent.restore.restore",
     )
@@ -170,9 +181,8 @@ def restore(
         return _cannot(inv, "the total has no normal band yet (too little history)"), evidence
 
     rows = {w: (num or 0.0, den) for w, num, den in ctx.con.execute(seg_sql).fetchall()}
-    base_weeks = [week - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
     if not any(w in rows for w in base_weeks):
-        return _cannot(inv, f"no rows of {names} in the baseline weeks"), evidence
+        return _cannot(inv, f"no rows of {names} {ctx.period.t('no_rows')}"), evidence
 
     def wv(num, den):
         return WeekValue(num=num, den=den, value=None)

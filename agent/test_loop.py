@@ -52,7 +52,7 @@ NO_RETRIEVAL = Limits(hidden=frozenset({"search_docs"}))  # the B2 row (Task 13)
 def system_prompt(ctx: RunContext, limits: Limits) -> str:
     tools = "\n".join(
         f"- {t.name}{json.dumps(t.args_model.model_json_schema().get('properties', {}))}: "
-        f"{t.description}"
+        f"{t.describe(ctx.period)}"
         for t in TOOLS.values()
         if t.name not in limits.hidden
     )

@@ -245,3 +245,12 @@ once a fix is approved.
   1. The configuration-only design held: a new dataset ran end to end, through every row, with no agent code change and no crash.
   2. What may not carry over is the calibration baked into agent constants (the segment band width, the completeness ratio); the dimension choices made for this dataset (basket bands, a customer type that is 93% one segment) are an equally plausible cause, and 15 cases cannot tell them apart. The per-metric thresholds carried over because they are re-measured per dataset; the constants were set once, on Olist.
   3. The model again added nothing over the rules on cause type. It matched `b1plus_lead` case for case.
+
+### F-025 A dashboard that shows too little is reported as "+52.4%"
+
+- **What broke:** on the daily dashboard case (a filter that drops the north, so the dashboard shows 10 sales where there were 21), the report says "a +52.4% gap" and the model proposed double counting, a filter that stopped applying, and a wrong date field: three ways to show too much. The answer (dashboard bug, its owner) was right; the named cause, `wrong_date_column`, was not, and it was given with high confidence.
+- **How it was found:** reading the ten daily reports after the real-model check (D-080, task 9).
+- **Why:** `agent.reconcile.gap` is an absolute value, so the direction never reaches the model, and the report's number format prints `gap_alert` with a plus sign, as if it had one.
+- **Fix:** none yet. The same code and words serve weekly data, whose prompts and reports must not change in this branch. A fix would give the gap a direction in the summary and the report, and re-record the smoke sets.
+- **Before / after:** daily smoke set: cause type 10 of 10, false causes 1 of 10 (this one). Not tuned for.
+- **What it taught me:** an absolute number printed with a sign states something nobody computed.

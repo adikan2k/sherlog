@@ -2118,3 +2118,58 @@ test passed but whose kind is not the answer's (the unit jump has three). On the
 inside the total's normal band; putting the credit-card orders back gives −1.1% (`explains`), so
 the ended promotion (CHG-0062) is amber; Bahia's new account manager gives −40.8% and is struck.
 
+## Gate 54 — Daily grain (D-080)
+
+**What it does.** Until now an alert was always about a week, named by its Monday. A dataset
+can now say `grain: day` in its config, and Sherlog investigates one day instead. There is one
+code path for both: wherever a stage used to assume "seven days from Monday", it asks a small
+helper. Weekly datasets behave exactly as before.
+
+**The idea.** A day is compared with the *same weekday* in earlier weeks, because a Sunday is
+not a Wednesday. So the step back is seven days at either grain. What differs is how long the
+period is, how SQL buckets it, which earlier periods count as normal, and the words.
+
+**File by file.**
+- `agent/period.py`: `Period(grain)`, frozen. `start`/`end`/`length`/`trunc` say what the
+  period is. `comparable(p, n, skip)` gives the periods that are "normal" for `p`: for a week,
+  the four before it; for a day, the four nearest same weekdays that are not event days, at
+  most 20 back, or `None` when there are fewer. `walk` steps through every period. `t(key)`
+  gives the words, from `PERIOD_TEXT`, where the weekly entries are the old text, byte for byte.
+- `agent/config.py`: `grain`, and three settings for a daily dataset: `band_k`, `scan_band_k`
+  (unset means today's constants) and `false_alarm_budget` (10% unless set).
+- `agent/context.py`: `ctx.period`, and `skip_weeks`: event weeks, or event days plus seven.
+- `agent/metrics.py`: the daily SQL reads one weekday only, so the days between are never read.
+- `agent/baseline.py`, `contribution.py`, `share.py`, `scan.py`, `restore.py`, `attribute.py`:
+  each asks `comparable` for its normal periods.
+- `agent/tools.py`: `timing` shows the alert day and the six before it; `compare_weeks` refuses
+  a date on another weekday and names the right one.
+- `agent/validate.py`, `reconcile.py`, `calendar.py`, `causes_rules.py`: the day's own checks,
+  its dashboard (`sales_daily`), and whether the day itself is an event day. The pooled
+  time-of-day check is about a week's spread, so it is left out and says so.
+- `evals/backtest.py`: walks every day, reading one weekday at a time as a run does.
+  `choose_bands` tries every pair on two lists written before any daily run and takes the
+  smallest whose share of quiet days flagged is within the budget in every metric and period.
+- `evals/daily_toy.py`, `tests/test_daily_toy.py`, `tests/test_smoke_daily.py`: ten daily cases
+  on the toy shop, run three ways: rules only, the agent with a scripted model that blames the
+  wrong segment, and the agent on recorded replies from the real model.
+- `evals/runner.py --cache-only` and `scripts/same_scores.py`: re-run the weekly evaluation
+  from saved replies with no API call, and compare two reports cell by cell.
+
+**Worked example.** On Wednesday 26 June the toy shop loses 70% of its north sales. Normal is
+the four Wednesdays before: 20 sales. The day has 13, a change of −35.0%. Twenty earlier
+Wednesdays stayed within ±10.8% of their own normal, so it moved (9.7 spreads out, against a
+band of 3). The scan finds the north at −70%. `timing` says the first low day is 26 June; in
+the twin case, where the drop began on Tuesday, it says 25 June. Putting the north back gives
+20, so it explains the whole move; putting the web back leaves −5.0%, so the web is an echo.
+The answer is the north, owner `regional-sales`.
+
+**How we know weekly did not change.** The weekly SQL is pinned byte for byte, everything a
+weekly run says is compared with a recording made before the words moved, the weekly smoke set
+replays with no missing reply, and the whole dev evaluation was re-run from saved replies
+before and after (BUILD_LOG has the numbers).
+
+**Calls made.** Event days are left out of a day's normal (the owner's answer), but a segment's
+band keeps its whole history, as it does weekly (D-044). Field and tool names still say "week"
+at both grains, because renaming them would change every weekly prompt. Planting cases on daily
+data is out of scope. On 20 sales a day a pure mix shift cannot be told from noise, so that toy
+case runs on a busier copy of the shop.

@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pydantic_core import to_jsonable_python
 
 from agent.adtributor import RatioCell, explained_shares, ratio_parts
+from agent.attribute import segment_cells
 from agent.baseline import judge_week
 from agent.changes import load_changelog
 from agent.config import resolve
@@ -29,15 +30,15 @@ from agent.metrics import (
     _aggregates,
     _value,
     _where,
-    segment_totals,
     weekly_segments,
 )
+from agent.period import PERIOD_TEXT, REACH, WEEKLY, Period
 from agent.reconcile import dashboard_series, reconcile_stage
 from agent.record import Evidence, Investigation, Pair, ToolCall
 from agent.restore import restore
 from agent.retrieve import search
 from agent.scan import SCAN_BAND_K
-from agent.stats import BASELINE_WEEKS, HISTORY_MAX, median
+from agent.stats import BASELINE_WEEKS, median
 from agent.validate import CHECKS
 
 MAX_SUMMARY_ROWS = 50
@@ -124,6 +125,10 @@ class Tool:
     args_model: type[BaseModel]
     run: Callable  # (inv, ctx, args) -> (summary, Evidence)
 
+    def describe(self, period: Period) -> str:
+        """What the model is told the tool does: in the period's words where they differ."""
+        return PERIOD_TEXT[period.grain].get(f"tool_{self.name}", self.description)
+
 
 def _metric(inv, ctx):
     return ctx.config.metrics[inv.alert.metric]
@@ -131,12 +136,20 @@ def _metric(inv, ctx):
 
 def _segment_history(inv, ctx, a: SegmentArgs):
     m, week = _metric(inv, ctx), inv.alert.week_start
-    first = week - timedelta(weeks=HISTORY_MAX + BASELINE_WEEKS)
-    segments, ev = weekly_segments(ctx.con, m, a.dimension, first, week)
+    first = week - ctx.period.history
+    segments, ev = weekly_segments(ctx.con, m, a.dimension, first, week, ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     values = {w: v.value for w, v in segments[a.segment].items()}
-    r = judge_week(values, week, m.change_as, ctx.config.data_start, k=SCAN_BAND_K)
+    r = judge_week(
+        values,
+        week,
+        m.change_as,
+        ctx.config.data_start,
+        k=ctx.config.scan_band_k or SCAN_BAND_K,
+        period=ctx.period,
+        skip=ctx.skip_weeks,
+    )
     recent = sorted(values)[-8:]
     summary = {
         "weeks": {w.isoformat(): values[w] for w in recent},
@@ -149,7 +162,7 @@ def _segment_history(inv, ctx, a: SegmentArgs):
         "distance": r.distance,
     }
     return summary, Evidence(
-        label=f"{a.dimension} = {a.segment}: weekly {m.name} against its own band",
+        label=f"{a.dimension} = {a.segment}: {ctx.period.t('series')} {m.name} against its own band",
         queries=ev.queries,
         function="agent.baseline.judge_week",
     )
@@ -157,19 +170,31 @@ def _segment_history(inv, ctx, a: SegmentArgs):
 
 def _compare_weeks(inv, ctx, a: CompareArgs):
     m = _metric(inv, ctx)
-    weeks = sorted({w - timedelta(days=w.weekday()) for w in a.weeks})
-    segments, ev = weekly_segments(ctx.con, m, a.dimension, weeks[0], weeks[-1])
+    weeks = sorted({ctx.period.start(w) for w in a.weeks})
+    weekday = inv.alert.week_start.weekday()  # a day is compared with its own weekday (D-080)
+    if other := [w for w in weeks if w.weekday() != weekday]:
+        raise ToolError(f"{other[0]} is not a {inv.alert.week_start:%A}, the alert's weekday")
+    segments, ev = weekly_segments(ctx.con, m, a.dimension, weeks[0], weeks[-1], ctx.period)
     if a.segment not in segments:
         raise ToolError(f"{a.dimension} has no segment {a.segment}")
     series = segments[a.segment]
     summary = {"values": {w.isoformat(): series[w].value for w in weeks}}
-    return summary, Evidence(label=f"{a.dimension} = {a.segment}: chosen weeks", queries=ev.queries)
+    return summary, Evidence(
+        label=f"{a.dimension} = {a.segment}: {ctx.period.t('chosen')}", queries=ev.queries
+    )
 
 
 def _timing(inv, ctx, a: TimingArgs):
     week = inv.alert.week_start
     m = resolve(_metric(inv, ctx), week)
-    start, end = week - timedelta(weeks=BASELINE_WEEKS), week + timedelta(days=7)
+    period = ctx.period
+    if period.grain == "week":  # the week's own days, against the four weeks before
+        watched = [week + timedelta(days=i) for i in range(7)]
+        start = week - timedelta(weeks=BASELINE_WEEKS)
+    else:  # the alert day and the six before it, so a start up to a week back still shows
+        watched = [week - timedelta(days=i) for i in range(6, -1, -1)]
+        start = watched[0] - timedelta(weeks=REACH)
+    end = week + period.length
     where = _where(m, start, end)
     params = []
     if a.dimension and a.segment is not None:
@@ -183,9 +208,8 @@ def _timing(inv, ctx, a: TimingArgs):
         sql = sql.replace("?", "'" + a.segment.replace("'", "''") + "'")
     found = {d: _value(m, num or 0.0, den) for d, num, den in ctx.con.execute(sql).fetchall()}
     days, first_low = {}, None
-    for i in range(7):
-        day = week + timedelta(days=i)
-        before = [found.get(day - timedelta(weeks=k)) for k in range(1, BASELINE_WEEKS + 1)]
+    for day in watched:
+        before = [found.get(d) for d in period.comparable(day, skip=ctx.skip_weeks) or []]
         before = [v for v in before if v is not None]
         usual = median(before) if before else None
         value = found.get(day, 0.0 if m.kind != "ratio" else None)
@@ -193,35 +217,25 @@ def _timing(inv, ctx, a: TimingArgs):
         if first_low is None and usual and value is not None and value < 0.8 * usual:
             first_low = day.isoformat()
     summary = {"days": days, "first_low_day": first_low}
-    return summary, Evidence(label=f"{m.name}: daily values in the alert week", queries=[sql])
+    return summary, Evidence(label=f"{m.name}: {ctx.period.t('daily_values')}", queries=[sql])
 
 
 def _mix_within(inv, ctx, a: DimensionArgs):
     m, week = _metric(inv, ctx), inv.alert.week_start
-    before, ev0 = segment_totals(
-        ctx.con, m, a.dimension, week - timedelta(weeks=BASELINE_WEEKS), week
-    )
-    now, ev1 = segment_totals(ctx.con, m, a.dimension, week, week + timedelta(days=7))
-    names = sorted(set(before) | set(now))
-    zero = (0.0, 0.0)
+    found = segment_cells(ctx, m, a.dimension, week)
+    if found is None:
+        raise ToolError("too little history: fewer than four usable days to compare with")
+    both, queries = found
     if m.kind == "ratio":
-        cells = {
-            n: RatioCell(
-                before.get(n, zero)[0],
-                before.get(n, zero)[1] or 0.0,
-                now.get(n, zero)[0],
-                now.get(n, zero)[1] or 0.0,
-            )
-            for n in names
-        }
+        cells = {n: RatioCell(b[0], b[1] or 0.0, v[0], v[1] or 0.0) for n, (b, v) in both.items()}
         parts = ratio_parts(cells)
         segments = {n: {"within": w, "mix": x} for n, (w, x) in parts.items()}
     else:
-        pairs = {n: (before.get(n, zero)[0] / BASELINE_WEEKS, now.get(n, zero)[0]) for n in names}
+        pairs = {n: (b[0] / BASELINE_WEEKS, v[0]) for n, (b, v) in both.items()}
         segments = {n: {"explained_share": s} for n, s in explained_shares(pairs).items()}
     return {"dimension": a.dimension, "segments": segments}, Evidence(
         label=f"{a.dimension}: how each segment moved the {m.name}",
-        queries=ev0.queries + ev1.queries,
+        queries=queries,
         function="agent.adtributor.ratio_parts"
         if m.kind == "ratio"
         else "agent.adtributor.explained_shares",
@@ -295,7 +309,7 @@ def _definition_versions(inv, ctx, a: NoArgs):
 
 def _changelog(inv, ctx, a: ChangelogArgs):
     week = inv.alert.week_start
-    first, last = week - timedelta(days=a.days), week + timedelta(days=6)
+    first, last = week - timedelta(days=a.days), ctx.period.end(week)
     entries = [
         e
         for e in load_changelog(ctx.context_dir)
@@ -333,7 +347,7 @@ def _put_it_back(inv, ctx, a: PairsArgs):
 def _search_docs(inv, ctx, a: SearchArgs):
     if not ctx.index_path.is_file():
         raise ToolError("no document index for this world; search_docs cannot run")
-    hits = search(ctx.index_path, a.query, as_of=inv.alert.week_start)
+    hits = search(ctx.index_path, a.query, as_of=inv.alert.week_start, period=ctx.period)
     summary = {"hits": [h.model_dump(mode="json") for h in hits]}
     return summary, Evidence(label="document search (corpus; incidents are simulated)", queries=[])
 
@@ -356,15 +370,14 @@ TOOLS: dict[str, Tool] = {
     for t in [
         Tool(
             "segment_history",
-            "one segment's weekly values and its own band verdict",
+            WEEKLY.t("tool_segment_history"),
             SegmentArgs,
             _segment_history,
         ),
-        Tool("compare_weeks", "one segment's value in chosen weeks", CompareArgs, _compare_weeks),
+        Tool("compare_weeks", WEEKLY.t("tool_compare_weeks"), CompareArgs, _compare_weeks),
         Tool(
             "timing",
-            "daily values in the alert week against the usual day, and the first "
-            "day the metric fell below 80% of usual",
+            WEEKLY.t("tool_timing"),
             TimingArgs,
             _timing,
         ),
@@ -382,7 +395,7 @@ TOOLS: dict[str, Tool] = {
             NoArgs,
             _reconcile,
         ),
-        Tool("dashboard_series", "the dashboard's weekly numbers", NoArgs, _dashboard_series),
+        Tool("dashboard_series", WEEKLY.t("tool_dashboard_series"), NoArgs, _dashboard_series),
         Tool(
             "definition_versions",
             "the metric's definition versions and their dates",
@@ -391,7 +404,7 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "changelog",
-            "change-log entries near the alert week (simulated log)",
+            WEEKLY.t("tool_changelog"),
             ChangelogArgs,
             _changelog,
         ),
@@ -404,8 +417,7 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "search_docs",
-            "search the documents (metric definitions by version, table notes, calendar "
-            "events, past incidents) for the alert week; stale ones are flagged",
+            WEEKLY.t("tool_search_docs"),
             SearchArgs,
             _search_docs,
         ),
@@ -454,6 +466,12 @@ def call_tool(
             args=raw_args,
             evidence_id=None,
             error=f"bad arguments: {problems}",
+        )
+        return _logged(inv, call), call, None
+    except KeyError as err:  # a lookup the tool did not guard: a refusal, not a crash (D-080)
+        error = f"the tool could not read {err.args[0]}"
+        call = ToolCall(
+            step=step, tool=name, args=raw_args, evidence_id=None, error=error, phase=phase
         )
         return _logged(inv, call), call, None
     except (ToolError, SqlRejected, ValueError, duckdb.Error) as err:

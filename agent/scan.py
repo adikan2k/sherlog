@@ -7,7 +7,7 @@ total, and flagged when it moved outside its own band and the move matters to th
 total. B1+ and the agent both see these findings.
 """
 
-from datetime import date, timedelta
+from datetime import date
 
 from agent.baseline import judge_week
 from agent.claims import flag_linked
@@ -20,10 +20,10 @@ from agent.contribution import (
     judge_contribution,
 )
 from agent.metrics import MISSING, WeekValue, weekly_segments
+from agent.period import WEEKLY, Period
 from agent.record import Evidence, Investigation, ScanResult, SegmentFinding
 from agent.restore import single_restored_change
 from agent.share import flag_share_moves, share_history, share_moves
-from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 
 SCAN_MIN_SHARE = 0.05  # only segments with at least 5% of the metric are judged
 SCAN_MIN_IMPACT = 0.02  # a flagged move is at least 2% of the total's baseline
@@ -47,10 +47,12 @@ def judge_segments(
     data_start: date,
     total_baseline: float | None,
     contrib_skip: frozenset[date] = frozenset(),
+    period: Period = WEEKLY,
+    k: float = SCAN_BAND_K,
 ) -> list[SegmentFinding]:
     """Judge each segment of one dimension against its own weekly history, by its band
     and by its contribution to the total (D-045; event weeks left out of that history)."""
-    baseline_weeks = [week - timedelta(weeks=i) for i in range(1, BASELINE_WEEKS + 1)]
+    baseline_weeks = period.comparable(week, skip=contrib_skip) or []
 
     def weight(series: dict[date, WeekValue]) -> float:
         if metric.kind == "ratio":
@@ -58,10 +60,10 @@ def judge_segments(
         return sum(series[w].num for w in baseline_weeks if w in series)
 
     total_weight = sum(weight(s) for s in segments.values())
-    this_contrib = contributions(metric, segments, week, data_start)
-    contrib_hist = contribution_history(metric, segments, week, data_start, contrib_skip)
-    this_share = share_moves(metric, segments, week, data_start)
-    share_hist = share_history(metric, segments, week, data_start, contrib_skip)
+    this_contrib = contributions(metric, segments, week, data_start, period, contrib_skip)
+    contrib_hist = contribution_history(metric, segments, week, data_start, contrib_skip, period)
+    this_share = share_moves(metric, segments, week, data_start, period, contrib_skip)
+    share_hist = share_history(metric, segments, week, data_start, contrib_skip, period)
     findings = []
     for name, series in sorted(segments.items()):
         share = weight(series) / total_weight if total_weight else 0.0
@@ -70,7 +72,15 @@ def judge_segments(
         values = {w: v.value for w, v in series.items()}
         # segment bands keep their whole history: the calendar raised their clean-week
         # false alarms past the budget (owner, 2026-11-30; D-044)
-        r = judge_week(values, week, metric.change_as, data_start, k=SCAN_BAND_K)
+        r = judge_week(
+            values,
+            week,
+            metric.change_as,
+            data_start,
+            k=k,
+            period=period,
+            skip=contrib_skip,
+        )
         impact = None
         if r.value is not None and r.baseline is not None and total_baseline:
             if metric.kind == "ratio":
@@ -101,7 +111,7 @@ def judge_segments(
                 share_move=share_move,
                 share_distance=contribution_distance(share_past, share_move),
                 restored_change=single_restored_change(
-                    metric, segments, name, week, total_baseline
+                    metric, segments, name, week, total_baseline, period, contrib_skip
                 ),
             )
         )
@@ -111,12 +121,14 @@ def judge_segments(
 def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     metric = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
-    first = week - timedelta(weeks=HISTORY_MAX + BASELINE_WEEKS)
+    first = week - ctx.period.history
     total_baseline = inv.baseline.baseline if inv.baseline else None
 
     findings, evidence = [], []
     for dimension in metric.dimensions:
-        segments, seg_evidence = weekly_segments(ctx.con, metric, dimension, first, week)
+        segments, seg_evidence = weekly_segments(
+            ctx.con, metric, dimension, first, week, ctx.period
+        )
         judged = judge_segments(
             dimension,
             segments,
@@ -125,11 +137,14 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             ctx.config.data_start,
             total_baseline,
             ctx.skip_weeks,
+            ctx.period,
+            ctx.config.scan_band_k or SCAN_BAND_K,
         )
         findings += judged
         evidence.append(
             Evidence(
-                label=f"{dimension}: every segment's weekly {metric.name} against its own band",
+                label=f"{dimension}: every segment's {ctx.period.t('series')} {metric.name} "
+                "against its own band",
                 queries=seg_evidence.queries,
                 function="agent.scan.judge_segments",
                 result={f.segment: f.change for f in judged},

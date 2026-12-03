@@ -38,7 +38,7 @@ def changes_stage(inv: Investigation, ctx: RunContext) -> Investigation:
         if pipeline.table in metric.depends_on
     }
     first = inv.alert.week_start - timedelta(days=CHANGE_WINDOW_DAYS_BEFORE)
-    last = inv.alert.week_start + timedelta(days=6)
+    last = ctx.period.end(inv.alert.week_start)
 
     hits = [  # a business entry may concern any segment, so it is kept whatever its object
         entry

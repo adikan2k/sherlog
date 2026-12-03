@@ -34,7 +34,14 @@ from agent.env import load_env
 from agent.record import Pair
 from agent.report import render_report, save_run
 from agent.runner import run_b1
-from evals.backtest import backtest, choose_k, choose_k_contrib, lead_backtest
+from evals.backtest import (
+    backtest,
+    bands_note,
+    choose_bands,
+    choose_k,
+    choose_k_contrib,
+    lead_backtest,
+)
 from evals.build import BuildError, build_case
 from evals.events import check_events, events_summary
 from evals.generate import (
@@ -157,11 +164,19 @@ def _backtest_command(args: argparse.Namespace) -> int:
     eval_config = load_eval_config(eval_config_path(args.dataset))
     with _open_base(args.dataset) as ctx:
         result = backtest(ctx, eval_config)
+        budget = ctx.config.false_alarm_budget
     summary = result.summary()
+    if getattr(args, "bands", False):
+        band, scan, table = choose_bands(result, budget)
+        body = f"{table}{chr(10)}{bands_note(band, scan, budget)}{chr(10)}"
+        print(body)
+        title = "Noise bands on clean data"
+        print(f"written to {_write_result(args.dataset, 'band_backtest', title, body)}")
+        return 0
     if getattr(args, "contribution", False):
-        chosen, table = choose_k_contrib(result)
+        chosen, table = choose_k_contrib(result, budget=budget)
         note = (
-            "Chosen contrib_k per metric (smallest k within 10% in every period; None = off);"
+            f"Chosen contrib_k per metric (smallest k within {budget:.0%} in every period; None = off);"
             " write them into semantic/<dataset>/metrics.yaml"
         )
         body = f"{table}{chr(10)}{note}: {chosen}{chr(10)}"
@@ -174,9 +189,9 @@ def _backtest_command(args: argparse.Namespace) -> int:
     if getattr(args, "lead", False):
         return _lead_backtest(args, eval_config)
     if getattr(args, "share", False):
-        chosen, table = choose_k(result, "max_share")
+        chosen, table = choose_k(result, "max_share", budget=budget)
         note = (
-            "Chosen share_k per metric (smallest k within 10% in every period; None = off);"
+            f"Chosen share_k per metric (smallest k within {budget:.0%} in every period; None = off);"
             " write them into semantic/<dataset>/metrics.yaml"
         )
         body = f"{table}{chr(10)}{note}: {chosen}{chr(10)}"
@@ -202,8 +217,12 @@ def _claim_backtest(args: argparse.Namespace, eval_config) -> int:
     ]
     with _open_base(args.dataset) as ctx:
         result = backtest(ctx, eval_config, with_checks=False, business=named)
-    chosen, table = choose_k(result, "max_claim", among_present=True)
-    worst, worst_table = choose_k(result, "worst_claim", among_present=True)
+    chosen, table = choose_k(
+        result, "max_claim", among_present=True, budget=config.false_alarm_budget
+    )
+    worst, worst_table = choose_k(
+        result, "worst_claim", among_present=True, budget=config.false_alarm_budget
+    )
     body = (
         f"Weeks counted: clean weeks with at least one harmless business entry in the "
         f"window.{chr(10)}{chr(10)}{table}{chr(10)}Chosen claim_k per metric (the entry read "
@@ -221,7 +240,8 @@ def _lead_backtest(args: argparse.Namespace, eval_config) -> int:
     """lead_k per metric (D-071): every judged segment of every clean week, as if named."""
     with _open_base(args.dataset) as ctx:
         result = lead_backtest(ctx, eval_config)
-    chosen, table = choose_k(result, "lead_stat")
+        budget = ctx.config.false_alarm_budget
+    chosen, table = choose_k(result, "lead_stat", budget=budget)
     weeks: dict[tuple[str, str], set] = {}
     for r in result.rows:
         if r.excluded_reason is None:
@@ -463,6 +483,11 @@ def main(argv: list[str] | None = None) -> int:
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--dataset", required=True)
         if name == "backtest":
+            command.add_argument(
+                "--bands",
+                action="store_true",
+                help="choose the noise bands on clean data within the dataset's budget (D-080)",
+            )
             command.add_argument(
                 "--contribution",
                 action="store_true",

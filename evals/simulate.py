@@ -21,6 +21,7 @@ import duckdb
 
 from agent.config import DatasetConfig
 from agent.corpus import corpus_docs
+from agent.period import Period
 from agent.retrieve import INDEX_FILE, build_index
 
 KINDS = ["pipeline_deploy", "schema_change", "definition_change", "dashboard_edit"]
@@ -56,8 +57,8 @@ SUMMARIES = {
 
 
 def _last_day(config: DatasetConfig):
-    """The Sunday that ends the last full week."""
-    return config.data_end + timedelta(days=6)
+    """The last day of data: the Sunday that ends the last full week, for weekly data."""
+    return Period(config.grain).end(config.data_end)
 
 
 def _pick_object(kind: str, config: DatasetConfig, owners: dict, rng: random.Random):
@@ -71,7 +72,7 @@ def _pick_object(kind: str, config: DatasetConfig, owners: dict, rng: random.Ran
     metric = rng.choice(sorted(config.metrics))
     if kind == "definition_change":
         return f"metric:{metric}", owners["metrics"][metric]
-    dashboard = f"{metric}_weekly"
+    dashboard = f"{metric}_{Period(config.grain).t('dashboard_suffix')}"
     team = owners.get("dashboards", {}).get(dashboard, owners["metrics"][metric])
     return f"dashboard:{dashboard}", team
 

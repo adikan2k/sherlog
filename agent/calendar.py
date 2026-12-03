@@ -35,6 +35,18 @@ def monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
+def event_days(events: list[Event], buffer_days: int = 7) -> set[date]:
+    """Every day of every event, plus buffer_days days after: the daily form of event_weeks
+    (D-080)."""
+    days: set[date] = set()
+    for e in events:
+        day = e.start
+        while day <= e.end + timedelta(days=buffer_days):
+            days.add(day)
+            day += timedelta(days=1)
+    return days
+
+
 def event_weeks(events: list[Event], buffer_weeks: int = 1) -> set[date]:
     """The Mondays of every week holding an event day, plus buffer_weeks weeks after."""
     weeks: set[date] = set()

@@ -16,6 +16,7 @@ import duckdb
 from pydantic import BaseModel
 
 from agent.config import MetricConfig, resolve
+from agent.period import WEEKLY, Period
 from agent.record import Evidence
 
 MISSING = "(missing)"  # shown in place of a NULL dimension value
@@ -53,28 +54,47 @@ def _value(m: MetricConfig, num: float, den: float | None) -> float | None:
     return num / den if den else None
 
 
-def _week_query(m: MetricConfig, first_week: date, last_week: date) -> str:
+def bucket(m: MetricConfig, period: Period) -> str:
+    """The SELECT expression naming the period a row falls in by its first day."""
+    return f"CAST(date_trunc('{period.trunc}', {m.date_column}) AS DATE) AS week_start"
+
+
+def periods_where(m: MetricConfig, first: date, last: date, period: Period) -> str:
+    """Rows of the periods from first to last. Daily periods are one weekday, seven days
+    apart, so the days between are not read."""
+    condition = _where(m, first, last + period.length)
+    if period.grain == "day":
+        condition += f" AND isodow({m.date_column}) = {first.isoweekday()}"
+    return condition
+
+
+def _week_query(m: MetricConfig, first_week: date, last_week: date, period: Period = WEEKLY) -> str:
     return (
-        f"SELECT CAST(date_trunc('week', {m.date_column}) AS DATE) AS week_start, {_aggregates(m)} "
+        f"SELECT {bucket(m, period)}, {_aggregates(m)} "
         f"FROM {m.source} "
-        f"WHERE {_where(m, first_week, last_week + timedelta(days=7))} "
+        f"WHERE {periods_where(m, first_week, last_week, period)} "
         f"GROUP BY 1 ORDER BY 1"
     )
 
 
 def weekly_series(
-    con: duckdb.DuckDBPyConnection, m: MetricConfig, first_week: date, last_week: date
+    con: duckdb.DuckDBPyConnection,
+    m: MetricConfig,
+    first_week: date,
+    last_week: date,
+    period: Period = WEEKLY,
 ) -> tuple[dict[date, WeekValue], Evidence]:
-    """The metric for every week from first_week to last_week, both Mondays, both included.
+    """The metric for every week from first_week to last_week, both Mondays, both included;
+    for daily data, for the same weekday from first_week to last_week (D-080).
 
-    Each week uses the definition in force on its Monday (D-027): one query per run of
-    consecutive weeks that share a version.
+    Each period uses the definition in force on its first day (D-027): one query per run of
+    consecutive periods that share a version.
     """
     weeks = []
     week = first_week
     while week <= last_week:
         weeks.append(week)
-        week += timedelta(days=7)
+        week += period.step
 
     runs: list[tuple[MetricConfig, list[date]]] = []
     for week in weeks:
@@ -86,7 +106,7 @@ def weekly_series(
 
     series, queries, versions = {}, [], {}
     for defined, run_weeks in runs:
-        sql = _week_query(defined, run_weeks[0], run_weeks[-1])
+        sql = _week_query(defined, run_weeks[0], run_weeks[-1], period)
         queries.append(sql)
         found = {w: (num or 0.0, den) for w, num, den in con.execute(sql).fetchall()}
         for week in run_weeks:
@@ -98,7 +118,7 @@ def weekly_series(
     result = {week.isoformat(): v.value for week, v in series.items()}
     if m.versions:
         result["versions"] = versions
-    evidence = Evidence(label=f"weekly {m.name}", queries=queries, result=result)
+    evidence = Evidence(label=f"{period.t('series')} {m.name}", queries=queries, result=result)
     return series, evidence
 
 
@@ -108,6 +128,7 @@ def weekly_segments(
     dimension: str,
     first_week: date,
     last_week: date,
+    period: Period = WEEKLY,
 ) -> tuple[dict[str, dict[date, WeekValue]], Evidence]:
     """Every segment's weekly value from first_week to last_week (version-aware, D-027).
     A week a segment has no rows in is 0 for a count or sum and None for a ratio."""
@@ -117,7 +138,7 @@ def weekly_segments(
     week = first_week
     while week <= last_week:
         weeks.append(week)
-        week += timedelta(days=7)
+        week += period.step
     runs: list[tuple[MetricConfig, list[date]]] = []
     for week in weeks:
         defined = resolve(m, week)
@@ -130,10 +151,10 @@ def weekly_segments(
     queries = []
     for defined, run_weeks in runs:
         sql = (
-            f"SELECT CAST(date_trunc('week', {defined.date_column}) AS DATE) AS week_start, "
+            f"SELECT {bucket(defined, period)}, "
             f"COALESCE(CAST({dimension} AS VARCHAR), '{MISSING}') AS segment, "
             f"{_aggregates(defined)} FROM {defined.source} "
-            f"WHERE {_where(defined, run_weeks[0], run_weeks[-1] + timedelta(days=7))} "
+            f"WHERE {periods_where(defined, run_weeks[0], run_weeks[-1], period)} "
             f"GROUP BY 1, 2 ORDER BY 1, 2"
         )
         queries.append(sql)
@@ -146,7 +167,7 @@ def weekly_segments(
         for week in weeks:
             num, den = by_week.get(week, (0.0, 0.0 if m.kind == "ratio" else None))
             series[segment][week] = WeekValue(num=num, den=den, value=_value(m, num, den))
-    evidence = Evidence(label=f"weekly {m.name} by {dimension}", queries=queries)
+    evidence = Evidence(label=f"{period.t('series')} {m.name} by {dimension}", queries=queries)
     return series, evidence
 
 

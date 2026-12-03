@@ -1,0 +1,1 @@
+{"output": {"cause_type": "internal_business_change", "object": "channel = web, region = north, region = south", "cause_id": "unknown"}, "usage": {"input_tokens": 1042, "cached_tokens": 0, "output_tokens": 142, "usd": 0.00017519999999999998, "cached": false}}

@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "search_docs", "args_json": "{\"query\":\"sales_daily dashboard logic duplicate rows filters date field sales_daily 2024-06-26\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 2104, "cached_tokens": 0, "output_tokens": 243, "usd": 0.0003319, "cached": false}}

@@ -15,8 +15,6 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from pydantic import ValidationError
-
 from agent import paths
 from agent.config import load_config
 from agent.context import open_context
@@ -24,6 +22,7 @@ from agent.env import load_env
 from agent.graph import investigate
 from agent.llm import Budget, ModelUnavailable, OpenAIClient, load_prices
 from agent.load import LoadError, load_dataset
+from agent.period import Period, check_start
 from agent.record import Alert
 from agent.report import render_report, save_run
 from agent.runner import run_b1
@@ -66,14 +65,14 @@ def check_request(
     try:
         day = date.fromisoformat(week)
     except ValueError:
-        return f"--week {week} is not a date; use YYYY-MM-DD, a Monday"
-    try:
-        alert = Alert(metric=metric, week_start=day)
-    except ValidationError as error:
-        return error.errors()[0]["msg"].removeprefix("Value error, ")
+        monday = ", a Monday" if config.grain == "week" else ""
+        return f"--week {week} is not a date; use YYYY-MM-DD{monday}"
+    if problem := check_start(config.grain, day):
+        return problem
+    alert = Alert(metric=metric, week_start=day)
     if not config.data_start <= day <= config.data_end:
         return (
-            f"week {day} is outside the data: weeks from {config.data_start} "
+            f"{config.grain} {day} is outside the data: {config.grain}s from {config.data_start} "
             f"to {config.data_end} can be investigated"
         )
     db_path = db or paths.base_db(dataset)
@@ -100,7 +99,7 @@ def _run(args: argparse.Namespace) -> int:
         inv = run_b1(alert, ctx)
     out = args.out or paths.data_dir() / "runs" / args.dataset / f"{args.metric}_{week}.json"
     save_run(inv, out)
-    print(render_report(inv))
+    print(render_report(inv, Period(config.grain)))
     print(f"saved {out}")
     return 0
 
@@ -181,7 +180,11 @@ def main(argv: list[str] | None = None) -> int:
     run = commands.add_parser("run", help="investigate one alert with statistics only (B1)")
     run.add_argument("--dataset", required=True)
     run.add_argument("--metric", required=True)
-    run.add_argument("--week", required=True, help="the Monday of the alert week, YYYY-MM-DD")
+    run.add_argument(
+        "--week",
+        required=True,
+        help="the Monday of the alert week (or the day, for daily data), YYYY-MM-DD",
+    )
     run.add_argument("--config", type=Path, help="dataset folder (default: semantic/<dataset>)")
     run.add_argument("--db", type=Path, help="database file (default: the base database)")
     run.add_argument("--context", type=Path, help="company context folder (default: the base one)")
@@ -191,7 +194,11 @@ def main(argv: list[str] | None = None) -> int:
     inv = commands.add_parser("investigate", help="investigate one alert with the agent")
     inv.add_argument("--dataset", required=True)
     inv.add_argument("--metric", required=True)
-    inv.add_argument("--week", required=True, help="the Monday of the alert week, YYYY-MM-DD")
+    inv.add_argument(
+        "--week",
+        required=True,
+        help="the Monday of the alert week (or the day, for daily data), YYYY-MM-DD",
+    )
     inv.add_argument("--mode", choices=["agent", "ablation"], default="agent")
     inv.add_argument("--auto-approve", action="store_true", help="approve without asking")
     inv.add_argument("--run-index", type=int, default=0, help="which repeat (cache key)")

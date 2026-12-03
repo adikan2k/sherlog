@@ -124,8 +124,8 @@ def fallback(inv: Investigation, ctx: RunContext) -> str:
         else ""
     )
     return (
-        f"Sherlog: {m.name} for the week of {inv.alert.week_start} changed {moved} against "
-        f"its 4-week baseline. Verdict: {verdict}.{stopped} Routed to: {who}."
+        f"Sherlog: {m.name} {ctx.period.t('answer_when', start=inv.alert.week_start)} changed "
+        f"{moved} against {ctx.period.t('answer_baseline')}. Verdict: {verdict}.{stopped} Routed to: {who}."
     )
 
 

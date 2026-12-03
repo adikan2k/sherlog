@@ -12,10 +12,10 @@ from datetime import date, timedelta
 
 from agent.context import RunContext
 from agent.metrics import weekly_series
+from agent.period import WEEKLY, Period
 from agent.record import BaselineResult, Evidence, Investigation
 from agent.stats import (
     BAND_K,
-    BASELINE_WEEKS,
     HISTORY_MAX,
     HISTORY_MIN,
     change,
@@ -26,10 +26,17 @@ from agent.stats import (
 WEEK = timedelta(weeks=1)
 
 
-def _baseline(series: dict[date, float | None], w: date, data_start: date) -> float | None:
-    """Median of the 4 weeks before w, or None if any of them is missing or before the data."""
-    prior = [w - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
-    if prior[-1] < data_start:
+def _baseline(
+    series: dict[date, float | None],
+    w: date,
+    data_start: date,
+    period: Period,
+    skip: frozenset[date],
+) -> float | None:
+    """Median of the 4 periods w is compared with, or None if any of them is missing or
+    before the data."""
+    prior = period.comparable(w, skip=skip)
+    if prior is None or prior[-1] < data_start:
         return None
     values = [series.get(p) for p in prior]
     if any(v is None for v in values):
@@ -37,10 +44,10 @@ def _baseline(series: dict[date, float | None], w: date, data_start: date) -> fl
     return median(values)
 
 
-def _change(series, w, change_as, data_start) -> tuple[float | None, float | None]:
+def _change(series, w, change_as, data_start, period, skip) -> tuple[float | None, float | None]:
     """(baseline, change) for week w; change is None when w is not usable."""
     value = series.get(w)
-    base = _baseline(series, w, data_start)
+    base = _baseline(series, w, data_start, period, skip)
     if w < data_start or value is None or base is None:
         return base, None
     if change_as == "relative" and base == 0:
@@ -55,13 +62,16 @@ def judge_week(
     data_start: date,
     k: float = BAND_K,
     skip_weeks: frozenset[date] = frozenset(),
+    period: Period = WEEKLY,
+    skip: frozenset[date] = frozenset(),
 ) -> BaselineResult:
     """Compare one week with its baseline, and the change with the normal band.
 
     Past weeks in skip_weeks (calendar events, D-044) are left out of the band's
-    history. If that leaves too few, the band uses every week and says so."""
+    history. If that leaves too few, the band uses every week and says so. A day's
+    baseline leaves the days in skip out as well (D-080); a week's never does."""
     value = series.get(week)
-    base, this_change = _change(series, week, change_as, data_start)
+    base, this_change = _change(series, week, change_as, data_start, period, skip)
 
     def changes(skip):
         out = []
@@ -69,7 +79,7 @@ def judge_week(
             past = week - WEEK * i
             if past in skip:
                 continue
-            _, past_change = _change(series, past, change_as, data_start)
+            _, past_change = _change(series, past, change_as, data_start, period, skip)
             if past_change is not None:
                 out.append(past_change)
         return out
@@ -77,7 +87,7 @@ def judge_week(
     every = changes(frozenset())
     history, band_note = changes(skip_weeks), None
     if len(history) < HISTORY_MIN <= len(every):
-        history, band_note = every, "calendar exclusion left too few weeks; band uses all weeks"
+        history, band_note = every, period.t("band_note")
 
     result = {
         "value": value,
@@ -117,16 +127,23 @@ def baseline_stage(inv: Investigation, ctx: RunContext) -> Investigation:
     metric = ctx.config.metrics[inv.alert.metric]
     week = inv.alert.week_start
     # 20 weeks of history, each needing its own 4 earlier weeks: 24 weeks before the alert.
-    first = week - WEEK * (HISTORY_MAX + BASELINE_WEEKS)
-    series, series_evidence = weekly_series(ctx.con, metric, first, week)
+    first = week - ctx.period.history
+    series, series_evidence = weekly_series(ctx.con, metric, first, week, ctx.period)
     values = {w: v.value for w, v in series.items()}
 
     result = judge_week(
-        values, week, metric.change_as, ctx.config.data_start, skip_weeks=ctx.skip_weeks
+        values,
+        week,
+        metric.change_as,
+        ctx.config.data_start,
+        k=ctx.config.band_k or BAND_K,
+        skip_weeks=ctx.skip_weeks,
+        period=ctx.period,
+        skip=ctx.skip_weeks,
     )
     result.evidence = [
         Evidence(
-            label=f"{metric.name}: alert week against its baseline and normal band",
+            label=f"{metric.name}: {ctx.period.t('alert')} against its baseline and normal band",
             queries=series_evidence.queries,
             function="agent.stats.robust_band",
             result=series_evidence.result,

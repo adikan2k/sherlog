@@ -2,9 +2,10 @@
 
     uv run python -m scripts.same_scores evals/results/A.md evals/results/B.md
 
-Every Markdown table of A is looked up in B by its columns, and compared row by row and cell
-by cell. The latency columns are left out (a replayed run is faster). Prints each cell that
-differs; exits 0 when none does, 1 otherwise.
+Every Markdown table of A is looked up in B by its columns, and each of its rows must be in B's
+table, whatever the order. The latency columns are left out (a replayed run is faster). Prints
+each cell that differs and any row only B holds; exits 0 when A's rows are all in B, 1
+otherwise.
 """
 
 from __future__ import annotations
@@ -32,8 +33,10 @@ def tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
     return out
 
 
-def differences(a: str, b: str) -> list[str]:
-    found = []
+def differences(a: str, b: str) -> tuple[list[str], list[str]]:
+    """(what A holds that B does not, rows only B holds). Rows are matched by content, not
+    position: a newer report may print more rows, and those are named rather than hidden."""
+    found, extra = [], []
     rest = tables(b)
     for header, rows in tables(a):
         match = next((t for t in rest if t[0] == header), None)
@@ -41,24 +44,47 @@ def differences(a: str, b: str) -> list[str]:
             found.append(f"no table with columns: {' | '.join(header)}")
             continue
         rest.remove(match)
-        if len(rows) != len(match[1]):
-            found.append(f"{header[0]} table: {len(rows)} rows against {len(match[1])}")
-        for n, row in enumerate(rows):
-            other = match[1][n] if n < len(match[1]) else None
-            if other is None:
+        keep = [n for n, name in enumerate(header) if not name.startswith("latency")]
+        left = [[row[n] for n in keep] for row in match[1]]
+        unmatched = []
+        for row in ([r[n] for n in keep] for r in rows):
+            if row in left:
+                left.remove(row)
+            else:
+                unmatched.append(row)
+        for row in unmatched:
+            # the row it most resembles among those left: same leading cells
+            close = max(left, key=lambda o: _leading(row, o), default=None)
+            if close is None or _leading(row, close) == 0:
                 found.append(f"missing row: {' | '.join(row)}")
                 continue
-            for name, x, y in zip(header, row, other, strict=True):
-                if not name.startswith("latency") and x != y:
-                    found.append(f"{row[0]}, {name}: {x} against {y}")
-    return found
+            left.remove(close)
+            names = [header[n] for n in keep]
+            where = " | ".join(row[: _leading(row, close)])
+            found += [
+                f"{where}, {name}: {x} against {y}"
+                for name, x, y in zip(names, row, close, strict=True)
+                if x != y
+            ]
+        extra += [" | ".join(row) for row in left]
+    return found, extra
+
+
+def _leading(a: list[str], b: list[str]) -> int:
+    """How many cells two rows share from the left."""
+    n = 0
+    while n < len(a) and a[n] == b[n]:
+        n += 1
+    return n
 
 
 def main(argv: list[str]) -> int:
     a, b = (Path(p).read_text(encoding="utf-8") for p in argv)
-    found = differences(a, b)
+    found, extra = differences(a, b)
     for line in found:
         print(line)
+    for line in extra:
+        print(f"only in the second: {line}")
     print(f"{len(found)} difference(s)" if found else "same scores")
     return 1 if found else 0
 

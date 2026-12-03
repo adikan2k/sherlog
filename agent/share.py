@@ -13,8 +13,9 @@ from datetime import date, timedelta
 
 from agent.config import MetricConfig
 from agent.metrics import WeekValue
+from agent.period import WEEKLY, Period
 from agent.record import SegmentFinding
-from agent.stats import BASELINE_WEEKS, HISTORY_MAX, median
+from agent.stats import HISTORY_MAX, median
 
 WEEK = timedelta(weeks=1)
 SHARE_TOP = 3
@@ -38,11 +39,13 @@ def share_moves(
     segments: dict[str, dict[date, WeekValue]],
     week: date,
     data_start: date | None = None,
+    period: Period = WEEKLY,
+    skip: frozenset[date] = frozenset(),
 ) -> dict[str, float]:
     """Each segment's share now minus its median share of the 4 weeks before; empty when
     those weeks are not all inside the data or a total is 0."""
-    prior = [week - WEEK * i for i in range(1, BASELINE_WEEKS + 1)]
-    if data_start is not None and prior[-1] < data_start:
+    prior = period.comparable(week, skip=skip)
+    if prior is None or (data_start is not None and prior[-1] < data_start):
         return {}
     now, before = shares(m, segments, week), [shares(m, segments, w) for w in prior]
     if not now or not all(before):
@@ -56,13 +59,14 @@ def share_history(
     week: date,
     data_start: date | None = None,
     skip_weeks: frozenset[date] = frozenset(),
+    period: Period = WEEKLY,
 ) -> dict[date, dict[str, float]]:
     """Each past week's share moves (up to 20 weeks back), event weeks left out."""
     out = {}
     for i in range(1, HISTORY_MAX + 1):
         past = week - WEEK * i
         if past not in skip_weeks:
-            out[past] = share_moves(m, segments, past, data_start)
+            out[past] = share_moves(m, segments, past, data_start, period, skip_weeks)
     return out
 
 

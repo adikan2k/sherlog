@@ -1,0 +1,38 @@
+# The toy dataset at daily grain (D-080): the same made-up shop and raw rows as ../toy,
+# investigated one day at a time.
+dataset: toy_daily
+grain: day
+
+# First and last full days of data.
+data_start: 2024-01-01
+data_end: 2024-07-28
+
+# Raw file -> table.
+tables:
+  sales:
+    file: sales.csv
+    primary_key: [sale_id]
+    types:
+      sold_at: TIMESTAMP
+      amount: DOUBLE
+      late: BOOLEAN
+
+# One row per fact, with every dimension as a column. Metrics read from these.
+views:
+  sale_facts: |
+    SELECT
+      sale_id,
+      CAST(sold_at AS DATE) AS sold_on,
+      region,
+      channel,
+      amount,
+      CASE WHEN late THEN 1 ELSE 0 END AS is_late
+    FROM sales
+
+# How each table is loaded. rows_sql returns the table's rows plus a load_date.
+pipelines:
+  load_sales:
+    table: sales
+    rows_sql: SELECT *, CAST(sold_at AS DATE) AS load_date FROM sales
+    numeric_columns: [amount]
+    time_column: sold_at

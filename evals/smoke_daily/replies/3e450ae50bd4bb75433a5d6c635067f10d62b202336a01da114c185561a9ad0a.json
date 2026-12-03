@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "data_checks", "args_json": "{\"table\":\"sales_daily\"}", "hypothesis_ids": [], "reason": "Check whether the dashboard table has a data-quality issue that could explain its one-day mismatch.", "cites": []}, "usage": {"input_tokens": 1662, "cached_tokens": 0, "output_tokens": 121, "usd": 0.0002267, "cached": false}}

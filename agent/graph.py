@@ -28,6 +28,7 @@ from agent.draft import BUSINESS, draft
 from agent.hypothesize import CAUSE_TYPES, hypothesize
 from agent.llm import LLMClient, Usage
 from agent.paths import data_dir, repo_root
+from agent.period import WEEKLY, Period
 from agent.record import Alert, Investigation, Review
 from agent.report import render_report, save_run
 from agent.route import load_owners
@@ -89,10 +90,10 @@ def _run_stage(stage, ctx: RunContext, inv: Investigation) -> Investigation:
     return stage(inv, ctx)
 
 
-def _message(inv: Investigation) -> str:
+def _message(inv: Investigation, period: Period = WEEKLY) -> str:
     return (
         "SIMULATED Slack message (mock outbox, not a real channel)\n\n"
-        f"{inv.answer.text}\n\n{render_report(inv)}\n"
+        f"{inv.answer.text}\n\n{render_report(inv, period)}\n"
     )
 
 
@@ -156,7 +157,7 @@ def build_graph(
             for owner in inv.answer.owners:
                 box = runs_dir / inv.dataset / "outbox" / owner
                 box.mkdir(parents=True, exist_ok=True)
-                (box / f"{run_id}.md").write_text(_message(inv), encoding="utf-8")
+                (box / f"{run_id}.md").write_text(_message(inv, ctx.period), encoding="utf-8")
         save_run(inv, runs_dir / inv.dataset / f"{run_id}.json")
         return inv
 

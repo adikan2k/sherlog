@@ -36,3 +36,26 @@ def test_a_missing_row_or_table_is_a_difference(tmp_path, capsys):
     assert main([a, no_agent]) == 1
     assert main([a, none]) == 1
     assert "agent" in capsys.readouterr().out
+
+
+PAIRED = """| comparison | score | difference |
+|---|---|---|
+| agent vs b1plus | cause type | +0.06 |
+| agent vs b1plus | owner | +0.13 |
+"""
+
+
+def test_rows_are_matched_by_content_and_extra_rows_are_named(tmp_path, capsys):
+    a = write(tmp_path, "a.md", PAIRED)
+    extra = PAIRED.replace(
+        "| agent vs b1plus | cause",
+        "| agent vs b1plus | triage | -0.01 |\n| agent vs b1plus | cause",
+    )
+    assert main([a, write(tmp_path, "extra.md", extra)]) == 0  # a newer report prints more
+    out = capsys.readouterr().out
+    assert "only in the second" in out and "triage" in out
+
+    changed = extra.replace("| owner | +0.13 |", "| owner | +0.12 |")
+    assert main([a, write(tmp_path, "changed.md", changed)]) == 1
+    out = capsys.readouterr().out
+    assert "owner" in out and "+0.13" in out and "+0.12" in out and "cause type" not in out

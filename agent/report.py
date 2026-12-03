@@ -5,9 +5,9 @@ nothing, so every number a reader sees is a field in the saved JSON, next to
 the SQL that produced it. Plain ASCII, so it prints anywhere.
 """
 
-from datetime import timedelta
 from pathlib import Path
 
+from agent.period import WEEKLY, Period
 from agent.record import BaselineResult, Investigation
 
 VERDICTS = {
@@ -39,22 +39,22 @@ def _change(x: float | None, b: BaselineResult) -> str:
     return f"{x:+.1%}"
 
 
-def _baseline_lines(b: BaselineResult | None) -> list[str]:
+def _baseline_lines(b: BaselineResult | None, period: Period) -> list[str]:
     if b is None:
         return ["   not run"]
     first = (
-        f"   This week {_value(b.value, b)}   baseline {_value(b.baseline, b)} "
-        f"(median of the 4 weeks before)   change {_change(b.change, b)}"
+        f"   {period.t('report_now')} {_value(b.value, b)}   baseline {_value(b.baseline, b)} "
+        f"({period.t('report_median')})   change {_change(b.change, b)}"
     )
     lines = [first]
     if b.status == "too_little_history":
-        lines.append(f"   Too little history to judge: {b.n_history} usable weeks, 12 needed.")
+        lines.append(f"   Too little history to judge: {period.t('report_usable', n=b.n_history)}.")
         return lines
     where = "outside" if b.status == "moved" else "inside"
     distance = f", {b.distance:.1f} spreads from the centre" if b.distance is not None else ""
     lines.append(
         f"   Normal range {_change(b.low, b)} to {_change(b.high, b)} "
-        f"(from {b.n_history} weeks): {where} it{distance}"
+        f"({period.t('report_from', n=b.n_history)}): {where} it{distance}"
     )
     return lines
 
@@ -78,12 +78,12 @@ def _who(inv: Investigation) -> str:
     return "B1: statistics only, no model"
 
 
-def render_report(inv: Investigation) -> str:
+def render_report(inv: Investigation, period: Period = WEEKLY) -> str:
     a = inv.alert
-    week_end = a.week_start + timedelta(days=6)
+    when = period.t("report_when", start=a.week_start, end=period.end(a.week_start))
     out = [
         f"SHERLOG investigation report  ({_who(inv)})",
-        f"Metric: {a.metric}   Week: {a.week_start} to {week_end}   Dataset: {inv.dataset}",
+        f"Metric: {a.metric}   {when}   Dataset: {inv.dataset}",
         "",
         f"VERDICT: {verdict_line(inv)}",
     ]
@@ -96,7 +96,7 @@ def render_report(inv: Investigation) -> str:
         adj = inv.adjudication
         out.append(f"   confidence: {adj.confidence} ({'; '.join(adj.reasons)})")
 
-    out += ["", "1. Did it move?", *_baseline_lines(inv.baseline)]
+    out += ["", "1. Did it move?", *_baseline_lines(inv.baseline, period)]
 
     out += ["", "2. Is the data healthy?"]
     if not inv.checks:
@@ -112,7 +112,7 @@ def render_report(inv: Investigation) -> str:
     elif not att.ranked:
         out.append(f"   no single segment stands out{f' ({att.note})' if att.note else ''}")
     else:
-        out.append("   (shares of the change against the four baseline weeks taken together)")
+        out.append(f"   (shares of the change against {period.t('report_shares')})")
         for n, item in enumerate(att.ranked[:3], start=1):
             out.append(
                 f"   {n}. {item.dimension} = {item.segment}   "

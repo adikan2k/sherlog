@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from agent.config import DatasetConfig, resolve
 from agent.paths import repo_root
+from agent.period import Period
 
 Kind = Literal["definition", "table_note", "event", "incident"]
 
@@ -59,6 +60,7 @@ def corpus_docs(config: DatasetConfig) -> list[Doc]:
 
 def definition_docs(config: DatasetConfig) -> list[Doc]:
     """One definition per metric version, each ending the day before the next begins."""
+    period = Period(config.grain)
     out = []
     for name, m in config.metrics.items():
         starts = [(m.version, m.valid_from)] + [(v.version, v.valid_from) for v in m.versions]
@@ -80,7 +82,8 @@ def definition_docs(config: DatasetConfig) -> list[Doc]:
                         + (f" to {end}" if end else "")
                         + f". A {d.kind} over the {d.source} view: {value}"
                         + (f", counting only rows where {d.filter}" if d.filter else "")
-                        + f". A row belongs to the week of its {d.date_column}."
+                        + ". "
+                        + period.t("row_belongs", column=d.date_column)
                         + (
                             " Its change is measured in percentage points."
                             if d.change_as == "points"
