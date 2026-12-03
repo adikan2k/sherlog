@@ -128,6 +128,8 @@ class DatasetConfig(BaseModel):
     # set for a daily dataset by its own backtest (D-080); None keeps BAND_K and SCAN_BAND_K
     band_k: float | None = None
     scan_band_k: float | None = None
+    # a flagged segment must move the total by this many of its spreads (D-083); None: no rule
+    scan_min_push: float | None = None
     false_alarm_budget: float = 0.10  # the most quiet periods a test may flag
     # dimension -> segment -> other names it is written as (D-062: the state names)
     aliases: dict[str, dict[str, list[str]]] = {}

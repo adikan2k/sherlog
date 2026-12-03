@@ -15,6 +15,7 @@ from evals.backtest import (
     BAND_GRID,
     K_BUDGET,
     SCAN_GRID,
+    SIZE_GRID,
     BacktestResult,
     BacktestRow,
     backtest,
@@ -66,7 +67,9 @@ def test_the_daily_lead_backtest_scores_each_day(broken_daily):
     assert (top.week, top.segment) == (WED, "region=north")
 
 
-def row(distance, scan=None, metric="m", period="p", **kw):
+def row(distance, scan=None, metric="m", period="p", push=float("inf"), **kw):
+    """A judged quiet day; its furthest segment, if any, moves the total by `push` spreads."""
+    kw.setdefault("scan_sizes", [[scan, push]] if scan else [])
     return BacktestRow(
         metric=metric,
         week=date(2024, 1, 1),
@@ -86,15 +89,15 @@ def test_choose_bands_takes_the_smallest_that_fits():
     # 6 segments reach 3.8 and 1 reaches 4.5, so 4.0 is the first scan band that fits.
     rows = [row(3.2, 0.0)] * 4 + [row(2.8, 0.0)] * 6 + [row(1.0, 3.8)] * 5 + [row(1.0, 4.5)]
     rows += [row(1.0, 0.0)] * 84
-    band, scan, table = choose_bands(BacktestResult(rows=rows), 0.05)
-    assert (band, scan) == (3.0, 4.0)
+    band, scan, size, table = choose_bands(BacktestResult(rows=rows), 0.05)
+    assert (band, scan, size) == (3.0, 4.0, None)
     assert "| m | p | 100 |" in table and "10.0%" in table and "4.0%" in table
 
 
 def test_choose_bands_needs_every_metric_and_period_within_budget():
     quiet = [row(1.0, 0.0)] * 100
     noisy = [row(3.2, 0.0, period="q")] * 10 + [row(1.0, 0.0, period="q")] * 90
-    band, _, _ = choose_bands(BacktestResult(rows=quiet + noisy), 0.05)
+    band, _, _, _ = choose_bands(BacktestResult(rows=quiet + noisy), 0.05)
     assert band == 3.5
 
 
@@ -176,3 +179,26 @@ def test_the_settings_load_from_the_dataset_file(toy_daily_config):
     set_ = {"band_k": 3.5, "scan_band_k": 5.0, "false_alarm_budget": 0.05}
     config = DatasetConfig.model_validate({**data, **set_})
     assert (config.band_k, config.scan_band_k, config.false_alarm_budget) == (3.5, 5.0, 0.05)
+
+
+def test_a_size_rule_is_chosen_only_when_the_scan_needs_it():
+    """D-083: 10 of 100 quiet days have a segment far outside its band that barely moves the
+    total (0.3 spreads). No scan band keeps them within 5%; a push of 0.5 does."""
+    small = [row(1.0, 9.0, scan_sizes=[[9.0, 0.3]])] * 10
+    rows = small + [row(1.0, 0.0)] * 90
+    band, scan, size, table = choose_bands(BacktestResult(rows=rows), 0.05)
+    assert (band, scan, size) == (BAND_GRID[0], SCAN_GRID[0], SIZE_GRID[1])
+    assert "push 0.5" in table
+    quiet = [row(1.0, 0.0)] * 100
+    assert choose_bands(BacktestResult(rows=quiet), 0.05)[2] is None
+
+
+def test_the_note_names_the_size_rule_when_it_is_chosen():
+    assert "scan_min_push 1" in bands_note(3.5, 4.0, 0.05, 1.0)
+    assert "scan_min_push" not in bands_note(3.5, 4.0, 0.05, None)
+
+
+def test_the_backtest_records_each_segments_push(broken_daily):
+    result = backtest(broken_daily(DROP), EVAL, with_checks=False)
+    day = next(r for r in result.rows if r.metric == "sales" and r.week == WED)
+    assert day.scan_sizes and max(p for _, p in day.scan_sizes) > 1.0

@@ -254,3 +254,12 @@ once a fix is approved.
 - **Fix:** none yet. The same code and words serve weekly data, whose prompts and reports must not change in this branch. A fix would give the gap a direction in the summary and the report, and re-record the smoke sets.
 - **Before / after:** daily smoke set: cause type 10 of 10, false causes 1 of 10 (this one). Not tuned for.
 - **What it taught me:** an absolute number printed with a sign states something nobody computed.
+
+### F-026 The segment scan flags one-airline bad days on a third of quiet days
+
+- **What broke:** calibrating the airline replay (D-082) on January to November 2022, no band and scan setting kept quiet days within the 10% budget. The scan flagged a segment on 21.2 to 35.6% of quiet cancellation days at every scan band on the grid (late arrivals 2.7% and up, flights 9.0% and up).
+- **How it was found:** the band backtest (`python -m evals.cli backtest --dataset airline --bands`), before any December day was looked at. Counting the flags by segment showed big airlines on their own bad days (Delta 31 days, United 23, YX 21, American 15), not small noisy ones, and no infinite distances.
+- **Why:** a flagged move had to be at least 2% of the total's level (D-031). A cancellation rate near 1.5% makes that 0.03 points, so any airline's bad day passed, even one the total's band did not see.
+- **Fix:** D-083, test-first. An optional dataset setting, `scan_min_push`: a segment is flagged only if its own move shifts the total by that many of the total's normal spreads. The band backtest chooses it with the band and scan band. Unset for Olist and Online Retail, whose scores are unchanged (`same_scores`).
+- **Before / after (quiet days flagged, January to November 2022):** no setting fitted before. After: band_k 4, scan_band_k 6, scan_min_push 1: flights 9.9%, cancellations 7.2%, late arrivals 1.4%. With band 3.5 and scan band 4, every alert day that had a flagged segment kept one (17, 13 and 2 days).
+- **What it taught me:** a floor measured against a number's level means something different for every number; measured against how much the number normally moves, it means the same thing everywhere.
