@@ -283,6 +283,7 @@ once a fix is approved.
 - **Fix:** none yet. The v2 test allows one agent change (F-027's), and Olist lists no per-segment owners, so this cannot change any v2 result. Proposed after v2: `route_agent` uses `_lookup_segment`, with a test.
 - **Before / after:** not fixed; the airline replay stays at 13 right with the model on.
 - **What it taught me:** two code paths answering the same question (who owns this segment?) drift apart; one lookup should serve both.
+- **Update (2026-12-03, D-087):** the lookup was part of D-087's change and was reverted with it (F-029). Still open.
 
 ### F-029 A report can name one team's segment and send the case to another
 
@@ -292,3 +293,5 @@ once a fix is approved.
 - **Fix:** none in this branch: the agent is frozen for v2 (`v2-freeze`). Proposed: one choice serves both, the report's top segment and its owner, and the model's reading of a note may break a tie between segments that both explain.
 - **Before / after:** owner as written in D-086, agent 0.65 and +0.20 [+0.08, +0.34] over B1+; owner counted by the report's top segment, 0.53 and +0.08 [-0.04, +0.23]. Where B1+ noticed the change, +0.24 as scored and +0.03 [-0.17, +0.22] by the top segment: the final review found that the "reading, not noticing" claim rested on this flaw (`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).
 - **What it taught me:** a score should not be able to disagree with the report a person reads. The owner score was checked against the label, never against the report's own top line.
+- **Update (2026-12-03, D-087): fix tried, failed its rule, reverted.** One choice for the top segment and the owner, with a cited note breaking ties between full explanations. On the dev cases (`evals/results/d087_dev_tried.md`): 12 runs wrong to right, 5 right to wrong; but one family lost 3 runs, and the rule allows one. All 5 losses were runs whose report named a wrong segment while the owner, taken from another hypothesis, happened to be right: F-029 itself. Counted by the top segment, none were lost and 22 gained; that count was picked after the result and decided nothing. Still open; to be judged on the next sealed set, under a rule that counts owner by the top segment.
+- **What the attempt taught me:** a keep-or-drop rule must be written in the count the fix is meant to correct. Scored by the old count, the fix's own correction shows up as a loss.

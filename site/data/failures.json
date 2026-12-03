@@ -8,10 +8,14 @@
       {
         "label": "Why",
         "text": "two steps choose a hypothesis by different rules. The report's top segment comes from `draft._pairs`: among the supported hypotheses that put-it-back says fully explain, the one covering the least of the total (D-047). The owner comes from `route_agent`: the first supported business hypothesis in the model's own order. When two segments both explain (the *which segment* family by design), the model tends to list the note's segment first, so routing follows the note while the report's top segment follows size."
+      },
+      {
+        "label": "What the attempt taught me",
+        "text": "a keep-or-drop rule must be written in the count the fix is meant to correct. Scored by the old count, the fix's own correction shows up as a loss."
       }
     ],
     "fix": "none in this branch: the agent is frozen for v2 (`v2-freeze`). Proposed: one choice serves both, the report's top segment and its owner, and the model's reading of a note may break a tie between segments that both explain.",
-    "before_after": "owner as written in D-086, agent 0.65 and +0.20 [+0.08, +0.34] over B1+; owner counted by the report's top segment, 0.53 and +0.08 [-0.04, +0.23] (`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).",
+    "before_after": "owner as written in D-086, agent 0.65 and +0.20 [+0.08, +0.34] over B1+; owner counted by the report's top segment, 0.53 and +0.08 [-0.04, +0.23]. Where B1+ noticed the change, +0.24 as scored and +0.03 [-0.17, +0.22] by the top segment: the final review found that the \"reading, not noticing\" claim rested on this flaw (`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).",
     "taught": "a score should not be able to disagree with the report a person reads. The owner score was checked against the label, never against the report's own top line."
   },
   {
@@ -23,6 +27,10 @@
       {
         "label": "Why",
         "text": "the rules route a segment through `_lookup_segment` (`agent/route.py`), which reads the per-segment owners added for the airline data (D-082). The agent's own routing (`route_agent` in `agent/agent_classify.py`) still looks up the dimension's owner only, so it never sees `segments` in `context/airline/owners.yaml`."
+      },
+      {
+        "label": "Update (2026-12-03, D-087)",
+        "text": "the lookup was part of D-087's change and was reverted with it (F-029). Still open."
       }
     ],
     "fix": "none yet. The v2 test allows one agent change (F-027's), and Olist lists no per-segment owners, so this cannot change any v2 result. Proposed after v2: `route_agent` uses `_lookup_segment`, with a test.",
