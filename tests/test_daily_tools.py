@@ -47,8 +47,7 @@ def test_daily_timing_reads_the_alert_day_and_six_before(broken_daily):
 
 def test_daily_timing_finds_an_earlier_low_day(broken_daily):
     monday = WED - timedelta(days=2)
-    ctx = broken_daily(";
-".join(drop(monday + timedelta(days=i)) for i in range(3)))
+    ctx = broken_daily("; ".join(drop(monday + timedelta(days=i)) for i in range(3)))
     _, _, summary = call_tool(inv_on(), ctx, "timing", NORTH, 1)
     assert summary["first_low_day"] == monday.isoformat()
 
