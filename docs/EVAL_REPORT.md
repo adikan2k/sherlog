@@ -97,7 +97,9 @@ What it says:
 
 What failed: F-029 (the report's top segment and the routed owner come from different
 hypotheses, so a report can name one team's segment and send it to another), F-028 (the
-airline replay's per-airline desks, found while checking F-027).
+airline replay's per-airline desks, found while checking F-027). A fix for both (D-087) was
+tried on the dev cases and failed the keep-or-drop rule written before it, so it was
+reverted (`evals/results/d087_dev_tried.md`).
 
 Disclosed: the run stopped at 75 of 400 runs when a session ended and was resumed with the
 same command; every finished run replayed from the cache unchanged. v2 cases may share weeks

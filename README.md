@@ -104,7 +104,8 @@ row's own put-it-back test of it passed; the rules run no such test.
   missed. The guard counts the rules missing a drop as "wrong"; counting only a named wrong
   cause, the agent was wrong more often (0.21 against 0.14).
 - **The model's reading of the note is real but lands in routing,** not in the segment the
-  report names first: fixing F-029 is the next step.
+  report names first. A fix for F-029 (D-087) was tried and failed the rule written before
+  it, so it was reverted; it will be judged on the next sealed set.
 - **A single prompt matches the agent on owner** without proving any answer, and raised a
   false alarm on half the quiet weeks.
 
