@@ -52,3 +52,24 @@ export const duration = (ms: number) =>
 
 /** "olist" -> "Olist" */
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** 0.172 -> "17.2%" (a level, not a change: no sign) */
+export const share = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+
+/** "2022-12-27" -> "Tue 27 Dec 2022" */
+export const dayLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+/** "2022-12-27" -> "27 Dec" */
+export const shortDay = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
