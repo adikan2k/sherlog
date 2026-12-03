@@ -167,8 +167,8 @@ def _backtest_command(args: argparse.Namespace) -> int:
         budget = ctx.config.false_alarm_budget
     summary = result.summary()
     if getattr(args, "bands", False):
-        band, scan, table = choose_bands(result, budget)
-        body = f"{table}{chr(10)}{bands_note(band, scan, budget)}{chr(10)}"
+        band, scan, size, table = choose_bands(result, budget)
+        body = f"{table}{chr(10)}{bands_note(band, scan, budget, size)}{chr(10)}"
         print(body)
         title = "Noise bands on clean data"
         print(f"written to {_write_result(args.dataset, 'band_backtest', title, body)}")

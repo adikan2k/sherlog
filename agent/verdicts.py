@@ -122,19 +122,21 @@ def _timing_ok(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> st
     first = (h.pairs[0].dimension, h.pairs[0].segment)
     week_end = period.end(inv.alert.week_start)
     for args, result in _cited(h, inv, "timing"):
-        if (args.get("dimension"), args.get("segment")) == first and result.get("first_low_day"):
-            low = date.fromisoformat(result["first_low_day"])
+        start = result.get("first_low_day") or result.get("first_high_day")  # D-082: a rise
+        if (args.get("dimension"), args.get("segment")) == first and start:
+            low = date.fromisoformat(start)
+            word = "high" if result.get("first_high_day") else "low"
             lag = (low - h.starts_on).days
             if _announced(h, inv):
                 if lag < -TIMING_DAYS or low > week_end:
                     return (
-                        f"the first low day, {low}, is more than {TIMING_DAYS} days before the "
+                        f"the first {word} day, {low}, is more than {TIMING_DAYS} days before the "
                         f"announced start {h.starts_on}, {period.t('after_alert')}"
                     )
             elif abs(lag) > TIMING_DAYS:
                 return (
                     f"the claimed start {h.starts_on} is more than {TIMING_DAYS} days from the "
-                    f"first low day, {low}"
+                    f"first {word} day, {low}"
                 )
     return None
 

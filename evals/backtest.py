@@ -20,7 +20,7 @@ from agent.links import linked_pairs
 from agent.metrics import WeekValue, weekly_segments, weekly_series
 from agent.record import Alert, BaselineResult, Investigation, Pair, SegmentFinding
 from agent.restore import closes_half
-from agent.scan import SCAN_BAND_K, SCAN_MIN_IMPACT, judge_segments
+from agent.scan import SCAN_BAND_K, SCAN_MIN_IMPACT, judge_segments, segment_push
 from agent.share import top_share_distance
 from agent.stats import BAND_K
 from agent.validate import validate_stage
@@ -47,6 +47,9 @@ class BacktestRow(BaseModel):
     scan_distance: float | None = None
     segment: str | None = None  # "dimension=segment" on a lead backtest row (D-071)
     lead_stat: float | None = None  # its lead_stat if putting it back closes half the move
+    # [distance, push] for each segment that matters to the total: how far outside its band
+    # and how many of the total's spreads its own move shifts the total (D-083)
+    scan_sizes: list[list[float]] = []
 
     @property
     def flagged(self) -> bool:
@@ -138,7 +141,9 @@ def _judge(ctx: RunContext, metric: MetricConfig, values, week: date) -> Baselin
     )
 
 
-def _judge_segments(ctx: RunContext, metric: MetricConfig, dimension, segments, week, baseline):
+def _judge_segments(
+    ctx: RunContext, metric: MetricConfig, dimension, segments, week, baseline, spread=None
+):
     return judge_segments(
         dimension,
         segments,
@@ -149,12 +154,21 @@ def _judge_segments(ctx: RunContext, metric: MetricConfig, dimension, segments, 
         ctx.skip_weeks,
         ctx.period,
         ctx.config.scan_band_k or SCAN_BAND_K,
+        spread,
+        ctx.config.scan_min_push,
     )
 
 
 def _distance(r: BaselineResult | SegmentFinding) -> float | None:
     """Spreads from the centre; infinite when nothing varied and this moved."""
     return float("inf") if r.distance is None and r.status == "moved" else r.distance
+
+
+def _push(metric: MetricConfig, f: SegmentFinding, verdict: BaselineResult) -> float:
+    """The segment's push on the total in spreads; unknown counts as big enough, as the
+    scan's own rule does (D-083)."""
+    push = segment_push(metric.change_as, f.impact, verdict.baseline, verdict.spread)
+    return float("inf") if push is None else push
 
 
 def backtest(
@@ -182,7 +196,9 @@ def backtest(
             scan_flagged, distances, judged = [], [], []
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
-                    for f in _judge_segments(ctx, metric, d, segments, week, verdict.baseline):
+                    for f in _judge_segments(
+                        ctx, metric, d, segments, week, verdict.baseline, verdict.spread
+                    ):
                         if f.flagged:
                             scan_flagged.append(f"{f.dimension}={f.segment}")
                         if f.contrib_distance is not None:
@@ -225,6 +241,11 @@ def backtest(
                         ),
                         default=None,
                     ),
+                    scan_sizes=[
+                        [_distance(f) or 0.0, _push(metric, f, verdict)]
+                        for f in judged
+                        if f.impact is not None and f.impact >= SCAN_MIN_IMPACT
+                    ],
                 )
             )
     return BacktestResult(rows=rows)
@@ -243,7 +264,9 @@ def lead_backtest(ctx: RunContext, eval_config: EvalConfig) -> BacktestResult:
             verdict = _judge(ctx, metric, values, week)
             if verdict.status != "too_little_history":
                 for d, segments in by_dimension.items():
-                    for f in _judge_segments(ctx, metric, d, segments, week, verdict.baseline):
+                    for f in _judge_segments(
+                        ctx, metric, d, segments, week, verdict.baseline, verdict.spread
+                    ):
                         closes = closes_half(f.restored_change, verdict.change)
                         rows.append(
                             BacktestRow(
@@ -311,6 +334,11 @@ def choose_k(
 
 BAND_GRID = [2.5, 3.0, 3.5, 4.0, 5.0]  # both written before any daily run (D-080)
 SCAN_GRID = [3.5, 4.0, 5.0, 6.0]
+SIZE_GRID = [None, 0.5, 1.0, 1.5, 2.0]  # scan_min_push, off first; written before the run (D-083)
+SIZE_NOTE = (
+    "With the size rule (D-083): a segment counts only if its own move shifts the total by "
+    "at least this many of the total's spreads."
+)  # scan_min_push, off first; written before the run (D-083)
 
 
 def choose_bands(
@@ -318,12 +346,15 @@ def choose_bands(
     budget: float,
     band_grid: list[float] = BAND_GRID,
     scan_grid: list[float] = SCAN_GRID,
-) -> tuple[float | None, float | None, str]:
+    size_grid: list[float | None] = SIZE_GRID,
+) -> tuple[float | None, float | None, float | None, str]:
     """The smallest (band_k, scan_band_k) at which every metric's and period's share of quiet
     periods flagged, by the total's band or a segment's, is within budget, and the table
     behind it. The band comes first: the smallest that fits with some scan band. Both are
     None when no pair fits: a band chosen without the scan would not keep the budget. A
-    failed data check is not counted: no band changes it (the summary lists those). (D-080)"""
+    failed data check is not counted: no band changes it (the summary lists those). (D-080)
+    The third value is scan_min_push (D-083): None when a pair fits without it, else the
+    smallest push on the grid that makes one fit; the table then shows those rates too."""
     groups: dict[tuple[str, str], list[BacktestRow]] = {}
     for r in result.rows:
         if r.status != "too_little_history" and r.excluded_reason is None:
@@ -333,15 +364,22 @@ def choose_bands(
         # a band's edge itself is inside it, as in judge_week
         return k is not None and distance is not None and distance > k
 
-    def rate(rows, band, scan=None):
-        hit = [out(r.band_distance, band) or out(r.scan_distance, scan) for r in rows]
+    def scan_hit(r, scan, size):
+        if size is None:
+            return out(r.scan_distance, scan)
+        return scan is not None and any(d > scan and p >= size for d, p in r.scan_sizes)
+
+    def rate(rows, band, scan=None, size=None):
+        hit = [out(r.band_distance, band) or scan_hit(r, scan, size) for r in rows]
         return sum(hit) / len(rows)
 
-    def fits(band, scan):
-        return bool(groups) and all(rate(rows, band, scan) <= budget for rows in groups.values())
+    def fits(band, scan, size):
+        return bool(groups) and all(
+            rate(rows, band, scan, size) <= budget for rows in groups.values()
+        )
 
-    pairs = ((b, s) for b in band_grid for s in scan_grid if fits(b, s))
-    chosen = next(pairs, (None, None))
+    found = ((b, s, m) for b in band_grid for m in size_grid for s in scan_grid if fits(b, s, m))
+    chosen = next(found, (None, None, None))
 
     columns = [(b, None) for b in band_grid] + [(b, s) for b in band_grid for s in scan_grid]
     names = [f"band {b:g}" if s is None else f"band {b:g}, scan {s:g}" for b, s in columns]
@@ -352,10 +390,27 @@ def choose_bands(
     for (metric, period), rows in groups.items():
         cells = " | ".join(f"{rate(rows, b, s):.1%}" for b, s in columns)
         lines.append(f"| {metric} | {period} | {len(rows)} | {cells} |")
+    if chosen[2] is not None:
+        pairs = [(b, s) for b in band_grid for s in scan_grid]
+        lines += [
+            "",
+            SIZE_NOTE,
+            "",
+            "| metric | period | push | "
+            + " | ".join(f"band {b:g}, scan {s:g}" for b, s in pairs)
+            + " |",
+            "|---|---|---|" + "---|" * len(pairs),
+        ]
+        for (metric, period), rows in groups.items():
+            for m in size_grid[1:]:
+                cells = " | ".join(f"{rate(rows, b, s, m):.1%}" for b, s in pairs)
+                lines.append(f"| {metric} | {period} | push {m:g} | {cells} |")
     return *chosen, chr(10).join(lines) + chr(10)
 
 
-def bands_note(band: float | None, scan: float | None, budget: float) -> str:
+def bands_note(
+    band: float | None, scan: float | None, budget: float, size: float | None = None
+) -> str:
     """What the band report says under its table."""
     if band is None or scan is None:
         return (
@@ -363,7 +418,8 @@ def bands_note(band: float | None, scan: float | None, budget: float) -> str:
             "nothing from this table: a setting left out means the weekly constant, which is "
             "noisier than the budget here."
         )
+    push = f", scan_min_push {size:g}" if size is not None else ""
     return (
         f"Smallest pair within {budget:.0%} in every metric and period: band_k {band:g}, "
-        f"scan_band_k {scan:g}; write both into semantic/<dataset>/dataset.yaml"
+        f"scan_band_k {scan:g}{push}; write them into semantic/<dataset>/dataset.yaml"
     )

@@ -1,7 +1,11 @@
+import dataclasses
+
+import pytest
+
 from agent import scan as scan_module
 from agent.baseline import baseline_stage
 from agent.record import Alert, Investigation
-from agent.scan import scan_stage
+from agent.scan import scan_stage, segment_push
 from tests import toy
 
 WEEK = "AND sold_at >= DATE '2024-06-24' AND sold_at < DATE '2024-07-01'"
@@ -74,3 +78,30 @@ def test_scan_evidence_reruns(broken):
 def test_order_is_deterministic(broken):
     ctx = broken(toy.DROP_NORTH_70)
     assert scan(ctx).findings == scan(ctx).findings
+
+
+def with_push(ctx, value):
+    return dataclasses.replace(ctx, config=ctx.config.model_copy(update={"scan_min_push": value}))
+
+
+def test_segment_push_is_counted_in_the_totals_spreads():
+    # a rate: its share times its change in points, over the total's spread in points
+    assert segment_push("points", 0.4, 0.015, 0.003) == pytest.approx(2.0)
+    # a count: its change over the total's baseline, over the total's relative spread
+    assert segment_push("relative", 0.1, 1000.0, 0.05) == pytest.approx(2.0)
+    assert segment_push("relative", 0.1, 1000.0, None) is None
+    assert segment_push("relative", None, 1000.0, 0.05) is None
+    assert segment_push("relative", 0.1, 1000.0, 0.0) == float("inf")
+
+
+def test_a_segment_that_barely_moves_the_total_is_not_flagged(broken):
+    """D-083: with the setting, a flagged segment must move the total by that many of its
+    normal spreads; the planted north drop does, a demand of a thousand spreads does not."""
+    ctx = broken(toy.DROP_NORTH_70)
+    assert ("region", "north") in flagged(scan(with_push(ctx, 1.0)))
+    assert flagged(scan(with_push(ctx, 1000.0))) == []
+
+
+def test_the_setting_unset_leaves_the_scan_as_it_was(broken):
+    ctx = broken(EAST_40)
+    assert scan(with_push(ctx, None)) == scan(ctx)

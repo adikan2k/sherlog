@@ -2,8 +2,9 @@
 
 data bug          the owner of the pipeline a change-log entry names for that
                   table; otherwise the owner of the table itself
-business change   the owner of the top-ranked segment's dimension, plus the
-                  next dimension's owner when it is nearly as surprising
+business change   the top-ranked segment's own team when owners.yaml lists one (D-082),
+                  otherwise its dimension's owner; plus the next dimension's owner when it
+                  is nearly as surprising
 no real change    nobody
 """
 
@@ -31,6 +32,14 @@ def _lookup(owners: dict, section: str, name: str) -> tuple[str, str | None]:
     if owner:
         return owner, None
     return UNOWNED, f"no owner listed for {section[:-1]} {name}"
+
+
+def _lookup_segment(owners: dict, dimension: str, segment: str) -> tuple[str, str | None]:
+    """A segment's own team when `segments` lists it (D-082), otherwise its dimension's owner."""
+    team = owners.get("segments", {}).get(dimension, {}).get(segment)
+    if team:
+        return team, None
+    return _lookup(owners, "dimensions", dimension)
 
 
 def _route_data_bug(inv: Investigation, ctx: RunContext, owners: dict) -> Routing:
@@ -61,14 +70,14 @@ def _route_business_change(inv: Investigation, ctx: RunContext, owners: dict) ->
     flagged = [f for f in (inv.scan.findings if inv.scan else []) if f.flagged]
     if flagged:
         top = flagged[0]
-        owner, problem = _lookup(owners, "dimensions", top.dimension)
+        owner, problem = _lookup_segment(owners, top.dimension, top.segment)
         reason = f"{top.dimension} = {top.segment} moved outside its own normal range" + (
             f"; {problem}" if problem else ""
         )
         return Routing(owners=[owner], reason=reason)
 
     first = ranked[0]
-    owner, problem = _lookup(owners, "dimensions", first.dimension)
+    owner, problem = _lookup_segment(owners, first.dimension, first.segment)
     names = [owner]
     reason = f"the move is concentrated in {first.dimension} = {first.segment}"
     problems = [problem] if problem else []

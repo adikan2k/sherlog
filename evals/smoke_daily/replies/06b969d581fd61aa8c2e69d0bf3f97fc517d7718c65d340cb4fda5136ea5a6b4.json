@@ -1,0 +1,1 @@
+{"output": {"action": "call_tool", "tool": "segment_history", "args_json": "{\"dimension\":\"region\",\"segment\":\"north\"}", "hypothesis_ids": [], "reason": null, "cites": []}, "usage": {"input_tokens": 2546, "cached_tokens": 0, "output_tokens": 444, "usd": 0.00047660000000000004, "cached": false}}

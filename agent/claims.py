@@ -122,7 +122,8 @@ def lead_timing_ok(
     for c in inv.tool_calls:
         pair = (c.args.get("dimension"), c.args.get("segment"))
         if c.tool == "timing" and c.evidence_id in inv.evidence and pair == (dimension, segment):
-            low = inv.evidence[c.evidence_id].result.get("first_low_day")
+            result = inv.evidence[c.evidence_id].result
+            low = result.get("first_low_day") or result.get("first_high_day")  # D-082
             return low is None or date.fromisoformat(low) >= earliest
     return False
 

@@ -39,6 +39,21 @@ def _sort_key(f: SegmentFinding):
     return (not f.any_flag, -(f.impact or 0.0), -distance, f.dimension, f.segment)
 
 
+def segment_push(
+    change_as: str, impact: float | None, total_baseline: float | None, total_spread: float | None
+) -> float | None:
+    """How many of the total's normal spreads this segment's own move shifts the total
+    (D-083): for a rate, its share times its change in points; for a count, its change over
+    the total's baseline; both over the spread of the total's band. None when either is
+    unknown; infinite when the total never varied and the segment moved."""
+    if impact is None or total_spread is None:
+        return None
+    push = impact * abs(total_baseline or 0.0) if change_as == "points" else impact
+    if total_spread == 0:
+        return float("inf") if push > 0 else 0.0
+    return push / total_spread
+
+
 def judge_segments(
     dimension: str,
     segments: dict[str, dict[date, WeekValue]],
@@ -49,9 +64,13 @@ def judge_segments(
     contrib_skip: frozenset[date] = frozenset(),
     period: Period = WEEKLY,
     k: float = SCAN_BAND_K,
+    total_spread: float | None = None,
+    min_push: float | None = None,
 ) -> list[SegmentFinding]:
     """Judge each segment of one dimension against its own weekly history, by its band
-    and by its contribution to the total (D-045; event weeks left out of that history)."""
+    and by its contribution to the total (D-045; event weeks left out of that history).
+    With `min_push`, a segment is flagged only if its own move shifts the total by at least
+    that many of the total's spreads, when that is known (D-083)."""
     baseline_weeks = period.comparable(week, skip=contrib_skip) or []
 
     def weight(series: dict[date, WeekValue]) -> float:
@@ -104,7 +123,10 @@ def judge_segments(
                 distance=r.distance,
                 status=r.status,
                 impact=impact,
-                flagged=r.status == "moved" and impact is not None and impact >= SCAN_MIN_IMPACT,
+                flagged=r.status == "moved"
+                and impact is not None
+                and impact >= SCAN_MIN_IMPACT
+                and _big_enough(metric, impact, total_baseline, total_spread, min_push),
                 contrib=contrib,
                 contrib_distance=contrib_distance,
                 contrib_flagged=contrib_flagged,
@@ -116,6 +138,15 @@ def judge_segments(
             )
         )
     return findings
+
+
+def _big_enough(metric, impact, total_baseline, total_spread, min_push) -> bool:
+    """D-083: the segment's push on the total reaches `min_push` spreads (no rule when unset,
+    or when the total's spread is unknown)."""
+    if min_push is None:
+        return True
+    push = segment_push(metric.change_as, impact, total_baseline, total_spread)
+    return push is None or push >= min_push
 
 
 def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
@@ -139,6 +170,8 @@ def scan_stage(inv: Investigation, ctx: RunContext) -> Investigation:
             ctx.skip_weeks,
             ctx.period,
             ctx.config.scan_band_k or SCAN_BAND_K,
+            inv.baseline.spread if inv.baseline else None,
+            ctx.config.scan_min_push,
         )
         findings += judged
         evidence.append(

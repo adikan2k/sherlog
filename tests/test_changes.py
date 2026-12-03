@@ -79,3 +79,18 @@ def test_business_entry_is_kept_whatever_its_object(toy_ctx, tmp_path):  # D-062
 
 def test_no_changelog_file_means_no_hits(toy_ctx, tmp_path):
     assert load_changelog(tmp_path / "nowhere") == []
+
+
+def test_no_change_log_entry_after_the_alert_day_reaches_an_investigation(toy_daily_ctx, tmp_path):
+    """No hindsight (D-082): at daily grain, an entry dated after the alert day is not read."""
+    day = date(2024, 6, 26)
+    folder = tmp_path / "ctx"
+    folder.mkdir()
+    entries = [
+        entry("CHG-1", "2024-06-26", "table:sales"),
+        entry("CHG-2", "2024-06-27", "table:sales"),
+    ]
+    (folder / "changelog.jsonl").write_text("\n".join(json.dumps(e) for e in entries) + "\n")
+    ctx = RunContext(con=toy_daily_ctx.con, config=toy_daily_ctx.config, context_dir=folder)
+    inv = Investigation(dataset="toy_daily", alert=Alert(metric="sales", week_start=day))
+    assert [h.id for h in changes_stage(inv, ctx).changes] == ["CHG-1"]

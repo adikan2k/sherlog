@@ -50,8 +50,10 @@ def open_context(
     config: DatasetConfig,
     context_dir: Path,
     dashboards_dir: Path | None = None,
+    as_of: date | None = None,
 ) -> Iterator[RunContext]:
-    """Open the database read-only for the length of a `with` block, then close it."""
+    """Open the database read-only for the length of a `with` block, then close it. With
+    `as_of`, only calendar entries public by that day are loaded (D-082)."""
     con = duckdb.connect(str(db_path), read_only=True)
     try:
         yield RunContext(
@@ -59,7 +61,7 @@ def open_context(
             config=config,
             context_dir=context_dir,
             dashboards_dir=dashboards_dir,
-            events=load_events(context_dir),
+            events=load_events(context_dir, as_of),
         )
     finally:
         con.close()

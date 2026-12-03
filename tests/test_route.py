@@ -106,3 +106,59 @@ def test_missing_owner_is_unowned_and_says_which(toy_ctx, tmp_path):
     ctx = with_owners(toy_ctx, tmp_path, owners)
     r = route(ctx, "internal_business_change", ranked=[item("region", "north", 0.1)])
     assert r.owners == [UNOWNED] and "region" in r.reason
+
+
+# --- A segment's own desk (D-082) ----------------------------------------------------------
+
+
+def with_segment_desk(ctx, tmp_path):
+    owners = load_owners(ctx.context_dir)
+    owners["teams"] = [*owners.get("teams", []), "north-desk"]
+    owners["segments"] = {"region": {"north": "north-desk"}}
+    return with_owners(ctx, tmp_path, owners)
+
+
+def flagged(dimension, segment):
+    from agent.record import ScanResult, SegmentFinding
+
+    finding = SegmentFinding(
+        dimension=dimension,
+        segment=segment,
+        value=1.0,
+        baseline=2.0,
+        change=-0.5,
+        low=-0.1,
+        high=0.1,
+        distance=9.0,
+        status="moved",
+        impact=0.5,
+        flagged=True,
+    )
+    return ScanResult(findings=[finding], evidence=[])
+
+
+def test_a_listed_segment_goes_to_its_own_desk(toy_ctx, tmp_path):
+    ctx = with_segment_desk(toy_ctx, tmp_path)
+    r = route(ctx, "internal_business_change", ranked=[item("region", "north", 0.10)])
+    assert r.owners == ["north-desk"]
+    inv = investigation().model_copy(
+        update={
+            "classification": Classification(
+                cause_type="internal_business_change", object=None, rule="test"
+            ),
+            "scan": flagged("region", "north"),
+        }
+    )
+    assert route_stage(inv, ctx).routing.owners == ["north-desk"]
+
+
+def test_an_unlisted_segment_falls_back_to_its_dimension(toy_ctx, tmp_path):
+    ctx = with_segment_desk(toy_ctx, tmp_path)
+    r = route(ctx, "internal_business_change", ranked=[item("region", "south", 0.10)])
+    assert r.owners == ["regional-sales"]
+
+
+def test_owners_without_segments_route_as_before(toy_ctx):
+    assert "segments" not in load_owners(toy_ctx.context_dir)
+    r = route(toy_ctx, "internal_business_change", ranked=[item("region", "north", 0.10)])
+    assert r.owners == ["regional-sales"]

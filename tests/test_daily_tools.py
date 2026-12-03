@@ -47,9 +47,17 @@ def test_daily_timing_reads_the_alert_day_and_six_before(broken_daily):
 
 def test_daily_timing_finds_an_earlier_low_day(broken_daily):
     monday = WED - timedelta(days=2)
-    ctx = broken_daily(drop(monday))
+    ctx = broken_daily("; ".join(drop(monday + timedelta(days=i)) for i in range(3)))
     _, _, summary = call_tool(inv_on(), ctx, "timing", NORTH, 1)
     assert summary["first_low_day"] == monday.isoformat()
+
+
+def test_daily_timing_ignores_a_low_day_before_a_normal_one(broken_daily):
+    """D-082: only the unbroken run of moved days ending on the alert day counts (it was the
+    first low day anywhere in the seven, D-080's deferred minor)."""
+    ctx = broken_daily(drop(WED - timedelta(days=2)))
+    _, _, summary = call_tool(inv_on(), ctx, "timing", NORTH, 1)
+    assert summary["first_low_day"] is None
 
 
 def test_daily_timing_leaves_event_days_out_of_usual(toy_daily_ctx):

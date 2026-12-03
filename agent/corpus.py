@@ -30,6 +30,7 @@ class Doc(BaseModel):
     valid_from: date | None
     valid_to: date | None
     simulated: bool
+    published: date | None = None  # the day it became public, when not valid_from (D-082)
     metric: str | None = None  # definitions only
     body: str
 

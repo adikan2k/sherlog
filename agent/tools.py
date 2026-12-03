@@ -216,8 +216,31 @@ def _timing(inv, ctx, a: TimingArgs):
         days[day.isoformat()] = {"value": value, "usual": usual}
         if first_low is None and usual and value is not None and value < 0.8 * usual:
             first_low = day.isoformat()
-    summary = {"days": days, "first_low_day": first_low}
+    if period.grain == "day":
+        summary = _daily_start(inv, days)
+    else:
+        summary = {"days": days, "first_low_day": first_low}
     return summary, Evidence(label=f"{m.name}: {ctx.period.t('daily_values')}", queries=[sql])
+
+
+def _daily_start(inv, days: dict[str, dict]) -> dict:
+    """The first day of the unbroken run of moved days that ends on the alert day (D-082).
+    A fall moves below 0.8 of usual and keeps the key first_low_day, so its result reads as
+    before; a rise moves above 1.25 of usual and is reported as first_high_day."""
+    rise = inv.baseline is not None and (inv.baseline.change or 0) > 0
+
+    def moved(d: dict) -> bool:
+        usual, value = d["usual"], d["value"]
+        if not usual or value is None:
+            return False
+        return value > 1.25 * usual if rise else value < 0.8 * usual
+
+    start = None
+    for day in reversed(list(days)):  # back from the alert day while each day moved
+        if not moved(days[day]):
+            break
+        start = day
+    return {"days": days, ("first_high_day" if rise else "first_low_day"): start}
 
 
 def _mix_within(inv, ctx, a: DimensionArgs):

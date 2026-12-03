@@ -20,15 +20,20 @@ class Event(BaseModel):
     end: date
     source: str
     note: str = ""
+    public_from: date | None = None  # when it became public, if before `start` (D-082)
 
 
-def load_events(context_dir: Path) -> list[Event]:
-    """The events in context_dir/events.yaml; none when the file is missing."""
+def load_events(context_dir: Path, as_of: date | None = None) -> list[Event]:
+    """The events in context_dir/events.yaml; none when the file is missing. With `as_of`,
+    only those public by that day (D-082: a replay must not know an event early)."""
     path = context_dir / EVENTS_FILE
     if not path.is_file():
         return []
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    return [Event.model_validate(e) for e in data.get("events", [])]
+    events = [Event.model_validate(e) for e in data.get("events", [])]
+    if as_of is None:
+        return events
+    return [e for e in events if (e.public_from or e.start) <= as_of]
 
 
 def monday(d: date) -> date:

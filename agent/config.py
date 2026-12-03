@@ -16,12 +16,21 @@ from agent.period import Grain
 
 
 class TableConfig(BaseModel):
-    """One raw CSV file and the table it is loaded into."""
+    """One raw CSV file and the table it is loaded into, or a landing folder of Parquet files
+    that the table is a view over (D-082: data that arrives a day at a time)."""
 
-    file: str
+    file: str  # for a landing table, a glob relative to the landing folder
+    source: Literal["csv", "landing"] = "csv"
     expected_rows: int | None = None  # checked at load time when given
     primary_key: list[str] | None = None  # checked for uniqueness when given
     types: dict[str, str] = {}  # column -> SQL type, for columns the CSV reader should not guess
+
+
+class ReplayConfig(BaseModel):
+    """How a replay lands this dataset a day at a time (D-082)."""
+
+    table: str  # a landing table
+    day_column: str  # the archive's DATE column that places a row on a day
 
 
 class PipelineConfig(BaseModel):
@@ -119,9 +128,12 @@ class DatasetConfig(BaseModel):
     # set for a daily dataset by its own backtest (D-080); None keeps BAND_K and SCAN_BAND_K
     band_k: float | None = None
     scan_band_k: float | None = None
+    # a flagged segment must move the total by this many of its spreads (D-083); None: no rule
+    scan_min_push: float | None = None
     false_alarm_budget: float = 0.10  # the most quiet periods a test may flag
     # dimension -> segment -> other names it is written as (D-062: the state names)
     aliases: dict[str, dict[str, list[str]]] = {}
+    replay: ReplayConfig | None = None  # set only for a dataset that can be replayed (D-082)
 
     @model_validator(mode="after")
     def _check_references(self):
@@ -133,6 +145,12 @@ class DatasetConfig(BaseModel):
         for name, pipeline in self.pipelines.items():
             if pipeline.table not in self.tables:
                 raise ValueError(f"pipeline {name}: unknown table {pipeline.table}")
+        if self.replay is not None:
+            table = self.tables.get(self.replay.table)
+            if table is None or table.source != "landing":
+                raise ValueError(f"replay: {self.replay.table} is not a landing table")
+            if not any(p.table == self.replay.table for p in self.pipelines.values()):
+                raise ValueError(f"replay: no pipeline loads {self.replay.table}")
         for name, metric in self.metrics.items():
             if metric.source not in self.views:
                 raise ValueError(f"metric {name}: unknown view {metric.source}")
