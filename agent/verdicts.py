@@ -116,6 +116,26 @@ def _announced(h: Hypothesis, inv: Investigation) -> bool:
     return any(c.id == h.source and c.kind == "business_change" for c in inv.changes)
 
 
+def ranked_causes(inv: Investigation) -> list[Hypothesis]:
+    """The supported business hypotheses, lead first: one choice for the report's segments
+    and its owner (D-087, F-029). Among those put-it-back says fully explain the move, one
+    resting on a business entry in the window comes first, then the one covering the least
+    of the total, since naming a whole dimension "explains" everything trivially (D-047);
+    with none fully explaining, the model's order stands."""
+    supported = [h for h in inv.hypotheses if h.label == "supported" and h.cause_type in BUSINESS]
+    full = [h for h in supported if restore_verdict(h, inv) == "explains"]
+    if not full:
+        return supported
+    pool = [h for h in full if _announced(h, inv)] or full
+
+    def coverage(h):
+        share = (restore_result(h, inv) or {}).get("share")
+        return share if share is not None else 1.0
+
+    smallest = min(coverage(h) for h in pool)
+    return [h for h in pool if coverage(h) == smallest]
+
+
 def _timing_ok(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> str | None:
     if h.starts_on is None or not h.pairs:
         return None
