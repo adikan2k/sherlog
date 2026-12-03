@@ -289,6 +289,12 @@ Under `runs/replay/<run_id>/`, never overwritten:
 - Timing is fixed here (rises, and the current run only), not left as a deferred minor.
 - The official run happens at the end of this project, so the website page can follow it;
   approval stays pending in those records.
+- The website page's look is set by the mock-up the owner approved on 2026-12-03,
+  `docs/mockups/airline-replay-page.html` ("make sure it looks this way at the end, probably
+  even better"): the paused simulated clock and day strip, the day's number, the chart with
+  its normal band and the storm and Southwest spans, today's log, one card per paid
+  investigation with its "what changed" block, and the honesty footer. Its numbers are
+  placeholders; the real page draws every number from the saved run (5.9).
 - Planted load faults are built but off in the official run.
 - 13 months of data, January 2022 to January 2023.
 

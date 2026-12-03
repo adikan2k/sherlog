@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sherlog · Live airline replay (mock-up)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0B0D10; --panel:#12151A; --line:#232830; --text:#E8EAED; --dim:#8A919C; --faint:#7D8591; --amber:#FFB020; --red:#E5484D; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font:15px/1.5 Inter, sans-serif; width:1440px; }
+  .mono { font-family:"JetBrains Mono", monospace; }
+  nav { display:flex; justify-content:space-between; align-items:center; padding:22px 56px; border-bottom:1px solid var(--line); }
+  nav b { font:900 20px Archivo; letter-spacing:.04em; }
+  nav span { margin-left:28px; color:var(--dim); font:500 13px "JetBrains Mono"; text-transform:uppercase; letter-spacing:.06em; }
+  nav span.on { color:var(--amber); }
+  .mock { position:absolute; top:84px; right:56px; font:600 11px "JetBrains Mono"; color:var(--bg); background:var(--amber); padding:4px 8px; letter-spacing:.08em; }
+  header { padding:44px 56px 28px; display:grid; grid-template-columns:1fr 430px; gap:40px; align-items:end; }
+  .eyebrow { font:500 12px "JetBrains Mono"; color:var(--dim); letter-spacing:.1em; text-transform:uppercase; }
+  .clock { display:inline-flex; gap:10px; align-items:center; margin-top:14px; font:600 13px "JetBrains Mono"; color:var(--amber); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--amber); }
+  h1 { font:900 112px/0.92 Archivo; letter-spacing:-.02em; margin-top:10px; }
+  h1 small { font-size:40px; color:var(--dim); letter-spacing:0; margin-left:12px; }
+  .lede { margin-top:14px; font-size:19px; color:#C9CDD3; max-width:760px; }
+  .lede em { color:var(--amber); font-style:normal; font-weight:600; }
+  .scrub { border:1px solid var(--line); background:var(--panel); padding:18px 20px; }
+  .scrub .row { display:flex; justify-content:space-between; font:500 12px "JetBrains Mono"; color:var(--dim); }
+  .ticks { display:flex; gap:3px; margin:12px 0; }
+  .ticks i { flex:1; height:26px; background:#1C2128; }
+  .ticks i.a { background:#5a4214; } .ticks i.s { background:var(--amber); } .ticks i.now { outline:2px solid var(--text); }
+  .btns { display:flex; gap:10px; margin-top:6px; }
+  .btn { font:600 12px "JetBrains Mono"; padding:9px 14px; border:1px solid var(--line); color:var(--text); }
+  .btn.p { background:var(--amber); color:var(--bg); border-color:var(--amber); }
+  main { padding:0 56px; display:grid; grid-template-columns:1fr 430px; gap:40px; }
+  .card { border:1px solid var(--line); background:var(--panel); padding:22px 24px; }
+  .card h2 { font:600 12px "JetBrains Mono"; color:var(--dim); letter-spacing:.08em; text-transform:uppercase; margin-bottom:12px; display:flex; justify-content:space-between; }
+  svg text { font-family:"JetBrains Mono"; }
+  .log { font:12.5px/1.75 "JetBrains Mono"; color:#B9BEC6; }
+  .log .t { color:var(--faint); margin-right:10px; }
+  .log .a { color:var(--amber); }
+  .log .r { color:var(--red); }
+  .log .w { color:var(--text); }
+  section.inc { padding:36px 56px 0; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .inc .card { padding:24px; }
+  .tag { display:inline-block; font:600 11px "JetBrains Mono"; padding:3px 7px; border:1px solid var(--line); color:var(--dim); margin-right:6px; }
+  .tag.amb { color:var(--amber); border-color:var(--amber); }
+  .verdict { font:900 34px/1.05 Archivo; margin:12px 0 8px; }
+  .verdict.amb { color:var(--amber); }
+  .sus { list-style:none; margin:12px 0; font-size:14px; }
+  .sus li { display:flex; justify-content:space-between; padding:7px 0; border-top:1px solid var(--line); }
+  .sus s { color:var(--faint); } .sus .why { color:var(--faint); font:12px "JetBrains Mono"; }
+  .sus .win { color:var(--amber); font-weight:600; }
+  .changed { margin-top:14px; border-left:2px solid var(--amber); padding:8px 14px; font:12.5px/1.7 "JetBrains Mono"; color:#C9CDD3; background:#15181d; }
+  .route { display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:14px; border-top:1px solid var(--line); font:12.5px "JetBrains Mono"; color:var(--dim); }
+  .route b { color:var(--text); }
+  .pending { color:var(--amber); }
+  footer { margin:36px 56px 48px; padding-top:22px; border-top:1px solid var(--line); display:flex; justify-content:space-between; font:12.5px "JetBrains Mono"; color:var(--dim); }
+  footer b { color:var(--text); font-weight:600; }
+</style>
+</head>
+<body>
+<nav><b>SHERLOG</b><div><span>Replay</span><span class="on">Live airline replay</span><span>Scoreboard</span><span>Failures</span><span>Architecture</span></div></nav>
+<div class="mock">MOCK-UP · PLACEHOLDER NUMBERS</div>
+
+<header>
+  <div>
+    <div class="eyebrow">US airlines · real flights, one day at a time · 1 Dec 2022 – 10 Jan 2023</div>
+    <div class="clock"><span class="dot"></span>SIMULATED CLOCK · TUE 27 DEC 2022 · DAY 27 OF 41</div>
+    <h1>31.2%<small>of flights cancelled</small></h1>
+    <p class="lede">The storm has passed, but cancellations are still climbing. Sherlog's picture changed overnight: this is no longer <em>every airline</em>, it is <em>Southwest alone</em>.</p>
+  </div>
+  <div class="scrub">
+    <div class="row"><span>1 DEC</span><span>41 DAYS</span><span>10 JAN</span></div>
+    <div class="ticks">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i class="a"></i><i class="s"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="s now"></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i><i></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="row"><span>▮ alert day</span><span style="color:var(--amber)">▮ paid investigation</span></div>
+    <div class="btns" style="margin-top:14px"><span class="btn p">▶ PLAY THE MONTH</span><span class="btn">OPEN TODAY'S REPORT</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <h2><span>Cancellation rate, by day</span><span>band = normal range, learned on Jan–Nov 2022</span></h2>
+    <svg width="830" height="300" viewBox="0 0 830 300">
+      <!-- grid -->
+      <g stroke="#1E232A"><line x1="40" y1="40" x2="820" y2="40"/><line x1="40" y1="110" x2="820" y2="110"/><line x1="40" y1="180" x2="820" y2="180"/><line x1="40" y1="250" x2="820" y2="250"/></g>
+      <g fill="#8A919C" font-size="11"><text x="0" y="44">60%</text><text x="0" y="114">40%</text><text x="0" y="184">20%</text><text x="8" y="254">0%</text>
+        <text x="40" y="280">1 Dec</text><text x="410" y="280">21 Dec</text><text x="590" y="280">31 Dec</text><text x="770" y="280">10 Jan</text></g>
+      <!-- incident spans -->
+      <rect x="415" y="22" width="114" height="232" fill="#FFB020" opacity=".06"/>
+      <rect x="529" y="22" width="58" height="232" fill="#FFB020" opacity=".14"/>
+      <text x="420" y="18" fill="#8A919C" font-size="11">STORM · ALL AIRLINES</text>
+      <text x="531" y="34" fill="#FFB020" font-size="11">SOUTHWEST</text>
+      <!-- normal band -->
+      <path d="M40 238 L820 238 L820 250 L40 250 Z" fill="#2A3038" opacity=".9"/>
+      <!-- line -->
+      <polyline fill="none" stroke="#E8EAED" stroke-width="2.2" points="40,246 59,245 78,246 97,244 116,246 135,245 154,246 173,244 192,245 211,246 230,245 249,246 268,244 287,245 306,246 325,245 344,244 363,245 382,245 401,244 420,236 439,214 458,196 477,206 496,188 515,176 534,141 553,158 572,214 591,240 610,243 629,244 648,236 667,239 686,245 705,246 724,245 743,246 762,246 781,245 800,246"/>
+      <!-- alert dots -->
+      <g fill="#FFB020"><circle cx="439" cy="214" r="5"/><circle cx="534" cy="141" r="6"/></g>
+      <g fill="#0B0D10" stroke="#FFB020" stroke-width="2"><circle cx="420" cy="236" r="4"/><circle cx="458" cy="196" r="4"/><circle cx="477" cy="206" r="4"/><circle cx="496" cy="188" r="4"/><circle cx="515" cy="176" r="4"/><circle cx="553" cy="158" r="4"/><circle cx="572" cy="214" r="4"/><circle cx="648" cy="236" r="4"/><circle cx="667" cy="239" r="4"/></g>
+      <line x1="534" y1="22" x2="534" y2="254" stroke="#E8EAED" stroke-dasharray="3 4" opacity=".5"/>
+      <text x="544" y="136" fill="#E8EAED" font-size="12" font-weight="600">27 Dec · 31.2%</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h2><span>Today's log</span><span>27 Dec</span></h2>
+    <div class="log">
+      <div><span class="t">06:05</span>loaded <span class="w">15,234</span> flights · load log: success</div>
+      <div><span class="t">06:06</span>cancellation_rate <span class="r">31.2%</span> · outside its band</div>
+      <div><span class="t">06:06</span>incident i001 open · day 7</div>
+      <div><span class="t">06:07</span>statistics: <span class="w">1 of 17</span> airlines outside range</div>
+      <div><span class="t">06:07</span>put Southwest back → rate <span class="w">5.1%</span>, inside band</div>
+      <div><span class="t">06:07</span>picture changed: external event → <span class="a">WN alone</span></div>
+      <div><span class="t">06:07</span>rule A: <span class="a">paid investigation #2</span></div>
+      <div><span class="t">06:08</span>checked change log, calendar, 2 public notes</div>
+      <div><span class="t">06:09</span>re-ran every cited query · all match</div>
+      <div><span class="t">06:09</span>draft → <span class="a">waiting for approval</span> · $0.011</div>
+    </div>
+  </div>
+</main>
+
+<section class="inc">
+  <div class="card">
+    <span class="tag">INVESTIGATION #1 · DAY 1</span><span class="tag">21 DEC · STORM DAYS 21–26</span>
+    <div class="verdict">External event: the winter storm</div>
+    <ul class="sus">
+      <li><s>Data pipeline failed</s><span class="why">load log clean every day</span></li>
+      <li><s>One airline's problem</s><span class="why">12 of 17 outside range</span></li>
+      <li><span class="win">Storm across the country</span><span class="why">public forecast, 20 Dec</span></li>
+    </ul>
+    <div class="route"><span>For information → <b>operations-desk</b></span><span class="pending">1 report waiting</span></div>
+  </div>
+  <div class="card">
+    <span class="tag amb">INVESTIGATION #2 · DAY 7</span><span class="tag">27 DEC · TODAY</span>
+    <div class="verdict amb">Southwest alone</div>
+    <div class="changed">What changed since the last report (written by code):<br>
+      Cause: external event → internal business change<br>
+      Named: none → airline WN<br>
+      12 of 17 airlines outside their range on 23 Dec; 1 of 17 now.</div>
+    <div class="route"><span>Act → <b>wn-desk</b> (Southwest's desk)</span><span class="btn p">APPROVE</span></div>
+  </div>
+</section>
+
+<footer>
+  <span><b>41</b> days · <b>6</b> paid investigations · <b>$0.07</b> · <b>0</b> sent without approval</span>
+  <span>Flights and dates: real (BTS). Owners and change log: simulated. Causes are "consistent with", not proven.</span>
+</footer>
+</body>
+</html>
