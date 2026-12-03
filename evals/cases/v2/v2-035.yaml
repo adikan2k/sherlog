@@ -1,0 +1,30 @@
+id: v2-035
+dataset: olist
+split: v2
+template: quiet_loud_note
+seed: 20261204:v2:35:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-05-22'
+params:
+  named:
+    dimension: price_band
+    segment: 50-100
+  note:
+    text: 'morning all. HUGE relaunch of the app for stuff priced 50 to a hundred
+      since the weekend!!! new colours everywhere. reminder: timesheets due friday'
+    days_before: 5
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: price_band
+    segment: 50-100
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

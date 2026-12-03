@@ -1,0 +1,36 @@
+id: v2-014
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:14:6
+redraws: 6
+alert:
+  metric: orders
+  week_start: '2017-07-24'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.47
+  named: b
+  note:
+    text: 'quick one. switched our Sao Pualo merchants to the new courier earlier
+      this wk, expect some noise. reminder: timesheets due friday'
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

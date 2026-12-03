@@ -1,0 +1,38 @@
+id: v2-002
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:2:4
+redraws: 4
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.56
+  named: b
+  note:
+    text: oi pessoal. standup moved to 10 tomorrow. pulled the discount banner on
+      the paulistano shoppers a few days ago
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

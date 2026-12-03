@@ -1,0 +1,38 @@
+id: v2-030
+dataset: olist
+split: v2
+template: decoy_note
+seed: 20261204:v2:30:3
+redraws: 3
+alert:
+  metric: revenue
+  week_start: '2017-07-24'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.55
+  decoy:
+    dimension: payment_type
+    segment: boleto
+  note:
+    text: 'hey team. paused the ads 4 the bank-slip crowd earlier this wk, budget''s
+      gone. reminder: timesheets due friday'
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy:
+  - dimension: payment_type
+    segment: boleto
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,38 @@
+id: v2-007
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:7:3
+redraws: 3
+alert:
+  metric: orders
+  week_start: '2017-07-24'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.5
+  named: a
+  note:
+    text: 'morning all. reminder: timesheets due friday. paused the ads 4 quem paga
+      no cartão de crédito the other day, budget''s gone'
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

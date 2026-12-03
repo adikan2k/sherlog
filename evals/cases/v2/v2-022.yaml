@@ -1,0 +1,33 @@
+id: v2-022
+dataset: olist
+split: v2
+template: note_explains
+seed: 20261204:v2:22:4
+redraws: 4
+alert:
+  metric: orders
+  week_start: '2017-10-30'
+params:
+  dimension: payment_type
+  segment: boleto
+  fraction: 0.54
+  note:
+    text: morning all. coffee machine on 3 is fixed btw. the bank-slip crowd had a
+      checkout outage the other day, orders just didn't go thru
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: boleto
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,33 @@
+id: v2-021
+dataset: olist
+split: v2
+template: note_explains
+seed: 20261204:v2:21:5
+redraws: 5
+alert:
+  metric: orders
+  week_start: '2017-06-05'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.77
+  note:
+    text: morning all. who has the deck for the quarterly review?. quem paga no cartão
+      de crédito had a checkout outage earlier this wk, orders just didn't go thru
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

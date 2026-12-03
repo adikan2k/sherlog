@@ -1,0 +1,38 @@
+id: v2-009
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:9:11
+redraws: 11
+alert:
+  metric: revenue
+  week_start: '2018-02-05'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: price_band
+  segment_b: 100-200
+  fraction: 0.44
+  named: a
+  note:
+    text: hey team. fyi we turned off frete gratis for folks paying on credt cards
+      a few days ago. standup moved to 10 tomorrow
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: price_band
+    segment: 100-200
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown
