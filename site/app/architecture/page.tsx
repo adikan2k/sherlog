@@ -31,7 +31,7 @@ const STAGES = [
     title: "Decide and route",
     steps: [
       ["Decide", "put each suspect back and check the timing; every query the surviving cause cites is re-run"],
-      ["Name the cause type", "the model proposes it; code checks it against the facts and overrides it when they disagree"],
+      ["Name the kind of cause", "the model proposes it; code checks it against the facts and overrides it when they disagree"],
       ["Who acts?", "looked up in the owners file, never guessed"],
     ],
   },
@@ -96,7 +96,7 @@ export default function ArchitecturePage() {
         </ol>
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
           Then a person approves, and the report goes to the owning team. The model works in
-          the amber stage, proposes the cause type (which code checks), and writes the
+          the amber stage, proposes the kind of cause (which code checks), and writes the
           report&apos;s words around the numbers code fills in; every other step is code. The
           model may also answer &ldquo;I don&apos;t know.&rdquo;
         </p>

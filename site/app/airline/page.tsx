@@ -135,7 +135,7 @@ export default function AirlinePage() {
               {statistics && (
                 <Row
                   label="The model switched off"
-                  what={`the same days, statistics only (run ${statistics.run})`}
+                  what="the same days, run again with statistics only"
                   t={statistics.tally}
                 />
               )}
@@ -160,7 +160,7 @@ export default function AirlinePage() {
           </li>
           <li>
             Causes tied to real events are &ldquo;consistent with&rdquo;, not proven. Every number
-            on this page comes from saved run {run.id}.
+            on this page comes from one saved run, replayed as it was recorded.
           </li>
         </ul>
       </Section>

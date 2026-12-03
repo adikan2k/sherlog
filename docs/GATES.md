@@ -2269,3 +2269,39 @@ card too, so the reader sees the free answers beside the paid ones. The score se
 plainly that the model did not beat the statistics alone here. No new motion: play steps the
 clock. The export script was written before its test (a slip from test-first); the tests were
 then run against it and pass.
+
+## Gate 57 — The site in plain words (D-085)
+
+**What it does.** Acts on two outside reviews of the live site: it now says what Sherlog is
+before anything else, names methods in plain words, opens the airline page on the bug it
+caught, sums up the failure log in three lessons, shows a picture when shared, and the README
+has screenshots and a one-page walkthrough.
+
+**File by file.**
+- `scripts/export_site_data.py`: the methods' site names are now "Sherlog", "Rules first, then
+  Sherlog", "Rules only", "Rules only, lower bar", "Single prompt" and "Adtributor"; the
+  target's source is the decisions file, not a decision id. The reports keep their codes.
+- `tests/test_site_export.py`: a new test that the scoreboard data uses the plain names and
+  carries no decision id or method code; the pinned target source moved with it.
+- `site/components/Hero.tsx`, `ReplayPage.tsx`: one line above the big number ("An AI on-call
+  analyst..."); the "why this story" note moves to the foot of the page, linked from the hero.
+- `site/app/scoreboard/page.tsx`, `components/ScoreStrip.tsx`, `lib/format.ts`: the scoreboard
+  opens with what the tests show and states the missed target in the same paragraph; "cause
+  type" reads "kind of cause" (`scoreName`).
+- `site/components/airline/AirlineReplay.tsx`, `app/airline/page.tsx`: the page opens on the
+  first story (13 December); run ids are gone from the text.
+- `site/app/failures/page.tsx`: three lessons above the log, each linking to its entries,
+  which now have anchors.
+- `site/app/layout.tsx`, `app/opengraph-image.png` and `.alt.txt`: the link preview, with the
+  live address as the base URL.
+- `docs/images/home.png`, `docs/images/airline.png`, `README.md`: the screenshots, taken from
+  the built site with headless Edge; `docs/WALKTHROUGH.md`: one alert through five files.
+
+**Worked example.** Shared on LinkedIn, the home page now shows the hero picture with "An AI
+on-call analyst. When a business number moves, it finds out why." The scoreboard reads: rules
+alone 85%, a single prompt 53%, Sherlog 86%; the target of +0.15 was missed, a tie.
+
+**Calls made.** The missed target stays in the scoreboard's first paragraph (one review said
+to move it lower; the other review called publishing it the strongest point). The failure log
+keeps its own shorthand, with one line saying so. The preview and the screenshots are
+pictures, so they must be retaken when the scores change (D-085, revisit if).

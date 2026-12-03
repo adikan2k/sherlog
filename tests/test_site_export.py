@@ -525,7 +525,7 @@ def test_scoreboard_reads_the_committed_reports():
     assert agent["cause"]["mean"] == 0.86
     assert agent["validity"]["mean"] == 1.0
     assert s["rows"][2]["validity"] is None  # B1+ has no cited queries to re-run
-    assert s["target"] == {"value": 0.15, "source": "D-059"}
+    assert s["target"] == {"value": 0.15, "source": "docs/DECISIONS.md"}  # D-059, D-085
 
 
 def test_every_bullet_of_the_real_failure_log_lands_somewhere():
@@ -659,3 +659,13 @@ def test_site_data_has_every_key_the_pages_read():
     failures = json.loads((data / "failures.json").read_text(encoding="utf-8"))
     assert all({"id", "title"} <= f.keys() for f in failures)
     assert all({"label", "text"} <= u.keys() for f in failures for u in f.get("updates", []))
+
+
+def test_the_site_names_methods_in_plain_words_and_shows_no_codes():  # D-085
+    s = export._scoreboard()
+    labels = {r["row"]: r["label"] for r in s["rows"]}
+    assert labels["agent"] == "Sherlog"
+    assert labels["b1plus"] == "Rules only"
+    assert labels["b0"] == "Single prompt"
+    shown = json.dumps(s)
+    assert not re.search(r"\bD-\d{3}\b|\bB1\+|\bB0\b", shown), "a code reached the site"

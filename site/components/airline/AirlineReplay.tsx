@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 
 const STEP_MS = 1400; // how long each day stays on screen while playing
 const { days, stories } = airline;
-const first = stories.find((s) => s.title === "Southwest alone") ?? stories[0];
+// The page opens on the first story, the planted data bug it caught (D-085).
+const first = stories[0];
 
 /** What the day's own answer was, and how it scored: said plainly, even when it was wrong. */
 function outcome(a: Action): string {
