@@ -1,0 +1,40 @@
+id: v2_shakeout-008
+dataset: olist
+split: v2_shakeout
+template: note_picks_segment
+seed: 20261203:v2_shakeout:8:8
+redraws: 8
+alert:
+  metric: orders
+  week_start: '2018-08-13'
+params:
+  dimension_a: price_band
+  segment_a: 50-100
+  dimension_b: payment_type
+  segment_b: credit_card
+  fraction: 0.72
+  named: b
+  note:
+    text: 'quick one. reminder: timesheets due friday. switched quem paga no cartão
+      de crédito to the new courier the other day, expect some noise'
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: price_band
+    segment: 50-100
+  - dimension: customer_state
+    segment: SP
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

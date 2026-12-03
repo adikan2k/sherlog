@@ -1,0 +1,38 @@
+id: v2_shakeout-005
+dataset: olist
+split: v2_shakeout
+template: note_picks_segment
+seed: 20261203:v2_shakeout:5:5
+redraws: 5
+alert:
+  metric: orders
+  week_start: '2017-10-30'
+params:
+  dimension_a: price_band
+  segment_a: 50-100
+  dimension_b: payment_type
+  segment_b: credit_card
+  fraction: 0.69
+  named: a
+  note:
+    text: morning all. coffee machine on 3 is fixed btw. pulled the discount banner
+      on the R$50–100 range a few days ago
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 50-100
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

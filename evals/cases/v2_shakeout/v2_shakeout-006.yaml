@@ -1,0 +1,38 @@
+id: v2_shakeout-006
+dataset: olist
+split: v2_shakeout
+template: note_picks_segment
+seed: 20261203:v2_shakeout:6:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-04-30'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.49
+  named: a
+  note:
+    text: morning all. coffee machine on 3 is fixed btw. pulled the discount banner
+      on folks paying on credt cards a few days ago
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -304,3 +304,4 @@ decided, what surprised me.
 ## 2026-12-03 (the v2 test, D-086)
 
 - F-027 diagnosed and fixed (daily grain only: an unannounced start comes from the data). Re-check: weekly dev scores identical, daily smoke unchanged, airline replay `r003` 13 right as before. Kept by the keep-or-drop rule. 27 December now names Southwest but routes to the general airline desk: a second, separate bug, logged as F-028 and left for after v2. Agent frozen at tag `v2-freeze`.
+- v2 shake-out (11 open cases, rules only, $0): every label matches its note, read by hand. Validity rule: the rules named the note's segment in 3 of 8 "which segment" cases (redesign only above 6), so the family stands. Finding: on 4 of those 8 the rules said "no real change" at all, because the total moved at least 10% but stayed inside the rules' band. A win there would be a win on noticing the change, not on reading the note.

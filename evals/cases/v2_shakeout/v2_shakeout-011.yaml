@@ -1,0 +1,30 @@
+id: v2_shakeout-011
+dataset: olist
+split: v2_shakeout
+template: quiet_loud_note
+seed: 20261203:v2_shakeout:11:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-09-04'
+params:
+  named:
+    dimension: seller_state
+    segment: SP
+  note:
+    text: morning all. who has the deck for the quarterly review?. HUGE relaunch of
+      the app for our Sao Pualo merchants a few days ago!!! new colours everywhere
+    days_before: 3
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none
