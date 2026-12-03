@@ -1,0 +1,36 @@
+id: v2-013
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:13:5
+redraws: 5
+alert:
+  metric: revenue
+  week_start: '2017-06-05'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.67
+  named: a
+  note:
+    text: morning all. who has the deck for the quarterly review?. heads up, shipping
+      fees went up for folks paying on credt cards (since the weekend)
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,33 @@
+id: v2-019
+dataset: olist
+split: v2
+template: note_explains
+seed: 20261204:v2:19:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2018-02-12'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.46
+  note:
+    text: quick one. vendedores de Sampa had a checkout outage since the weekend,
+      orders just didn't go thru. who has the deck for the quarterly review?
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -131,6 +131,8 @@ def _passes(template, ws: Workspace, built, base_con, alert, params, seed: str) 
     with open_context(built.db_path, config, built.context_dir, built.dashboards_dir) as ctx:
         if not template.verify(ctx.con, base_con, alert, params, env):
             return False
+        if template.check is not None and not template.check(ctx, alert, params):
+            return False
         if template.expect is None:
             return True
         if template.expect == "material":
@@ -237,7 +239,7 @@ def generate_cases(
     return cases
 
 
-SEALED = ("heldout", "transfer")  # generated once, never opened before their one run
+SEALED = ("heldout", "transfer", "v2")  # generated once, never opened before their one run
 
 
 def split_cases(split: str, ws: Workspace, avoid: set[tuple], templates=TEMPLATES) -> list[Case]:

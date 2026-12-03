@@ -1,0 +1,30 @@
+id: v2-040
+dataset: olist
+split: v2
+template: quiet_loud_note
+seed: 20261204:v2:40:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-09-25'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: oi pessoal. massive rebrand for quem paga no cartão de crédito going live
+      the other day. who has the deck for the quarterly review?
+    days_before: 0
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

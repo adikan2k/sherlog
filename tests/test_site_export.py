@@ -669,3 +669,39 @@ def test_the_site_names_methods_in_plain_words_and_shows_no_codes():  # D-085
     assert labels["b0"] == "Single prompt"
     shown = json.dumps(s)
     assert not re.search(r"\bD-\d{3}\b|\bB1\+|\bB0\b", shown), "a code reached the site"
+
+
+def test_v2_reads_the_committed_report():  # D-086
+    v2 = export._v2()
+    assert [r["row"] for r in v2["rows"]] == ["agent", "cascade", "b1plus", "b0"]
+    agent = v2["rows"][0]
+    assert agent["label"] == "Sherlog" and agent["owner"]["mean"] == 0.65
+    assert agent["earned"]["mean"] == 0.39 and agent["lucky"]["mean"] == 0.16
+    assert v2["rows"][2]["earned"] is None  # rules run no put-it-back test
+    assert v2["owner_diff"] == {"mean": 0.2, "low": 0.08, "high": 0.34}
+    assert v2["target"] == {"value": 0.10, "source": "docs/DECISIONS.md"}
+    assert v2["met"] is True and v2["guard_met"] is True
+    assert [f["family"] for f in v2["families"]] == [
+        "decoy note",
+        "quiet week, loud note",
+        "the note explains it",
+        "which segment",
+    ]
+    assert v2["split"]["noticed"] == {"cases": 21, "mean": 0.24, "low": 0.06, "high": 0.43}
+    assert v2["by_top_segment"] == {"owner": 0.53, "mean": 0.08, "low": -0.04, "high": 0.23}
+    assert v2["cases"] == 40
+    assert v2["flaw"] == "F-029"
+    # the final review: the split again by the report's top segment, and a named wrong cause
+    assert v2["split_top_segment"]["noticed"] == {
+        "cases": 21,
+        "mean": 0.03,
+        "low": -0.17,
+        "high": 0.22,
+    }
+    assert v2["named_wrong"] == {
+        "agent": 0.21,
+        "b1plus": 0.14,
+        "mean": 0.07,
+        "low": -0.14,
+        "high": 0.26,
+    }

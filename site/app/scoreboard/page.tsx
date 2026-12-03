@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { scoreboard as s } from "@/lib/data";
-import { diff, scoreName, share, usd } from "@/lib/format";
+import { diff, score, scoreName, share, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Scoreboard · Sherlog" };
@@ -25,6 +25,10 @@ export default function ScoreboardPage() {
   const met = lead.mean >= s.target.value;
   const against = Array.from(new Set(s.paired.map((p) => p.against)));
   const scores = Array.from(new Set(s.paired.map((p) => p.score)));
+  const v2 = s.v2;
+  const agent2 = v2.rows.find((r) => r.row === "agent")!;
+  const prompt2 = v2.rows.find((r) => r.row === "b0")!;
+  const rules2 = v2.rows.find((r) => r.row === "b1plus")!;
   return (
     <main className="flex flex-col">
       <PageHeader label="The scoreboard" title="What the tests show">
@@ -37,7 +41,10 @@ export default function ScoreboardPage() {
         . Before the run the bar was set: beat {rules.label.toLowerCase()} by{" "}
         {diff(s.target.value)}. Sherlog leads by {diff(lead.mean)} (interval {diff(lead.low)} to{" "}
         {diff(lead.high)}).{" "}
-        {met ? "That clears the bar." : "That is a tie: the target was missed, and is published unchanged."}
+        {met ? "That clears the bar." : "That is a tie: the target was missed, and is published unchanged."}{" "}
+        On a second sealed set built for the one job only a model can do, reading a messy note,
+        Sherlog led rules only on owner by {diff(v2.owner_diff.mean)}; counted the stricter way, by{" "}
+        {diff(v2.by_top_segment.mean)}.
       </PageHeader>
 
       <Section
@@ -107,6 +114,153 @@ export default function ScoreboardPage() {
           not a blind result. Sherlog&apos;s median time per investigation was{" "}
           {s.latency.median_s} seconds (slowest twentieth: {s.latency.p95_s}), the first run
           measured without saved model replies.
+        </p>
+      </Section>
+
+      <Section
+        label="The fair test"
+        title="Where a model should win"
+        intro={
+          <>
+            The held-out cases barely let the model compete. These {v2.cases} sealed cases do: the
+            numbers point two ways, and only a messily written note settles the answer (Portuguese
+            names, typos, chat around it, and decoy notes about segments that did not move). The bar,
+            set before the cases existed: beat rules only on owner by {diff(v2.target.value)}.
+          </>
+        }
+      >
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          Sherlog leads rules only on owner by {diff(v2.owner_diff.mean)} (interval{" "}
+          {diff(v2.owner_diff.low)} to {diff(v2.owner_diff.high)}):{" "}
+          {v2.met ? "the target is met as written." : "the target is missed."}{" "}
+          But in some runs the report&apos;s top segment named a different team from the one the case
+          went to (
+          <a href={`/failures#${v2.flaw}`} className="text-primary hover:underline">
+            {v2.flaw}
+          </a>
+          ). Counted by the top segment, the lead is {diff(v2.by_top_segment.mean)} (interval{" "}
+          {diff(v2.by_top_segment.low)} to {diff(v2.by_top_segment.high)}),{" "}
+          {v2.by_top_segment.mean >= v2.target.value && v2.by_top_segment.low > 0
+            ? "which would also meet it."
+            : "which would miss it. Both are published."}
+        </p>
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          The guard was that Sherlog is wrong on the decoy and quiet cases no more often than rules
+          only. As written it {v2.guard_met ? "held" : "failed"}: {score(agent2.misled!.mean)}{" "}
+          against {score(rules2.misled!.mean)}, but that count includes rules only missing a drop
+          altogether. Counting only answers that named a wrong cause, Sherlog was wrong{" "}
+          {score(v2.named_wrong.agent!)} of the time against {score(v2.named_wrong.b1plus!)}
+          {v2.named_wrong.agent! <= v2.named_wrong.b1plus!
+            ? ", so it holds that way too."
+            : ", so read that way the guard fails."}
+        </p>
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
+              <TableHead className="text-dim">Owner</TableHead>
+              <TableHead className="text-dim">Where</TableHead>
+              <TableHead className="text-dim">Wrong on decoy and quiet cases</TableHead>
+              <TableHead className="text-dim">Proven right</TableHead>
+              <TableHead className="text-dim">Right but unproven</TableHead>
+              <TableHead className="text-right text-dim">Cost per investigation</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {v2.rows.map((r) => (
+              <TableRow
+                key={r.row}
+                className={cn("border-border hover:bg-card", r.row === "agent" && "bg-card")}
+              >
+                <TableCell
+                  className={cn(
+                    "sticky left-0 z-10 min-w-36 py-4 font-semibold whitespace-normal",
+                    r.row === "agent" ? "bg-card text-primary" : "bg-background",
+                  )}
+                >
+                  {r.label}
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.owner} strong />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.where} />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.misled} />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.earned} />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.lucky} />
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {r.usd === null ? "n/a" : usd(r.usd)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+
+        <Table className="mt-10 text-sm">
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Owner right, by kind of case</TableHead>
+              <TableHead className="text-dim">Cases</TableHead>
+              {v2.rows.map((r) => (
+                <TableHead key={r.row} className="text-dim">
+                  {r.label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {v2.families.map((f) => (
+              <TableRow key={f.family} className="border-border hover:bg-card">
+                <TableCell className="sticky left-0 z-10 bg-background py-4 font-semibold first-letter:uppercase">
+                  {f.family}
+                </TableCell>
+                <TableCell className="tabular-nums">{f.cases}</TableCell>
+                {v2.rows.map((r) => {
+                  const x = f.owner[r.row];
+                  return (
+                    <TableCell key={r.row} className="tabular-nums">
+                      {x === null || x === undefined ? "n/a" : score(x)}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+
+        <ul className="mt-8 flex max-w-3xl list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-muted-foreground">
+          <li>
+            Where rules only did notice the change, Sherlog leads on owner by{" "}
+            {diff(v2.split.noticed.mean)} (interval {diff(v2.split.noticed.low)} to{" "}
+            {diff(v2.split.noticed.high)}, {v2.split.noticed.cases} cases). Counted by the
+            report&apos;s top segment, by {diff(v2.split_top_segment.noticed.mean)} (interval{" "}
+            {diff(v2.split_top_segment.noticed.low)} to {diff(v2.split_top_segment.noticed.high)}).{" "}
+            {v2.split_top_segment.noticed.low > 0
+              ? "Either way, the gain comes from reading the note."
+              : "So reading the note shows in where the case is sent, not in the segment the report names first; the rest of the lead comes from drops the rules missed."}
+          </li>
+          <li>
+            A single prompt scores {score(prompt2.owner!.mean)} on owner against Sherlog&apos;s{" "}
+            {score(agent2.owner!.mean)}, but{" "}
+            {prompt2.lucky && prompt2.lucky.mean === 1
+              ? "none of its right answers is backed by a test: it cannot run one."
+              : `${share(prompt2.lucky!.mean, 0)} of its right answers are unproven.`}{" "}
+            Sherlog proved the right segment with its own put-it-back test on{" "}
+            {share(agent2.earned!.mean, 0)} of the cases with a planted drop;{" "}
+            {share(agent2.lucky!.mean, 0)} of its right top picks had no test behind them.
+          </li>
+        </ul>
+        <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
+          Sources: {v2.sources.join(", ")}.
         </p>
       </Section>
 

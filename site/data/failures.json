@@ -1,5 +1,35 @@
 [
   {
+    "id": "F-029",
+    "title": "A report can name one team's segment and send the case to another",
+    "what_broke": "in the v2 run (D-086), 14 of the agent's 120 runs named a top segment whose team was not the team the case was routed to. In all 14, the routed team was the right one.",
+    "how_found": "after the run, reading why the agent's owner score (0.65) was far above its where-top-1 score (0.49) on the *which segment* cases.",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "two steps choose a hypothesis by different rules. The report's top segment comes from `draft._pairs`: among the supported hypotheses that put-it-back says fully explain, the one covering the least of the total (D-047). The owner comes from `route_agent`: the first supported business hypothesis in the model's own order. When two segments both explain (the *which segment* family by design), the model tends to list the note's segment first, so routing follows the note while the report's top segment follows size."
+      }
+    ],
+    "fix": "none in this branch: the agent is frozen for v2 (`v2-freeze`). Proposed: one choice serves both, the report's top segment and its owner, and the model's reading of a note may break a tie between segments that both explain.",
+    "before_after": "owner as written in D-086, agent 0.65 and +0.20 [+0.08, +0.34] over B1+; owner counted by the report's top segment, 0.53 and +0.08 [-0.04, +0.23] (`evals/results/v2_olist_extra.md`, `scripts/v2_extra.py`).",
+    "taught": "a score should not be able to disagree with the report a person reads. The owner score was checked against the label, never against the report's own top line."
+  },
+  {
+    "id": "F-028",
+    "title": "The agent routes a one-airline cause to the airline team's general desk, not that airline's desk",
+    "what_broke": "in the airline re-run with F-027's fix (`r003`), on 27 December 2022 the agent now names Southwest (WN) as the cause, but sends it to `operations-desk`, the owner of the whole airline dimension, instead of `wn-desk`. Still scored wrong.",
+    "how_found": "comparing `r003` with `r002` day by day while checking F-027's fix.",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "the rules route a segment through `_lookup_segment` (`agent/route.py`), which reads the per-segment owners added for the airline data (D-082). The agent's own routing (`route_agent` in `agent/agent_classify.py`) still looks up the dimension's owner only, so it never sees `segments` in `context/airline/owners.yaml`."
+      }
+    ],
+    "fix": "none yet. The v2 test allows one agent change (F-027's), and Olist lists no per-segment owners, so this cannot change any v2 result. Proposed after v2: `route_agent` uses `_lookup_segment`, with a test.",
+    "before_after": "not fixed; the airline replay stays at 13 right with the model on.",
+    "taught": "two code paths answering the same question (who owns this segment?) drift apart; one lookup should serve both."
+  },
+  {
     "id": "F-027",
     "title": "The model ruled out Southwest because the news explained it",
     "what_broke": "in the paid airline replay (`r002`, D-082), on 27 December 2022 the agent abstained on the cancellation rate (17.2% against a usual 1.2%). Putting Southwest back returns the national rate to normal, and the free statistics named Southwest and its desk on 27, 28 and 29 December.",

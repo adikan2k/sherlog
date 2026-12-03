@@ -1,0 +1,38 @@
+id: v2_shakeout-001
+dataset: olist
+split: v2_shakeout
+template: note_picks_segment
+seed: 20261203:v2_shakeout:1:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2017-05-22'
+params:
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.73
+  named: b
+  note:
+    text: morning all. who has the deck for the quarterly review?. heads up, shipping
+      fees went up for the paulistano shoppers (the other day)
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

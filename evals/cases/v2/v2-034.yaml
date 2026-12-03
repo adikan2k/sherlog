@@ -1,0 +1,38 @@
+id: v2-034
+dataset: olist
+split: v2
+template: decoy_note
+seed: 20261204:v2:34:5
+redraws: 5
+alert:
+  metric: orders
+  week_start: '2017-05-22'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.33
+  decoy:
+    dimension: price_band
+    segment: 200+
+  note:
+    text: morning all. standup moved to 10 tomorrow. pulled the discount banner on
+      big-ticket orders (R$200 and up) a few days ago
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: price_band
+    segment: 200+
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

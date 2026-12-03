@@ -1,0 +1,38 @@
+id: v2-029
+dataset: olist
+split: v2
+template: decoy_note
+seed: 20261204:v2:29:8
+redraws: 8
+alert:
+  metric: revenue
+  week_start: '2017-07-24'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.73
+  decoy:
+    dimension: price_band
+    segment: 100-200
+  note:
+    text: morning all. heads up, shipping fees went up for the R$100–200 tier (since
+      the weekend). coffee machine on 3 is fixed btw
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: price_band
+    segment: 100-200
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -235,3 +235,76 @@ def test_the_score_keeps_the_trace_form_and_the_stated_confidence():
     assert s.trace_form == "paraphrase" and s.confidence == "high"
     plain = score(business_labels(), result(ranked=[("region", "north")]))
     assert plain.trace_form is None and plain.confidence is None
+
+
+# --- D-086: misled, on the v2 decoy and quiet cases -----------------------------------
+
+APP = WherePair(dimension="channel", segment="app")
+
+
+def test_misled_on_a_decoy_is_judged_by_the_top_pick_and_first_owner():
+    labels = business_labels(decoy=[APP])
+    led = result(ranked=[("channel", "app"), ("region", "north")], owners=("digital",))
+    assert score(labels, led, "decoy_note").misled is True
+    right = result(ranked=[("region", "north"), ("channel", "app")], owners=("regional-sales",))
+    assert score(labels, right, "decoy_note").misled is False
+    wrong_owner = result(ranked=[("region", "north")], owners=("digital", "regional-sales"))
+    assert score(labels, wrong_owner, "decoy_note").misled is True
+
+
+def test_misled_on_a_quiet_case_is_a_false_alarm():
+    labels = Labels(cause_type="no_real_change", owner=[], why="none", decoy=[NORTH])
+    named = result(ranked=[("region", "north")])
+    assert score(labels, named, "quiet_loud_note").misled is True
+    quiet = result(cause="no_real_change", owners=())
+    assert score(labels, quiet, "quiet_loud_note").misled is False
+
+
+def test_misled_is_none_elsewhere():
+    assert score(business_labels(), result(ranked=[("region", "north")])).misled is None
+
+
+# --- D-086: earned, a right top segment with a put-it-back test of its own -------------
+
+
+def proven(inv, pairs, verdict="explains", phase="loop"):
+    from agent.record import Evidence, ToolCall
+
+    call = ToolCall(
+        step=1,
+        tool="put_it_back",
+        args={"pairs": [{"dimension": d, "segment": s} for d, s in pairs]},
+        evidence_id="ev-9",
+        error=None,
+        phase=phase,
+    )
+    ev = Evidence(label="put back", queries=[], result={"verdict": verdict})
+    return inv.model_copy(
+        update={"tool_calls": [*inv.tool_calls, call], "evidence": {**inv.evidence, "ev-9": ev}}
+    )
+
+
+def test_a_right_top_segment_with_its_own_put_back_test_is_earned():
+    inv = result(ranked=[("region", "north")])
+    assert score(business_labels(), proven(inv, [("region", "north")])).earned is True
+    part = proven(inv, [("region", "north")], verdict="explains_part", phase="verify")
+    assert score(business_labels(), part).earned is True
+
+
+def test_a_right_answer_without_its_own_test_is_a_lucky_guess():
+    inv = result(ranked=[("region", "north")])
+    assert score(business_labels(), inv).earned is False
+    failed = proven(inv, [("region", "north")], verdict="does_not_explain")
+    assert score(business_labels(), failed).earned is False
+    together = proven(inv, [("region", "north"), ("channel", "web")])  # not its own test
+    assert score(business_labels(), together).earned is False
+
+
+def test_a_wrong_top_segment_is_never_earned():
+    inv = proven(result(ranked=[("channel", "web")]), [("channel", "web")])
+    assert score(business_labels(), inv).earned is False
+
+
+def test_earned_is_not_scored_without_a_planted_segment():
+    labels = Labels(cause_type="no_real_change", owner=[], why="none")
+    assert score(labels, result(cause="no_real_change", owners=())).earned is None

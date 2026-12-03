@@ -1,0 +1,35 @@
+id: v2-023
+dataset: olist
+split: v2
+template: note_explains
+seed: 20261204:v2:23:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2018-04-30'
+params:
+  dimension: price_band
+  segment: 200+
+  fraction: 0.46
+  note:
+    text: 'oi pessoal. reminder: timesheets due friday. big storm a few days ago,
+      big-ticket orders (R$200 and up) basically offline for days'
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 200+
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

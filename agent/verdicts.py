@@ -133,6 +133,16 @@ def _timing_ok(h: Hypothesis, inv: Investigation, period: Period = WEEKLY) -> st
                         f"the first {word} day, {low}, is more than {TIMING_DAYS} days before the "
                         f"announced start {h.starts_on}, {period.t('after_alert')}"
                     )
+            elif period.grain == "day":
+                # F-027, D-086: a daily alert is often one day of an incident that began
+                # earlier, and a start no note announces is only the model's guess. The
+                # start is the data's first moved day; it fails only if that is after the
+                # alert day.
+                if low > inv.alert.week_start:
+                    return (
+                        f"the first {word} day, {low}, is after the alert day "
+                        f"{inv.alert.week_start}"
+                    )
             elif abs(lag) > TIMING_DAYS:
                 return (
                     f"the claimed start {h.starts_on} is more than {TIMING_DAYS} days from the "

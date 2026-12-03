@@ -1,0 +1,38 @@
+id: v2_shakeout-004
+dataset: olist
+split: v2_shakeout
+template: note_picks_segment
+seed: 20261203:v2_shakeout:4:3
+redraws: 3
+alert:
+  metric: revenue
+  week_start: '2017-10-30'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: price_band
+  segment_b: 100-200
+  fraction: 0.66
+  named: b
+  note:
+    text: hey team. heads up, shipping fees went up for the R$100–200 tier (earlier
+      this wk). coffee machine on 3 is fixed btw
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 100-200
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

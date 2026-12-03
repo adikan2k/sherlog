@@ -610,5 +610,253 @@
     "heldout_olist_cascade.md",
     "transfer_online_retail.md",
     "docs/DECISIONS.md"
-  ]
+  ],
+  "v2": {
+    "target": {
+      "value": 0.1,
+      "source": "docs/DECISIONS.md"
+    },
+    "cases": 40,
+    "met": true,
+    "guard_met": true,
+    "owner_diff": {
+      "mean": 0.2,
+      "low": 0.08,
+      "high": 0.34
+    },
+    "rows": [
+      {
+        "row": "agent",
+        "label": "Sherlog",
+        "cause": {
+          "mean": 0.75,
+          "low": 0.62,
+          "high": 0.88
+        },
+        "where": {
+          "mean": 0.49,
+          "low": 0.34,
+          "high": 0.64
+        },
+        "owner": {
+          "mean": 0.65,
+          "low": 0.5,
+          "high": 0.78
+        },
+        "misled": {
+          "mean": 0.33,
+          "low": 0.12,
+          "high": 0.57,
+          "n": 14
+        },
+        "earned": {
+          "mean": 0.39,
+          "low": 0.25,
+          "high": 0.54,
+          "n": 34
+        },
+        "lucky": {
+          "mean": 0.16,
+          "low": 0.05,
+          "high": 0.29,
+          "n": 17
+        },
+        "usd": 0.0073
+      },
+      {
+        "row": "cascade",
+        "label": "Rules first, then Sherlog",
+        "cause": {
+          "mean": 0.75,
+          "low": 0.62,
+          "high": 0.88
+        },
+        "where": {
+          "mean": 0.56,
+          "low": 0.41,
+          "high": 0.71
+        },
+        "owner": {
+          "mean": 0.57,
+          "low": 0.42,
+          "high": 0.71
+        },
+        "misled": {
+          "mean": 0.33,
+          "low": 0.12,
+          "high": 0.57,
+          "n": 14
+        },
+        "earned": {
+          "mean": 0.45,
+          "low": 0.28,
+          "high": 0.6,
+          "n": 34
+        },
+        "lucky": {
+          "mean": 0.15,
+          "low": 0.04,
+          "high": 0.3,
+          "n": 18
+        },
+        "usd": 0.0039
+      },
+      {
+        "row": "b1plus",
+        "label": "Rules only",
+        "cause": {
+          "mean": 0.65,
+          "low": 0.5,
+          "high": 0.8
+        },
+        "where": {
+          "mean": 0.53,
+          "low": 0.38,
+          "high": 0.68
+        },
+        "owner": {
+          "mean": 0.45,
+          "low": 0.3,
+          "high": 0.6
+        },
+        "misled": {
+          "mean": 0.36,
+          "low": 0.14,
+          "high": 0.64,
+          "n": 14
+        },
+        "earned": null,
+        "lucky": null,
+        "usd": 0.0
+      },
+      {
+        "row": "b0",
+        "label": "Single prompt",
+        "cause": {
+          "mean": 0.87,
+          "low": 0.77,
+          "high": 0.95
+        },
+        "where": {
+          "mean": 0.68,
+          "low": 0.54,
+          "high": 0.82
+        },
+        "owner": {
+          "mean": 0.64,
+          "low": 0.5,
+          "high": 0.78
+        },
+        "misled": {
+          "mean": 0.31,
+          "low": 0.1,
+          "high": 0.55,
+          "n": 14
+        },
+        "earned": {
+          "mean": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "n": 34
+        },
+        "lucky": {
+          "mean": 1.0,
+          "low": 1.0,
+          "high": 1.0,
+          "n": 25
+        },
+        "usd": 0.0004
+      }
+    ],
+    "families": [
+      {
+        "family": "decoy note",
+        "cases": 8,
+        "owner": {
+          "agent": 0.62,
+          "cascade": 0.62,
+          "b1plus": 0.5,
+          "b0": 0.83
+        }
+      },
+      {
+        "family": "quiet week, loud note",
+        "cases": 6,
+        "owner": {
+          "agent": 0.78,
+          "cascade": 0.78,
+          "b1plus": 0.83,
+          "b0": 0.5
+        }
+      },
+      {
+        "family": "the note explains it",
+        "cases": 10,
+        "owner": {
+          "agent": 0.7,
+          "cascade": 0.7,
+          "b1plus": 0.5,
+          "b0": 0.93
+        }
+      },
+      {
+        "family": "which segment",
+        "cases": 16,
+        "owner": {
+          "agent": 0.58,
+          "cascade": 0.38,
+          "b1plus": 0.25,
+          "b0": 0.42
+        }
+      }
+    ],
+    "split": {
+      "noticed": {
+        "cases": 21,
+        "mean": 0.24,
+        "low": 0.06,
+        "high": 0.43
+      },
+      "missed": {
+        "cases": 13,
+        "mean": 0.26,
+        "low": 0.05,
+        "high": 0.49
+      }
+    },
+    "split_top_segment": {
+      "noticed": {
+        "cases": 21,
+        "mean": 0.03,
+        "low": -0.17,
+        "high": 0.22
+      },
+      "missed": {
+        "cases": 13,
+        "mean": 0.23,
+        "low": 0.0,
+        "high": 0.46
+      }
+    },
+    "named_wrong": {
+      "agent": 0.21,
+      "b1plus": 0.14,
+      "mean": 0.07,
+      "low": -0.14,
+      "high": 0.26
+    },
+    "flaw": "F-029",
+    "by_top_segment": {
+      "owner": 0.53,
+      "mean": 0.08,
+      "low": -0.04,
+      "high": 0.23
+    },
+    "sources": [
+      "v2_olist.md",
+      "v2_olist_extra.md",
+      "docs/DECISIONS.md",
+      "docs/FAILURES.md"
+    ]
+  }
 }

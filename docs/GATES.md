@@ -2305,3 +2305,45 @@ alone 85%, a single prompt 53%, Sherlog 86%; the target of +0.15 was missed, a t
 to move it lower; the other review called publishing it the strongest point). The failure log
 keeps its own shorthand, with one line saying so. The preview and the screenshots are
 pictures, so they must be retaken when the scores change (D-085, revisit if).
+
+## Gate 58 — The v2 test: where a model should win (D-086)
+
+**What it does.** Fixes F-027 on the daily grain, then builds and runs a second sealed Olist
+set of 40 cases in which only a messily written note settles the answer, and publishes the
+result against a target written before the cases existed.
+
+**File by file.**
+- `agent/verdicts.py`: `_timing_ok` gains a daily branch. On the daily grain, a start no note
+  announces is the data's first moved day; it fails only if the segment moved after the
+  alert day. Weekly and announced timing are unchanged. Tested in `tests/test_verdicts_timing.py`.
+- `evals/datasets/olist_v2_phrases.yaml`, `evals/phrases.py`: the messy notes. Per dimension
+  (a note must say buyers or sellers), with action lines, loose relative dates, greetings and
+  chatter. `messy_note` gives an entry whose object names no dimension and whose team is no
+  owner. `tests/test_v2_phrases.py` runs every phrase and 300 whole notes through the keyword
+  rule with every segment present: none is read.
+- `evals/templates/v2.py`: the four case types. `note_picks_segment` plants a drop in the
+  overlap of two segments with different owners and checks, with the real put-it-back test,
+  that either one alone explains it; `decoy_note` checks with the real scan that the decoy did
+  not move. `evals/templates/base.py` gains the optional `check(ctx, alert, params)` that
+  makes those two checks possible; `evals/generate.py` calls it.
+- `evals/score.py`: `misled` (on a decoy, the top segment or first owner is not the planted
+  one's; on a quiet case, a false alarm) and `earned` (a right top segment with a passing
+  put-it-back test of exactly that segment; `lucky` is a right answer without one).
+- `evals/runner.py`: the v2 families, the misled/earned/lucky columns and owner by family on
+  a v2 run only; `noticed_split` for D-086's split. `scripts/v2_extra.py` writes the split and
+  the F-029 recount from the run's saved scores.
+- `evals/recipes.py`, `evals/cli.py`, `evals/datasets/olist.yaml`, `.claude/settings.json`:
+  the `v2_shakeout` and sealed `v2` splits, their seeds and plans, and the read ban on the
+  sealed folder.
+
+**Worked example.** The open trial case `v2_shakeout-001` (sealed cases are never opened: a
+drop in revenue from São Paulo sellers to São Paulo buyers;
+the note: "heads up, shipping fees went up for the paulistano shoppers"). Putting back either
+segment brings revenue back, so the numbers alone cannot choose; the note says buyers, so the
+right owner is regional-ops. The rules pick by size; a reader of the note picks the buyers.
+
+**Calls made.** Daily-only F-027 fix kept by a rule written before the re-run (no case moved
+either way). F-028 and F-029 logged, not fixed, because the agent was frozen. The earned score
+and the noticed/missed split were added before sealing, at the owner's go-ahead. The decoy's
+"did not move" uses the scan's own measure, not a fixed 5%. The run was resumed from the cache
+after a session ended.

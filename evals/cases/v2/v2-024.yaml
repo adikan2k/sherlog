@@ -1,0 +1,33 @@
+id: v2-024
+dataset: olist
+split: v2
+template: note_explains
+seed: 20261204:v2:24:3
+redraws: 3
+alert:
+  metric: orders
+  week_start: '2017-05-22'
+params:
+  dimension: payment_type
+  segment: boleto
+  fraction: 0.77
+  note:
+    text: morning all. pagamentos com boletos bancarios had a checkout outage since
+      the weekend, orders just didn't go thru. coffee machine on 3 is fixed btw
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: boleto
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

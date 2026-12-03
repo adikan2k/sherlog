@@ -1,0 +1,33 @@
+id: v2_shakeout-009
+dataset: olist
+split: v2_shakeout
+template: note_explains
+seed: 20261203:v2_shakeout:9:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2018-01-22'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.55
+  note:
+    text: oi pessoal. trucker strike hit quem paga no cartão de crédito hard the other
+      day, deliveries stuck. coffee machine on 3 is fixed btw
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

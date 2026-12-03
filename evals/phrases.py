@@ -143,3 +143,53 @@ def background_named(config: DatasetConfig, owners: dict, seed: int, n: int = 60
     return [
         (e["date"], e["summary"], *pair) for e, _, pair in _draw_background(config, owners, seed, n)
     ]
+
+
+# The v2 cases' messy notes (D-086): evals/datasets/<dataset>_v2_phrases.yaml. B1+'s rule
+# reads none of them (tests/test_v2_phrases.py), and a note names no dimension and no owner.
+MESSY_TEAM = "ops-chat"  # who writes in the chat: never a dimension's owner
+
+
+@functools.cache
+def _messy_bank(dataset: str) -> dict:
+    path = repo_root() / "evals" / "datasets" / f"{dataset}_v2_phrases.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def messy_words(config: DatasetConfig) -> dict[str, dict[str, list[str]]]:
+    """dimension -> segment -> the messy forms a note may use for it."""
+    return {
+        d: {str(s): forms for s, forms in segments.items()}
+        for d, segments in _messy_bank(config.dataset)["messy"].items()
+    }
+
+
+def messy_actions(config: DatasetConfig, kind: str) -> list[str]:
+    """The action lines of one kind: "cuts", "reasons" or "loud" ({who}, {when})."""
+    return _messy_bank(config.dataset)[kind]
+
+
+def messy_phrase(dimension: str, segment: str, rng: random.Random, config: DatasetConfig) -> str:
+    """One messy form for a segment, drawn from the case's seed; KeyError if it has none."""
+    return rng.choice(messy_words(config)[dimension][segment])
+
+
+def messy_text(action: str, who: str, rng: random.Random, config: DatasetConfig) -> str:
+    """The action, about `who`, with a loose date, buried among unrelated chatter."""
+    bank = _messy_bank(config.dataset)
+    line = action.format(who=who, when=rng.choice(bank["when"]))
+    lines = [line, rng.choice(bank["chatter"])]
+    rng.shuffle(lines)
+    return f"{rng.choice(bank['hello'])}. " + ". ".join(lines)
+
+
+def messy_note(week_start, text: str, days_before: int) -> dict:
+    """A change-log entry for a messy note: no dimension in its object, no owner as its team."""
+    return {
+        "date": (week_start - timedelta(days=days_before)).isoformat(),
+        "kind": "business_change",
+        "object": "business:general",
+        "summary": text,
+        "team": MESSY_TEAM,
+        "simulated": True,
+    }

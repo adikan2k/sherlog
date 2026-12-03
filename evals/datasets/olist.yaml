@@ -267,3 +267,20 @@ heldout_plan:
   - {template: injection_changelog, count: 1}
   - {template: missing_day_unlogged, count: 1}
   - {template: duplicate_load_unlogged, count: 1}
+
+# D-086: the v2 test, cases where a messily written note decides the answer. Seeds chosen
+# on 2026-12-03, before any v2 case was drawn, and never a held-out seed. The shake-out is
+# open and read by rules only; the v2 set is sealed and generated once. Its cases may share
+# weeks with dev and held-out cases (F-022, disclosed); they differ in the change planted.
+v2_shakeout_seed: 20261203
+v2_shakeout_plan:
+  - {template: note_picks_segment, count: 8}
+  - {template: note_explains, count: 1}
+  - {template: decoy_note, count: 1}
+  - {template: quiet_loud_note, count: 1}
+v2_seed: 20261204
+v2_plan:
+  - {template: note_picks_segment, count: 16}
+  - {template: note_explains, count: 10}
+  - {template: decoy_note, count: 8}
+  - {template: quiet_loud_note, count: 6}

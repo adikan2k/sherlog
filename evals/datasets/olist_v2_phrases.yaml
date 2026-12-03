@@ -1,0 +1,86 @@
+# SIMULATED: how the v2 cases' change notes are written (decision D-086). Eval-side only;
+# the agent never reads this file, only the notes made from it. Frozen once the v2 shake-out
+# starts (plan task 6): never edited after.
+#
+# The notes are written the way people write in a team chat: Portuguese names, nicknames,
+# typos, a loose date, the line buried among unrelated chatter. B1+'s keyword rule (D-062)
+# must read none of them; tests/test_v2_phrases.py checks every phrase, and the whole notes.
+#
+# messy:    per dimension, so a note says whether it means the buyers or the sellers of a state
+# cuts:     a change that would cut a segment's business ({who}, {when})
+# reasons:  a reason the segment's business dropped ({who}, {when}): the F-027 pattern
+# loud:     a big-sounding change that moves no number ({who}, {when})
+# when:     the date, written loosely
+# hello, chatter: the lines around the note
+messy:
+  customer_state:
+    SP: ["clientes em Sampa", "buyers in Sao Pualo", "the paulistano shoppers"]
+    RJ: ["clientes cariocas", "shoppers in Rio de Janiero"]
+    MG: ["clientes mineiros", "buyers in Minas"]
+    RS: ["clientes gauchos", "buyers down in Porto Alegre"]
+    PR: ["clientes paranaenses", "buyers around Curitba"]
+    SC: ["clientes catarinenses", "buyers around Floripa"]
+    BA: ["clientes baianos", "buyers in Salvadr"]
+    DF: ["clientes em Brasilia", "buyers in Brasília"]
+    ES: ["clientes capixabas", "buyers around Vitoria"]
+    GO: ["clientes goianos", "buyers in Goiania"]
+  seller_state:
+    SP: ["vendedores de Sampa", "our Sao Pualo merchants", "lojistas paulistanos"]
+    RJ: ["vendedores cariocas", "merchants out of Rio de Janiero"]
+    MG: ["vendedores mineiros", "merchants in Minas"]
+    RS: ["vendedores gauchos", "merchants down in Porto Alegre"]
+    PR: ["vendedores paranaenses", "merchants around Curitba"]
+    SC: ["vendedores catarinenses", "merchants around Floripa"]
+    BA: ["vendedores baianos", "merchants in Salvadr"]
+    DF: ["lojistas de Brasilia", "merchants in Brasília"]
+    ES: ["vendedores capixabas", "merchants around Vitoria"]
+    GO: ["vendedores goianos", "merchants in Goiania"]
+  payment_type:
+    credit_card: ["quem paga no cartão de crédito", "folks paying on credt cards"]
+    boleto: ["pagamentos com boletos bancarios", "the bank-slip crowd"]
+    voucher: ["vale-presente redemptions", "people paying w/ gift codes"]
+    debit_card: ["quem paga no débito", "debit-crd customers"]
+  product_category:
+    bed_bath_table: ["cama mesa e banho", "the linens aisle"]
+    health_beauty: ["beleza e saude", "skincare & makeup listings"]
+    sports_leisure: ["esporte e lazer", "gym & outdoor stuff"]
+    furniture_decor: ["moveis e decoracao", "sofas and lamps"]
+    computers_accessories: ["informatica e acessorios", "keyboards & mice listings"]
+    housewares: ["utilidades domesticas", "pots-and-pans listings"]
+    watches_gifts: ["relogios e presentes", "wristwatch listings"]
+    telephony: ["telefonia", "phone cases & chargers"]
+    garden_tools: ["ferramentas de jardim", "lawn and hedge kit"]
+    toys: ["brinquedos", "kids' stuff"]
+    auto: ["automotivo", "car accessories"]
+    cool_stuff: ["coisas legais", "the quirky-gifts listings"]
+    perfumery: ["perfumaria", "scents & colognes"]
+    baby: ["bebes", "nappies and strollers"]
+    electronics: ["eletronicos", "small gadgets & cables"]
+  price_band:
+    "0-50": ["the under-R$50 stuff", "cheapo items (< 50 BRL)"]
+    "50-100": ["the R$50–100 range", "stuff priced 50 to a hundred"]
+    "100-200": ["the R$100–200 tier", "mid-price orders"]
+    "200+": ["big-ticket orders (R$200 and up)", "items north of 200 reais"]
+cuts:
+  - "fyi we turned off frete gratis for {who} {when}"
+  - "heads up, shipping fees went up for {who} ({when})"
+  - "paused the ads 4 {who} {when}, budget's gone"
+  - "switched {who} to the new courier {when}, expect some noise"
+  - "pulled the discount banner on {who} {when}"
+reasons:
+  - "{who} lost a lot of volume {when} bc of the floods, nothing we can do"
+  - "trucker strike hit {who} hard {when}, deliveries stuck"
+  - "{who} had a checkout outage {when}, orders just didn't go thru"
+  - "big storm {when}, {who} basically offline for days"
+loud:
+  - "HUGE relaunch of the app for {who} {when}!!! new colours everywhere"
+  - "massive rebrand for {who} going live {when}"
+  - "we're migrating {who} to the new CRM {when}, big project"
+  - "new loyalty programme for {who} {when}, lots of noise expected"
+when: ["the other day", "a few days ago", "earlier this wk", "since the weekend"]
+hello: ["morning all", "oi pessoal", "quick one", "hey team"]
+chatter:
+  - "standup moved to 10 tomorrow"
+  - "who has the deck for the quarterly review?"
+  - "coffee machine on 3 is fixed btw"
+  - "reminder: timesheets due friday"

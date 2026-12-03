@@ -58,6 +58,14 @@ class CaseScore(BaseModel):
     costly_error: Literal["bug_as_business", "business_as_bug"] | None
     trace_form: str | None = None  # how a traced case's entry names the segment (D-074)
     confidence: str | None = None  # the row's stated confidence, if it states one (D-074)
+    # D-086: on a v2 case whose note misleads (labels.decoy), did the answer follow it? On a
+    # decoy: the top segment or the first owner is not the planted one's. On a quiet case:
+    # a false alarm. None on every other case.
+    misled: bool | None = None
+    # D-086: on a case with a planted segment, the top segment is right AND the record holds
+    # a put-it-back test of exactly that segment that says it explains (all or part). A
+    # right answer without one is a lucky guess. None when nothing was planted.
+    earned: bool | None = None
 
     # D-074: error kinds and triage, each a plain function of the label and the answer.
     # None means "not counted for this case", so the report averages over the right cases.
@@ -68,6 +76,14 @@ class CaseScore(BaseModel):
         if self.label_cause != "no_real_change":
             return None
         return self.b1_cause not in (None, "no_real_change")
+
+    @property
+    def lucky(self) -> bool | None:
+        """D-086: a right top segment that no put-it-back test of its own proved. Counted
+        over right answers only."""
+        if self.earned is None or not self.where_top1:
+            return None
+        return not self.earned
 
     @property
     def missed_change(self) -> bool | None:
@@ -94,6 +110,21 @@ class CaseScore(BaseModel):
         if self.label_cause == "pipeline_data_bug":
             return None
         return self.costly_error == "business_as_bug"
+
+
+PROVEN = ("explains", "explains_part")
+
+
+def _tested(inv: Investigation, pair: tuple[str, str]) -> bool:
+    """Does the record hold a put-it-back test of exactly this one segment that passed?"""
+    for call in inv.tool_calls:
+        ev = inv.evidence.get(call.evidence_id) if call.evidence_id else None
+        if call.tool != "put_it_back" or ev is None or not isinstance(ev.result, dict):
+            continue
+        tested = [(p.get("dimension"), p.get("segment")) for p in call.args.get("pairs", [])]
+        if tested == [pair] and ev.result.get("verdict") in PROVEN:
+            return True
+    return False
 
 
 def score_case(case: Case, inv: Investigation) -> CaseScore:
@@ -148,6 +179,16 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         and answer.confidence in ("high", "medium")
     )
 
+    earned = None
+    if labels.where:
+        earned = top1 and _tested(inv, pairs[0])
+
+    misled = None
+    if labels.decoy and labels.cause_type == "no_real_change":
+        misled = cause not in (None, "no_real_change")  # the false alarm rule
+    elif labels.decoy:
+        misled = not (top1 and owner_ok)
+
     costly = None
     if labels.cause_type == "pipeline_data_bug" and cause in (
         "internal_business_change",
@@ -178,6 +219,8 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         costly_error=costly,
         trace_form=(case.params.get("trace") or {}).get("form"),
         confidence=answer.confidence if answer else None,
+        misled=misled,
+        earned=earned,
     )
 
 

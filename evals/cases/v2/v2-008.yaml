@@ -1,0 +1,38 @@
+id: v2-008
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:8:9
+redraws: 9
+alert:
+  metric: revenue
+  week_start: '2018-04-30'
+params:
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.53
+  named: a
+  note:
+    text: 'oi pessoal. paused the ads 4 lojistas paulistanos since the weekend, budget''s
+      gone. reminder: timesheets due friday'
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

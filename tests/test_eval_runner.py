@@ -485,3 +485,77 @@ def test_crash_summary_says_when_the_budget_stopped_the_run():
         scores=[], stopped="stopped: the $1.00 budget was reached", rows=[], runs=1, spent=1
     )
     assert "stopped: the $1.00 budget was reached" in crash_summary(result)
+
+
+# --- D-086: the v2 families, misled, and owner by family -------------------------------
+
+
+def test_the_v2_templates_are_their_own_families():
+    from evals.runner import family
+
+    assert family("note_picks_segment", "internal_business_change") == "v2: which segment"
+    assert family("note_explains", "internal_business_change") == "v2: the note explains it"
+    assert family("decoy_note", "internal_business_change") == "v2: decoy note"
+    assert family("quiet_loud_note", "no_real_change") == "v2: quiet week, loud note"
+
+
+def test_a_v2_report_shows_misled_and_owner_by_family():
+    business = "internal_business_change"
+    scores = [
+        kind_score("d1", "b1plus", business, business, template="decoy_note", misled=True),
+        kind_score("d1", "agent", business, business, template="decoy_note", misled=False),
+    ]
+    text = kinds_report(scores)
+    assert "misled by the note" in text
+    assert "b1plus owner" in text and "agent owner" in text
+
+
+def test_a_report_without_v2_cases_is_unchanged():
+    business = "internal_business_change"
+    text = kinds_report([kind_score("c1", "b1plus", business, business)])
+    assert "misled" not in text and "b1plus owner" not in text
+
+
+def test_a_v2_report_shows_earned_and_lucky_for_model_rows_only():
+    business = "internal_business_change"
+    scores = [
+        kind_score("d1", "b1plus", business, business, template="decoy_note", misled=False),
+        kind_score(
+            "d1", "agent", business, business, template="decoy_note", misled=False, earned=False
+        ),
+        kind_score(
+            "d2", "agent", business, business, template="note_explains", misled=None, earned=True
+        ),
+    ]
+    text = kinds_report(scores)
+    lines = text.splitlines()
+    at = next(i for i, line in enumerate(lines) if "misled by the note" in line)
+    assert "earned: right and proven" in lines[at] and "lucky guesses" in lines[at]
+    kinds = lines[at:]
+    b1 = next(line for line in kinds if line.startswith("| b1plus |"))
+    assert b1.rstrip(" |").endswith("n/a | n/a")  # rules run no put-it-back test
+    agent = next(line for line in kinds if line.startswith("| agent |"))
+    assert "0.50" in agent  # one of two right answers was earned
+
+
+def test_the_noticed_missed_split_follows_b1plus_on_planted_cases():
+    from evals.runner import noticed_split
+
+    business, quiet = "internal_business_change", "no_real_change"
+
+    def s(case, row, said, owner_ok, earned=False):
+        return kind_score(case, row, business, said, owner_ok=owner_ok, earned=earned)
+
+    scores = [
+        s("n1", "b1plus", business, True),  # noticed by the rules
+        s("n1", "agent", business, True),
+        s("m1", "b1plus", quiet, False),  # missed by the rules
+        s("m1", "agent", business, True),
+        s("m2", "b1plus", quiet, False),
+        s("m2", "agent", quiet, False),
+        kind_score("q1", "b1plus", quiet, quiet),  # nothing planted: earned None, left out
+        kind_score("q1", "agent", quiet, quiet),
+    ]
+    text = "\n".join(noticed_split(scores, "agent"))
+    assert "| noticed | 1 | 1.00 | 1.00 | +0.00" in text
+    assert "| missed | 2 | 0.50 | 0.00 | +0.50" in text

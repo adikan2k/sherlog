@@ -1,0 +1,38 @@
+id: v2-005
+dataset: olist
+split: v2
+template: note_picks_segment
+seed: 20261204:v2:5:9
+redraws: 9
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  dimension_a: price_band
+  segment_a: 0-50
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.76
+  named: a
+  note:
+    text: morning all. coffee machine on 3 is fixed btw. switched the under-R$50 stuff
+      to the new courier since the weekend, expect some noise
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 0-50
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

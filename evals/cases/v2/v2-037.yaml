@@ -1,0 +1,30 @@
+id: v2-037
+dataset: olist
+split: v2
+template: quiet_loud_note
+seed: 20261204:v2:37:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-09-25'
+params:
+  named:
+    dimension: product_category
+    segment: sports_leisure
+  note:
+    text: oi pessoal. coffee machine on 3 is fixed btw. we're migrating esporte e
+      lazer to the new CRM a few days ago, big project
+    days_before: 6
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: product_category
+    segment: sports_leisure
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

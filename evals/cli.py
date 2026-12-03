@@ -273,16 +273,19 @@ def _events_command(args: argparse.Namespace) -> int:
     return 0
 
 
+SPLITS = ["dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2"]  # D-086: the v2 two
+
+
 def already_sealed(split: str, cases_root: Path) -> bool:
     """A sealed split that already holds cases: it is generated once (D-073, D-076)."""
     return split in SEALED and any((cases_root / split).glob("*.yaml"))
 
 
 def open_case_keys(cases_root: Path, dataset: str) -> set[tuple]:
-    """The `case_key` of every case of this dataset in an open split (dev, shake-out): a
-    sealed split may copy none of them (F-022; the final review of D-076, issue 4)."""
+    """The `case_key` of every case of this dataset in an open split (dev, the shake-outs):
+    a sealed split may copy none of them (F-022; the final review of D-076, issue 4)."""
     keys = set()
-    for split in ("dev", "shakeout"):
+    for split in ("dev", "shakeout", "v2_shakeout"):
         for path in sorted((cases_root / split).glob("*.yaml")):
             c = load_case(path)
             if c.dataset == dataset:
@@ -512,9 +515,7 @@ def main(argv: list[str] | None = None) -> int:
 
     generate = commands.add_parser("generate", help="generate the development cases from seeds")
     generate.add_argument("--dataset", required=True)
-    generate.add_argument(
-        "--split", choices=["dev", "heldout", "shakeout", "transfer"], required=True
-    )
+    generate.add_argument("--split", choices=SPLITS, required=True)
     generate.set_defaults(handler=_generate_command)
 
     score = commands.add_parser("score", help="run B1 on every case and print the scoreboard")
@@ -525,7 +526,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = commands.add_parser("eval", help="every row on every case, with intervals (real API)")
     ev.add_argument("--dataset", required=True)
-    ev.add_argument("--split", choices=["dev", "heldout", "shakeout", "transfer"], required=True)
+    ev.add_argument("--split", choices=SPLITS, required=True)
     ev.add_argument(
         "--crash-only",
         action="store_true",
