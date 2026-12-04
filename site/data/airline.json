@@ -123,7 +123,16 @@
      "tool_calls": 13,
      "validity": 1.0,
      "usd": 0.00842074,
-     "seconds": 79.902
+     "seconds": 79.902,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "oo-desk",
+      "verdict": "wrong",
+      "seconds": 1.641
+     },
+     "agreement": {
+      "kind": "overrules"
+     }
     }
    ],
    "log": [
@@ -188,7 +197,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.256
+     "seconds": 1.256,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -574,7 +585,16 @@
      "tool_calls": 15,
      "validity": 1.0,
      "usd": 0.0074341,
-     "seconds": 71.034
+     "seconds": 71.034,
+     "statistics": {
+      "cause": "pipeline data bug",
+      "owner": "data-pipeline",
+      "verdict": "right",
+      "seconds": 1.675
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     }
    ],
    "log": [
@@ -639,7 +659,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.235
+     "seconds": 1.235,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -747,7 +769,16 @@
      "tool_calls": 13,
      "validity": 1.0,
      "usd": 0.00722442,
-     "seconds": 70.563
+     "seconds": 70.563,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "schedule-planning",
+      "verdict": "wrong",
+      "seconds": 1.558
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     }
    ],
    "log": [
@@ -816,7 +847,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.304
+     "seconds": 1.304,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -997,7 +1030,16 @@
      "tool_calls": 11,
      "validity": 1.0,
      "usd": 0.00717916,
-     "seconds": 69.164
+     "seconds": 69.164,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "schedule-planning",
+      "verdict": "wrong",
+      "seconds": 1.682
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     },
     {
      "metric": "late_arrival_rate",
@@ -1020,7 +1062,16 @@
      "tool_calls": 11,
      "validity": 1.0,
      "usd": 0.006500820000000001,
-     "seconds": 69.146
+     "seconds": 69.146,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "schedule-planning",
+      "verdict": "wrong",
+      "seconds": 1.76
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     }
    ],
    "log": [
@@ -1099,7 +1150,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.242
+     "seconds": 1.242,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "cancellation_rate",
@@ -1118,7 +1171,16 @@
      "tool_calls": 15,
      "validity": 1.0,
      "usd": 0.00763624,
-     "seconds": 69.971
+     "seconds": 69.971,
+     "statistics": {
+      "cause": "external event",
+      "owner": "operations-desk",
+      "verdict": "right",
+      "seconds": 1.855
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     },
     {
      "metric": "late_arrival_rate",
@@ -1137,7 +1199,16 @@
      "tool_calls": 15,
      "validity": 1.0,
      "usd": 0.00754444,
-     "seconds": 70.537
+     "seconds": 70.537,
+     "statistics": {
+      "cause": "external event",
+      "owner": "operations-desk",
+      "verdict": "right",
+      "seconds": 2.072
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     }
    ],
    "log": [
@@ -1223,7 +1294,16 @@
      "tool_calls": 11,
      "validity": 1.0,
      "usd": 0.0073168400000000015,
-     "seconds": 69.582
+     "seconds": 69.582,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "network-planning",
+      "verdict": "wrong",
+      "seconds": 1.703
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     },
     {
      "metric": "cancellation_rate",
@@ -1242,7 +1322,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.519
+     "seconds": 1.519,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "late_arrival_rate",
@@ -1261,7 +1343,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.584
+     "seconds": 1.584,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1346,7 +1430,16 @@
      "tool_calls": 14,
      "validity": 1.0,
      "usd": 0.008085519999999999,
-     "seconds": 74.625
+     "seconds": 74.625,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "network-planning",
+      "verdict": "wrong",
+      "seconds": 1.643
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     },
     {
      "metric": "cancellation_rate",
@@ -1365,7 +1458,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.49
+     "seconds": 1.49,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "late_arrival_rate",
@@ -1384,7 +1479,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.564
+     "seconds": 1.564,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1465,7 +1562,16 @@
      "tool_calls": 18,
      "validity": 1.0,
      "usd": 0.00841256,
-     "seconds": 87.465
+     "seconds": 87.465,
+     "statistics": {
+      "cause": "external event",
+      "owner": "operations-desk",
+      "verdict": "right",
+      "seconds": 1.886
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     },
     {
      "metric": "cancellation_rate",
@@ -1484,7 +1590,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.969
+     "seconds": 1.969,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "late_arrival_rate",
@@ -1507,7 +1615,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.363
+     "seconds": 1.363,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1592,7 +1702,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.348
+     "seconds": 1.348,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "cancellation_rate",
@@ -1611,7 +1723,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.593
+     "seconds": 1.593,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1684,7 +1798,16 @@
      "tool_calls": 10,
      "validity": 1.0,
      "usd": 0.00365644,
-     "seconds": 34.331
+     "seconds": 34.331,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "wn-desk",
+      "verdict": "right",
+      "seconds": 1.651
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     }
    ],
    "log": [
@@ -1754,7 +1877,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.344
+     "seconds": 1.344,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1822,7 +1947,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.387
+     "seconds": 1.387,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1890,7 +2017,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.28
+     "seconds": 1.28,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -1996,7 +2125,16 @@
      "tool_calls": 12,
      "validity": 1.0,
      "usd": 0.007407479999999999,
-     "seconds": 71.983
+     "seconds": 71.983,
+     "statistics": {
+      "cause": "external event",
+      "owner": "operations-desk",
+      "verdict": "right",
+      "seconds": 1.783
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     }
    ],
    "log": [
@@ -2065,7 +2203,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.521
+     "seconds": 1.521,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -2134,7 +2274,16 @@
      "tool_calls": 14,
      "validity": 1.0,
      "usd": 0.006962059999999999,
-     "seconds": 67.822
+     "seconds": 67.822,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "wn-desk",
+      "verdict": "right",
+      "seconds": 1.654
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     }
    ],
    "log": [
@@ -2205,7 +2354,16 @@
      "tool_calls": 8,
      "validity": 1.0,
      "usd": 0.00256508,
-     "seconds": 30.396
+     "seconds": 30.396,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "regional-operations",
+      "verdict": "not scored",
+      "seconds": 1.63
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     },
     {
      "metric": "late_arrival_rate",
@@ -2224,7 +2382,16 @@
      "tool_calls": 17,
      "validity": 1.0,
      "usd": 0.007770040000000001,
-     "seconds": 69.476
+     "seconds": 69.476,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "schedule-planning",
+      "verdict": "not scored",
+      "seconds": 1.632
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     }
    ],
    "log": [
@@ -2307,7 +2474,16 @@
      "tool_calls": 16,
      "validity": 1.0,
      "usd": 0.008117919999999999,
-     "seconds": 76.87
+     "seconds": 76.87,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "network-planning",
+      "verdict": "not scored",
+      "seconds": 1.59
+     },
+     "agreement": {
+      "kind": "agrees"
+     }
     },
     {
      "metric": "cancellation_rate",
@@ -2328,7 +2504,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.297
+     "seconds": 1.297,
+     "statistics": null,
+     "agreement": null
     },
     {
      "metric": "late_arrival_rate",
@@ -2351,7 +2529,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.331
+     "seconds": 1.331,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -2436,7 +2616,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.326
+     "seconds": 1.326,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -2502,7 +2684,9 @@
      "tool_calls": 0,
      "validity": null,
      "usd": 0.0,
-     "seconds": 1.322
+     "seconds": 1.322,
+     "statistics": null,
+     "agreement": null
     }
    ],
    "log": [
@@ -2643,7 +2827,16 @@
      "tool_calls": 9,
      "validity": 1.0,
      "usd": 0.0054735999999999995,
-     "seconds": 58.216
+     "seconds": 58.216,
+     "statistics": {
+      "cause": "internal business change",
+      "owner": "schedule-planning",
+      "verdict": "false alarm",
+      "seconds": 1.614
+     },
+     "agreement": {
+      "kind": "no answer"
+     }
     }
    ],
    "log": [
@@ -2776,7 +2969,7 @@
   "false alarm": 1
  },
  "statistics": {
-  "run": "r001",
+  "run": "r004",
   "tally": {
    "right": 15,
    "wrong": 6,
