@@ -194,3 +194,20 @@ targets:
 # D-091: the wider view's likely-cause columns, the ones the v3 cases plant in. Never
 # `is_late` or order status (results of a change), never a hand-written column.
 v3_cause_columns: [installments_band, review_score, weight_band, freight_band]
+
+# D-091: the open shake-out, read by rules only, and the sealed v3 set. Both seeds were
+# chosen and written into D-091 before either split was generated.
+v3_shakeout_seed: 20261204
+v3_shakeout_plan:
+  - {template: new_column, count: 3}
+  - {template: new_column_note, count: 3}
+  - {template: hand_column, count: 2}
+  - {template: decoy_column_note, count: 2}
+  - {template: quiet_week, count: 2}
+v3_seed: 20261205
+v3_plan:
+  - {template: new_column, count: 8}
+  - {template: new_column_note, count: 8}
+  - {template: hand_column, count: 8}
+  - {template: decoy_column_note, count: 8}
+  - {template: quiet_week, count: 8}

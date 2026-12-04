@@ -78,8 +78,10 @@ def test_all_templates_are_registered():
 
 
 # real_event cases are written by hand and never drawn (D-069); the v2 templates need a
-# messy phrase file, which the toy shop lacks: tests/test_templates_v2.py draws them
+# messy phrase file, which the toy shop lacks: tests/test_templates_v2.py draws them. The v3
+# templates also need cause columns off the hand list: tests/test_v3_templates.py draws them
 V2 = {"note_picks_segment", "note_explains", "decoy_note", "quiet_loud_note"}
+V2 |= {"new_column", "new_column_note", "hand_column", "decoy_column_note", "quiet_week"}
 
 
 @pytest.mark.parametrize("name", sorted(set(TEMPLATES) - {"real_event"} - V2))

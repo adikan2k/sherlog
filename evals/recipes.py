@@ -39,7 +39,9 @@ class Labels(BaseModel):
 class Case(BaseModel):
     id: str
     dataset: str
-    split: Literal["dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2"]
+    split: Literal[
+        "dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2", "v3_shakeout", "v3"
+    ]
     template: str
     seed: str  # the case's own seed; random.Random(seed) always draws the same values
     redraws: int = 0  # how many draws failed their self-check before this one

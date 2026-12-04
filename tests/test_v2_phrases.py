@@ -101,3 +101,63 @@ def test_messy_phrase_comes_from_the_case_seed():
 def test_a_segment_with_no_messy_form_is_refused():
     with pytest.raises(KeyError):
         messy_phrase("seller_state", "AC", random.Random(1), olist())
+
+
+# --- olist_wide (D-091): Olist's phrases plus the four cause columns ----------------------
+
+WIDE_CAUSES = ("installments_band", "review_score", "weight_band", "freight_band")
+
+
+def olist_wide():
+    return load_config(paths.dataset_dir("olist_wide"))
+
+
+def _every_wide_segment(config) -> list:
+    """`_every_segment`, with the cause columns scanned too, as the scan and pick rows do."""
+    found = _every_segment(config)
+    names = sorted({s.segment for s in found})
+    return found + [seg(d, s) for d in WIDE_CAUSES for s in names]
+
+
+WIDE_MESSY = [
+    (d, s, words)
+    for d, segments in messy_words(olist_wide()).items()
+    for s, forms in segments.items()
+    for words in forms
+]
+
+
+def test_olist_wide_has_olists_messy_forms_and_every_cause_column_segment():
+    wide, base = messy_words(olist_wide()), messy_words(olist())
+    assert {d: v for d, v in wide.items() if d not in WIDE_CAUSES} == base
+    assert set(wide["installments_band"]) == {"1", "2-3", "4-6", "7-10", "11+"}
+    assert set(wide["review_score"]) == {"1", "2", "3", "4", "5"}
+    assert set(wide["weight_band"]) == {"0-300g", "300g-1kg", "1-3kg", "3-10kg", "10kg+"}
+    assert set(wide["freight_band"]) == {"0-10", "10-15", "15-20", "20-30", "30+"}
+    forms = [f for d in WIDE_CAUSES for fs in wide[d].values() for f in fs]
+    assert all(len(fs) >= 2 for d in WIDE_CAUSES for fs in wide[d].values())
+    assert not any(c.isdigit() for f in forms for c in f)
+
+
+@pytest.mark.parametrize(("dimension", "segment", "words"), WIDE_MESSY)
+def test_the_keyword_rule_reads_no_olist_wide_phrase(dimension, segment, words):
+    config = olist_wide()
+    found = _every_wide_segment(config)
+    for kind in ("cuts", "reasons", "loud"):
+        for action in messy_actions(config, kind):
+            text = action.format(who=words, when="the other day")
+            assert linked_pairs(text, found, config) == [], text
+
+
+def test_the_keyword_rule_reads_no_whole_olist_wide_note():
+    config = olist_wide()
+    found = _every_wide_segment(config)
+    words = messy_words(config)
+    rng = random.Random(11)
+    for _ in range(300):
+        dimension = rng.choice(sorted(words))
+        segment = rng.choice(sorted(words[dimension]))
+        who = messy_phrase(dimension, segment, rng, config)
+        kind = rng.choice(["cuts", "reasons", "loud"])
+        text = messy_text(rng.choice(messy_actions(config, kind)), who, rng, config)
+        assert linked_pairs(text, found, config) == [], text

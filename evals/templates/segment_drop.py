@@ -16,14 +16,15 @@ MIN_SEGMENT_SHARE = 0.05  # only segments with at least 5% of the week are plant
 FRACTION_RANGE = (0.3, 0.8)
 
 
-def draw(env: DrawEnv) -> tuple[Alert, dict]:
+def draw(env: DrawEnv, dimensions: list[str] | None = None) -> tuple[Alert, dict]:
+    """A metric, a week and a big segment of one of `dimensions` (default: the metric's own)."""
     metrics = [name for name, m in env.config.metrics.items() if m.kind != "ratio"]
     metric = env.config.metrics[env.rng.choice(metrics)]
     weeks = env.weeks(metric.name)
     if not weeks:
         raise DrawError(f"no week a case may be planted in for {metric.name}")
     week = env.rng.choice(weeks)
-    dimension = env.rng.choice(metric.dimensions)
+    dimension = env.rng.choice(dimensions if dimensions is not None else metric.dimensions)
 
     segments, _ = segment_totals(env.base_con, metric, dimension, week, week + timedelta(days=7))
     total = sum(num for num, _ in segments.values())
