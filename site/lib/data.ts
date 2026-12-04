@@ -131,6 +131,13 @@ export type V2 = {
   named_wrong: { agent: number | null; b1plus: number | null; mean: number; low: number; high: number };
   flaw: string;
   by_top_segment: { owner: number | null; mean: number; low: number; high: number };
+  // D-088: the plain SQL agent, one run on these cases; its reading applied by code
+  free_sql: {
+    reading: "structure wins" | "as well" | "loss" | "mixed";
+    vs_agent: Record<"where" | "owner", { mean: number; low: number; high: number }>;
+    named_wrong: Record<"free_sql" | "agent" | "b1plus", number | null>;
+    validity: number | null;
+  };
   sources: string[];
 };
 

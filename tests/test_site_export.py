@@ -673,7 +673,7 @@ def test_the_site_names_methods_in_plain_words_and_shows_no_codes():  # D-085
 
 def test_v2_reads_the_committed_report():  # D-086
     v2 = export._v2()
-    assert [r["row"] for r in v2["rows"]] == ["agent", "cascade", "b1plus", "b0"]
+    assert [r["row"] for r in v2["rows"]][:4] == ["agent", "cascade", "b1plus", "b0"]
     agent = v2["rows"][0]
     assert agent["label"] == "Sherlog" and agent["owner"]["mean"] == 0.65
     assert agent["earned"]["mean"] == 0.39 and agent["lucky"]["mean"] == 0.16
@@ -705,3 +705,20 @@ def test_v2_reads_the_committed_report():  # D-086
         "low": -0.14,
         "high": 0.26,
     }
+
+
+def test_v2_has_the_free_sql_row_and_its_reading():  # D-088
+    v2 = export._v2()
+    assert [r["row"] for r in v2["rows"]] == ["agent", "cascade", "b1plus", "b0", "free_sql"]
+    plain = v2["rows"][-1]
+    assert plain["label"] == "Plain SQL agent"
+    assert plain["where"]["mean"] == 0.72 and plain["owner"]["mean"] == 0.72
+    assert plain["earned"] is None and plain["misled"]["mean"] == 0.76
+    fs = v2["free_sql"]
+    assert fs["reading"] == "loss"
+    assert fs["vs_agent"]["where"] == {"mean": 0.23, "low": 0.01, "high": 0.43}
+    assert fs["vs_agent"]["owner"] == {"mean": 0.07, "low": -0.12, "high": 0.26}
+    assert fs["named_wrong"] == {"free_sql": 0.76, "agent": 0.21, "b1plus": 0.14}
+    assert fs["validity"] == 0.78
+    assert "v2_free_sql.md" in v2["sources"]
+    assert all(f["owner"]["free_sql"] is not None for f in v2["families"])

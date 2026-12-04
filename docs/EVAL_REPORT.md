@@ -9,6 +9,13 @@ built for the one job a model can do and rules cannot, reading a messily written
 
 ## The short version
 
+- **A plain SQL agent beats Sherlog on v2's answers (D-088), and is fooled far more often.**
+  A model with read-only SQL, the same notes and documents, and none of Sherlog's structure
+  finds where the change happened 0.72 of the time against Sherlog's 0.49, +0.23 [+0.01, +0.43];
+  owner +0.07 [-0.12, +0.26]. By the rule written before its one run, that is a loss, published
+  first. It wins by following the note: on the decoy and quiet cases it named a wrong cause
+  0.76 of the time, against Sherlog's 0.21 and the rules' 0.14. None of its answers is proven
+  by a test. Details below.
 - **v2 (the fair test for the model): target and guard met as written; neither survives a
   closer count.** On 40 sealed cases where only a messy note settles the answer, the agent
   beats the rules on owner by +0.20 [+0.08, +0.34] (target: +0.10). Counted by its report's
@@ -104,6 +111,43 @@ reverted (`evals/results/d087_dev_tried.md`).
 Disclosed: the run stopped at 75 of 400 runs when a session ended and was resumed with the
 same command; every finished run replayed from the cache unchanged. v2 cases may share weeks
 with dev and held-out cases (F-022); they differ in the change planted.
+
+## The free-SQL baseline on v2 (one run, D-088)
+
+Source: `evals/results/v2_free_sql.md` (scores in `v2_free_sql_scores.jsonl`), built by
+`scripts/free_sql_v2.py`. The row was built on 20 dev cases, fixed once (F-030), frozen at
+tag `free-sql-freeze`, then run once on the 40 v2 cases, 3 runs each, for $0.36. The other
+rows are the v2 run's saved scores, not re-run.
+
+**What it is.** A plain SQL agent, the kind an engineer builds in an afternoon: the same model,
+the same guard (one SELECT, allowed tables, LIMIT, timeout), and the same reading material as
+Sherlog's model (the alert and its move, the metric's definition and versions, the table
+layout, the change-log entries in the window, document search, the dashboard's query). No
+baseline verdict, no scan, no hypotheses, no put-it-back test, no adjudicator. Code routes its
+owner, as for the single prompt.
+
+| row | where top 1 | owner | cause type | named a wrong cause (decoy and quiet) | validity | $ / investigation |
+|---|---|---|---|---|---|---|
+| free_sql | 0.72 [0.60, 0.84] | 0.72 [0.59, 0.83] | 0.78 [0.67, 0.88] | 0.76 | 0.78 | 0.0030 |
+| agent | 0.49 [0.34, 0.64] | 0.65 [0.50, 0.78] | 0.75 [0.62, 0.88] | 0.21 | 1.00 | 0.0073 |
+| b0 | 0.68 [0.54, 0.82] | 0.64 [0.50, 0.78] | 0.87 [0.77, 0.95] | 0.31 | 0.78 | 0.0004 |
+| b1plus | 0.53 [0.38, 0.68] | 0.45 [0.30, 0.60] | 0.65 [0.50, 0.80] | 0.14 | n/a | 0.0000 |
+
+- **The reading, as written before the run: a loss.** Against the agent: where +0.23
+  [+0.01, +0.43], owner +0.07 [-0.12, +0.26], cause type +0.02 [-0.14, +0.18]. Against the
+  agent counted by its report's top segment (F-029), owner +0.18 [-0.03, +0.38].
+- **It follows the note.** Owner right by kind of case: which segment 0.98, the note explains
+  it 0.97, decoy note 0.17, quiet week with a loud note 0.33 (the agent: 0.58, 0.70, 0.62,
+  0.78). Where the note is right it wins; where the note is a decoy it is fooled.
+- **Validity is not the agent's measure.** 0.78 is the single prompt's measure: its typed
+  numbers against what it was shown. The agent's 1.00 is cited evidence re-run by the
+  adjudicator. The two are not compared.
+- **Limits decided nothing:** 119 of 120 runs answered on their own, 1 at the step limit, none
+  abstained. Median latency 18.8 s against the agent's 75.4 s.
+- **What it means.** On cases built so that a note settles the answer, Sherlog's caution costs
+  it right answers when the note is honest, and saves it when the note is a decoy. Its claim
+  over a plain SQL agent is not better answers on v2; it is that it is fooled less and that
+  its answers are proven.
 
 ## The rows
 

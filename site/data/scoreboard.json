@@ -766,6 +766,34 @@
           "n": 25
         },
         "usd": 0.0004
+      },
+      {
+        "row": "free_sql",
+        "label": "Plain SQL agent",
+        "cause": {
+          "mean": 0.78,
+          "low": 0.67,
+          "high": 0.88
+        },
+        "where": {
+          "mean": 0.72,
+          "low": 0.6,
+          "high": 0.84
+        },
+        "owner": {
+          "mean": 0.72,
+          "low": 0.59,
+          "high": 0.83
+        },
+        "misled": {
+          "mean": 0.76,
+          "low": 0.64,
+          "high": 0.88,
+          "n": 14
+        },
+        "earned": null,
+        "lucky": null,
+        "usd": 0.003
       }
     ],
     "families": [
@@ -776,7 +804,8 @@
           "agent": 0.62,
           "cascade": 0.62,
           "b1plus": 0.5,
-          "b0": 0.83
+          "b0": 0.83,
+          "free_sql": 0.17
         }
       },
       {
@@ -786,7 +815,8 @@
           "agent": 0.78,
           "cascade": 0.78,
           "b1plus": 0.83,
-          "b0": 0.5
+          "b0": 0.5,
+          "free_sql": 0.33
         }
       },
       {
@@ -796,7 +826,8 @@
           "agent": 0.7,
           "cascade": 0.7,
           "b1plus": 0.5,
-          "b0": 0.93
+          "b0": 0.93,
+          "free_sql": 0.97
         }
       },
       {
@@ -806,7 +837,8 @@
           "agent": 0.58,
           "cascade": 0.38,
           "b1plus": 0.25,
-          "b0": 0.42
+          "b0": 0.42,
+          "free_sql": 0.98
         }
       }
     ],
@@ -852,9 +884,31 @@
       "low": -0.04,
       "high": 0.23
     },
+    "free_sql": {
+      "reading": "loss",
+      "vs_agent": {
+        "where": {
+          "mean": 0.23,
+          "low": 0.01,
+          "high": 0.43
+        },
+        "owner": {
+          "mean": 0.07,
+          "low": -0.12,
+          "high": 0.26
+        }
+      },
+      "named_wrong": {
+        "free_sql": 0.76,
+        "agent": 0.21,
+        "b1plus": 0.14
+      },
+      "validity": 0.78
+    },
     "sources": [
       "v2_olist.md",
       "v2_olist_extra.md",
+      "v2_free_sql.md",
       "docs/DECISIONS.md",
       "docs/FAILURES.md"
     ]

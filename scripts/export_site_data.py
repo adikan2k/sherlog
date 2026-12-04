@@ -35,6 +35,7 @@ from agent.summary import cause_ids
 from evals.cli import _build
 from evals.recipes import load_case
 from evals.score import score_case
+from scripts.free_sql_v2 import READINGS
 
 SPLIT = "dev"  # every story is a development case: thresholds were tuned on this split
 DATASET = "olist"
@@ -73,6 +74,7 @@ V2_EXTRA = RESULTS / "v2_olist_extra.md"  # scripts/v2_extra.py: the split and F
 # D-086: the agent had to beat B1+ on v2 owner by this margin, its interval above 0.
 TARGET_V2_OWNER = 0.10
 V2_ROWS = ("agent", "cascade", "b1plus", "b0")
+V2_FREE_SQL = RESULTS / "v2_free_sql.md"  # D-088: the plain SQL agent, one run on v2
 FAILURES = repo_root() / "docs" / "FAILURES.md"
 LICENSES = repo_root() / "LICENSE-DATA.md"
 
@@ -88,6 +90,13 @@ ROWS = {
     ),
     "b0": ("Single prompt", "one model call over a weekly table"),
     "adtributor": ("Adtributor", "a classic root-cause method from the research literature"),
+}
+# rows run on v2 only (D-088): not on the held-out cases, so not in ROWS
+V2_ONLY = {
+    "free_sql": (
+        "Plain SQL agent",
+        "a model with read-only SQL and the same notes, and no other structure",
+    ),
 }
 WRONG_NUMBER = {"pipeline_data_bug", "dashboard_logic_bug"}
 
@@ -643,20 +652,7 @@ def _v2() -> dict:
             for p in _table(V2, "comparison")
             if p["comparison"] == "agent vs b1plus" and p["score"] == "owner"
         )
-        rows = [
-            {
-                "row": key,
-                "label": ROWS[key][0],
-                "cause": _interval(main[key]["cause"]),
-                "where": _interval(main[key]["where top 1"]),
-                "owner": _interval(main[key]["owner"]),
-                "misled": _interval(kinds[key]["misled by the note"]),
-                "earned": _interval(kinds[key]["earned: right and proven"]),
-                "lucky": _interval(kinds[key]["lucky guesses (of right answers)"]),
-                "usd": _number(main[key]["$ / investigation"]),
-            }
-            for key in V2_ROWS
-        ]
+        rows = [_v2_row(key, main[key], kinds[key]) for key in V2_ROWS]
         families = [
             {
                 "family": f["family"].removeprefix("v2: "),
@@ -683,6 +679,11 @@ def _v2() -> dict:
         # the final review (I1): misled counting only an answer that names a cause
         wrong = {r["row"]: r for r in parse_md_table(text, "row | named a wrong cause")}
     misled = {r["row"]: r["misled"]["mean"] for r in rows}
+    plain_row, plain = _free_sql()
+    rows.append(plain_row)
+    by_family = plain.pop("families")
+    for f in families:
+        f["owner"]["free_sql"] = by_family.get(f["family"])
     return {
         "target": {"value": TARGET_V2_OWNER, "source": "docs/DECISIONS.md"},
         "cases": int(main["agent"]["cases"]),
@@ -703,8 +704,61 @@ def _v2() -> dict:
             "owner": _number(top["owner"]),
             **_diff(top["vs b1plus [95% interval]"]),
         },
-        "sources": [V2.name, V2_EXTRA.name, "docs/DECISIONS.md", "docs/FAILURES.md"],
+        "free_sql": plain,
+        "sources": [
+            V2.name,
+            V2_EXTRA.name,
+            V2_FREE_SQL.name,
+            "docs/DECISIONS.md",
+            "docs/FAILURES.md",
+        ],
     }
+
+
+def _v2_row(key: str, main: dict, kinds: dict) -> dict:
+    return {
+        "row": key,
+        "label": {**ROWS, **V2_ONLY}[key][0],
+        "cause": _interval(main["cause"]),
+        "where": _interval(main["where top 1"]),
+        "owner": _interval(main["owner"]),
+        "misled": _interval(kinds["misled by the note"]),
+        "earned": _interval(kinds["earned: right and proven"]),
+        "lucky": _interval(kinds["lucky guesses (of right answers)"]),
+        "usd": _number(main["$ / investigation"]),
+    }
+
+
+def _free_sql() -> tuple[dict, dict]:
+    """The plain SQL agent's v2 row, and its comparison with the agent under D-088's
+    reading, from its report (scripts/free_sql_v2.py)."""
+    with _reading(V2_FREE_SQL):
+        text = V2_FREE_SQL.read_text(encoding="utf-8")
+        main = {r["row"]: r for r in parse_md_table(text, "row | cases")}["free_sql"]
+        kinds = {r["row"]: r for r in parse_md_table(text, "row | triage")}["free_sql"]
+        pairs = {
+            r["score"]: _diff(r["difference"])
+            for r in parse_md_table(text, "comparison")
+            if r["comparison"] == "free_sql vs agent"
+        }
+        wrong = {r["row"]: r for r in parse_md_table(text, "row | named a wrong cause")}
+        fams = {
+            f["family"].removeprefix("v2: "): _number(f["free_sql owner"])
+            for f in parse_md_table(text, "family | cases")
+        }
+        line = next(ln for ln in text.splitlines() if ln.startswith("Reading (D-088): "))
+        verdict = next(k for k, v in READINGS.items() if line.startswith(f"Reading (D-088): {v}"))
+    plain = {
+        "reading": verdict,
+        "vs_agent": {"where": pairs["where top 1"], "owner": pairs["owner"]},
+        "named_wrong": {
+            row: _number(wrong[row]["named a wrong cause"])
+            for row in ("free_sql", "agent", "b1plus")
+        },
+        "validity": (_interval(main["validity"]) or {}).get("mean"),
+        "families": fams,
+    }
+    return _v2_row("free_sql", main, kinds), plain
 
 
 def _kinds(triage: dict) -> list[dict]:
