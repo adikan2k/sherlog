@@ -328,3 +328,26 @@ decided, what surprised me.
   +0.07), and named a wrong cause on 0.76 of decoy and quiet runs against the agent's 0.21.
   Published first on the scoreboard and in the README. Spent on D-088: $0.58.
 - Final review (a fresh reviewer): one code fix (an unclosed quote crashed a run; no effect on v2, 0 errors), run endings now counted by the report script, and three wording fixes (validity measures in separate columns, Sherlog does not read the dashboard query, 'leads' only when the interval is above zero). Nine minor points deferred.
+
+## 2026-12-03 (rules first on the site, D-089)
+
+- Each story page shows the rules' answer and time first, then Sherlog's report with "agrees",
+  "overrules" or "no answer"; each paid airline day shows the statistics-only answer first.
+  Cost $0; no change to `agent/`, the CLI or the MCP tool.
+- Stories: the strike, the unit jump and the currency switch agree with the rules; the
+  promotion overrules them (same cause type, but Sherlog routes to `payments` where the rules
+  said `marketplace`). The rules take 45 to 55 s on Olist.
+- The story logs' stage timings changed on re-export. The D-087 re-check overwrote these runs;
+  after its revert they were rebuilt from the saved model replies (run files written 17:28 to
+  18:54 on 3 December), and the published timings came from runs whose replies were also served
+  from the cache. Every log line's text and every answer is unchanged; only the times moved, and
+  the card's times come from the same traces as the log.
+- Sherlog's total time is not shown: the final review found that the trace never records the
+  cache flag (`agent/graph.py` sums usage without it), so the first guard could not fire, and
+  stages that wrote 485 to 2,729 tokens in 2 to 49 ms prove these replies were replayed. The
+  export now treats a stage that wrote model output in under 1 s as replayed. Recording the
+  flag in the trace is a change to `agent/`, left for its own decision.
+- Airline: a fresh model-off replay at current code, `r004` (same days and planted fault as
+  `r002`), replaces `r001` as the statistics run. Its tally is unchanged: 15 right, 6 wrong,
+  4 not scored, 1 false alarm. All 17 paid investigations (on 14 days) matched: agrees 10, no answer 6, overrules 1.
+  On 27 December and 3 January the statistics alone were right where Sherlog abstained.

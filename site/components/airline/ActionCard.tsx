@@ -2,7 +2,8 @@
 // its answer, where it was routed, and how it scored against the answers written before
 // the run (D-082, D-084). All text and numbers come from site/data/airline.json.
 import { type Action, metricLabel } from "@/lib/airline";
-import { capital, usd } from "@/lib/format";
+import type { Agreement } from "@/lib/data";
+import { capital, secs, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SCORE: Record<string, string> = {
@@ -10,6 +11,13 @@ const SCORE: Record<string, string> = {
   wrong: "Wrong",
   "not scored": "Not scored",
   "false alarm": "False alarm",
+};
+
+// D-089: Sherlog's answer against the statistics-only answer for the same day and metric
+const AGREEMENT: Record<Agreement, string> = {
+  agrees: "Sherlog agrees with the statistics alone",
+  overrules: "Sherlog overrules the statistics alone",
+  "no answer": "Sherlog declined to name a cause",
 };
 
 function Tag({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
@@ -28,6 +36,7 @@ function Tag({ children, strong }: { children: React.ReactNode; strong?: boolean
 export function ActionCard({ a }: { a: Action }) {
   const paid = a.kind === "paid";
   const named = a.pairs.length ? ` · ${a.pairs.join(", ")}` : "";
+  const s = a.statistics;
   return (
     <article className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6">
       <div className="flex flex-wrap gap-2">
@@ -36,6 +45,24 @@ export function ActionCard({ a }: { a: Action }) {
           {metricLabel(a.metric)} · incident {a.incident}
         </Tag>
       </div>
+      {s && (
+        <div className="rounded-md border border-border px-4 py-3">
+          <p className="font-mono text-[11px] tracking-wider text-dim uppercase">
+            Statistics alone · {secs(s.seconds)} · no model
+          </p>
+          <p className="mt-1 text-sm">
+            {capital(s.cause)}
+            {s.owner && (
+              <span className="text-muted-foreground">
+                {" "}
+                → {s.owner} <span className="text-dim">(simulated owners file)</span>
+              </span>
+            )}
+            {s.verdict && <span className="text-dim"> · {SCORE[s.verdict]}</span>}
+          </p>
+        </div>
+      )}
+
       <div>
         <p className="text-sm text-muted-foreground">Why: {a.reason}</p>
         <h3
@@ -46,6 +73,16 @@ export function ActionCard({ a }: { a: Action }) {
         >
           {a.abstained ? "No answer: it abstained" : `${capital(a.cause)}${named}`}
         </h3>
+        {a.agreement && (
+          <p
+            className={cn(
+              "mt-2 text-sm",
+              a.agreement.kind === "overrules" ? "font-semibold text-primary" : "text-muted-foreground",
+            )}
+          >
+            {AGREEMENT[a.agreement.kind]}
+          </p>
+        )}
       </div>
 
       {a.what_changed && (

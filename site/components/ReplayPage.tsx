@@ -3,6 +3,7 @@
 import { Hero } from "@/components/Hero";
 import { InvestigationLog } from "@/components/InvestigationLog";
 import { MetricGraph } from "@/components/MetricGraph";
+import { RulesCard } from "@/components/RulesCard";
 import { ScoreStrip } from "@/components/ScoreStrip";
 import { Section } from "@/components/Section";
 import { StorySwitcher } from "@/components/StorySwitcher";
@@ -16,6 +17,7 @@ export function ReplayPage({ r }: { r: Replay }) {
       <StorySwitcher current={r.slug} />
       <Hero r={r} />
       <Section id="replay" label="The investigation" title="What moved, and what Sherlog did">
+        <RulesCard r={r} />
         <div className="grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:gap-16">
           <div className="lg:sticky lg:top-8 lg:self-start">
             <MetricGraph r={r} />

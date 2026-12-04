@@ -2,7 +2,7 @@
 run and nothing else. Every number and every line of text the page shows is written here by
 code; the page only formats.
 
-    uv run python -m scripts.export_airline_data --run r002 [--statistics-run r001]
+    uv run python -m scripts.export_airline_data --run r002 [--statistics-run r004]
 
 Verdicts use the expected answers written into D-082 before any full run
 (`scripts.replay_report`), the same rules as docs/REPLAY_REPORT.md.
@@ -18,6 +18,7 @@ from pathlib import Path
 from agent import paths
 from agent.config import DatasetConfig, load_config
 from replay.changed import changed_text
+from scripts.export_site_data import agreement_kind
 from scripts.replay_report import EXPECTED, NOT_SCORED, score
 
 DATASET = "airline"
@@ -157,6 +158,20 @@ def _log(d: dict, actions: list[dict], config: DatasetConfig) -> list[str]:
     return out
 
 
+def _pair(a: dict, s: dict | None) -> dict:
+    """A paid action with the statistics-only answer for its day and metric (D-089); None
+    for a statistics-only action, or when the statistics run has no such action."""
+    if a["kind"] != "paid" or s is None:
+        return {**a, "statistics": None, "agreement": None}
+
+    def side(x: dict) -> str | None:
+        return None if x["abstained"] else x["cause"]
+
+    stats = {k: s[k] for k in ("cause", "owner", "verdict", "seconds")}
+    kind = agreement_kind(side(s), s["owner"], side(a), a["owner"])
+    return {**a, "statistics": stats, "agreement": {"kind": kind}}
+
+
 def tally(actions: list[dict], kind: str | None = None) -> dict[str, int]:
     out = {"right": 0, "wrong": 0, "not scored": 0, "false alarm": 0}
     for a in actions:
@@ -167,9 +182,17 @@ def tally(actions: list[dict], kind: str | None = None) -> dict[str, int]:
 
 def build(run_dir: Path, config: DatasetConfig, statistics_dir: Path | None = None) -> dict:
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
+    has_stats = statistics_dir is not None and (statistics_dir / "days.jsonl").is_file()
+    by_day = {}  # the statistics run's actions, by day and metric
+    if has_stats:
+        for d in _lines(statistics_dir / "days.jsonl"):
+            for a in d["actions"]:
+                by_day[(d["day"], a["metric"])] = _action(statistics_dir, a)
     days, every = [], []
     for d in _lines(run_dir / "days.jsonl"):
-        actions = [_action(run_dir, a) for a in d["actions"]]
+        actions = [
+            _pair(_action(run_dir, a), by_day.get((d["day"], a["metric"]))) for a in d["actions"]
+        ]
         every += actions
         metrics = {}
         for name, m in d["metrics"].items():
@@ -204,13 +227,8 @@ def build(run_dir: Path, config: DatasetConfig, statistics_dir: Path | None = No
     paid = [a for a in every if a["kind"] == "paid"]
     totals = run["totals"]
     statistics = None
-    if statistics_dir is not None and (statistics_dir / "days.jsonl").is_file():
-        only = [
-            _action(statistics_dir, a)
-            for d in _lines(statistics_dir / "days.jsonl")
-            for a in d["actions"]
-        ]
-        statistics = {"run": statistics_dir.name, "tally": tally(only)}
+    if has_stats:
+        statistics = {"run": statistics_dir.name, "tally": tally(list(by_day.values()))}
     return {
         "run": {
             "id": run["run_id"],

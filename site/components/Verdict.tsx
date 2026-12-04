@@ -1,5 +1,7 @@
 import { ApproveButton } from "@/components/ApproveButton";
 import type { Replay } from "@/lib/data";
+import { secs } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const NUMBER: Record<Replay["verdict"]["number"], string> = {
   right: "No: it is right",
@@ -14,6 +16,17 @@ export function Verdict({ r }: { r: Replay }) {
       <div className="flex flex-col gap-5">
         <p className="font-display text-4xl leading-[1.05] font-bold text-balance [font-stretch:80%] sm:text-5xl">
           <span className="text-primary">{v.label}:</span> {v.text}.
+        </p>
+        <p className="text-base leading-relaxed text-muted-foreground">
+          {r.seconds === null ? "Sherlog's report: " : `Sherlog's report, ${secs(r.seconds)} in all: `}
+          <span
+            className={cn(
+              r.agreement.kind === "overrules" ? "font-semibold text-primary" : "text-foreground",
+            )}
+          >
+            {r.agreement.text}
+          </span>
+          .
         </p>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
           <dt className="font-mono text-xs text-dim uppercase">Number wrong?</dt>

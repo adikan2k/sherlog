@@ -50,6 +50,9 @@ export const monthLabel = (iso: string) =>
 export const duration = (ms: number) =>
   ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
 
+/** 52.65 -> "53 s"; 1.64 -> "1.6 s" (D-089: the rules' and Sherlog's times) */
+export const secs = (s: number) => (s < 10 ? `${s.toFixed(1)} s` : `${Math.round(s)} s`);
+
 /** "olist" -> "Olist" */
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

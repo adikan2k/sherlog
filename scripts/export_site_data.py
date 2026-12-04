@@ -25,11 +25,13 @@ import duckdb
 import yaml
 
 from agent.config import DatasetConfig, load_config
+from agent.context import open_context
 from agent.graph import _message
 from agent.metrics import week_of, weekly_series
 from agent.paths import base_db, context_src_dir, data_dir, repo_root
 from agent.record import Investigation
 from agent.report import VERDICTS
+from agent.runner import run_b1
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 from agent.summary import cause_ids
 from evals.cli import _build
@@ -837,6 +839,89 @@ def _event(story: Story) -> dict | None:
     return {"name": event["name"], "start": str(event["start"]), "source": event["source"]}
 
 
+# D-089: the stages the rules alone run (agent/runner.py STAGES), in a story's own trace
+RULE_STAGES = (
+    "baseline",
+    "changes",
+    "validate",
+    "reconcile",
+    "scan",
+    "attribute",
+    "classify",
+    "route",
+    "answer",
+)
+
+
+def rules_answer(inv: Investigation) -> dict:
+    """What the rules alone said: cause type, its name, first segment and first owner."""
+    a = inv.answer
+    cause = a.cause_type if a else None
+    pair = a.pairs[0] if a and a.pairs else None
+    return {
+        "cause_type": cause,
+        "label": _type_name(cause) if cause else "No cause named",
+        "segment": f"{pair.dimension} = {pair.segment}" if pair else None,
+        "owner": a.owners[0] if a and a.owners else None,
+    }
+
+
+# A live model call that writes output cannot return this fast. The trace does not record
+# the cache flag (agent/graph.py sums usage without it), so this is how a stage whose replies
+# came from the disk cache is recognised (final review of D-089).
+LIVE_CALL_MIN_MS = 1000
+
+
+def _replayed(line: dict) -> bool:
+    """True when this stage's model replies were not live calls."""
+    usage = line.get("usage") or {}
+    if usage.get("cached"):
+        return True
+    return usage.get("output_tokens", 0) > 0 and (line.get("ms") or 0) < LIVE_CALL_MIN_MS
+
+
+def trace_seconds(trace: list[dict], nodes: tuple[str, ...] | None = None) -> float | None:
+    """Seconds spent in a saved trace up to the approval pause: in the stages named, or in
+    the whole log. None when a stage or its time is missing, or, for the whole log, when a
+    model reply came from the disk cache (its time is then not real)."""
+    lines = []
+    for line in trace:
+        lines.append(line)
+        if line["node"] == "approve":
+            break
+    if nodes is not None:
+        lines = [x for x in lines if x["node"] in nodes]
+        if {x["node"] for x in lines} != set(nodes):
+            return None
+    elif any(_replayed(x) for x in lines):
+        return None
+    if any(x.get("ms") is None for x in lines):
+        return None
+    return sum(x["ms"] for x in lines) / 1000
+
+
+def agreement_kind(
+    rules_cause: str | None, rules_owner: str | None, cause: str | None, owner: str | None
+) -> str:
+    """Agrees, overrules or no answer (Sherlog abstained): decided in code (D-089)."""
+    if cause is None:
+        return "no answer"
+    return "agrees" if (rules_cause, rules_owner) == (cause, owner) else "overrules"
+
+
+def agreement(rules: dict, verdict: dict) -> dict:
+    """Whether Sherlog's verdict agrees with the rules' answer, and what changed if not."""
+    owner = verdict["owners"][0] if verdict["owners"] else None
+    kind = agreement_kind(rules["cause_type"], rules["owner"], verdict["cause_type"], owner)
+    if kind == "agrees":
+        return {"kind": kind, "text": "agrees with the rules"}
+    if kind == "no answer":
+        return {"kind": kind, "text": "declined to name a cause"}
+    said = rules["label"] + (f", {rules['owner']}" if rules["owner"] else "")
+    says = verdict["label"] + (f", {owner}" if owner else "")
+    return {"kind": kind, "text": f"overrules the rules: they said {said}; Sherlog says {says}"}
+
+
 def _replay(story: Story, runs_dir: Path, n: int) -> dict:
     runs = [runs_dir / f"{story.case}_agent_r{k}.json" for k in range(n)]
     trace_file = runs_dir / "traces" / f"{runs[0].stem}.jsonl"
@@ -862,6 +947,9 @@ def _replay(story: Story, runs_dir: Path, n: int) -> dict:
         real = case.template == "real_event"
         db = base_db(DATASET) if real else built.db_path
         config = load_config(built.config_dir)
+        # the rules alone on the same built case, opened as the eval opens it (D-089)
+        with open_context(built.db_path, config, built.context_dir, built.dashboards_dir) as ctx:
+            rules_inv = run_b1(case.alert, ctx)
     with _reading(db), duckdb.connect(str(db), read_only=True) as con:
         series = weekly_window(con, config, raw["alert"]["metric"], week, WEEKS_BEFORE, WEEKS_AFTER)
     with _reading(run_file):
@@ -869,15 +957,25 @@ def _replay(story: Story, runs_dir: Path, n: int) -> dict:
             "slug": story.slug,
             "name": story.name,
             "real": real,
-            **_replay_data(raw, inv, story, runs, others, trace_file, trace, series),
+            **_replay_data(raw, inv, story, runs, others, trace_file, trace, series, rules_inv),
         }
 
 
-def _replay_data(raw, inv, story, runs, others, trace_file, trace, series) -> dict:
+def _replay_data(raw, inv, story, runs, others, trace_file, trace, series, rules_inv) -> dict:
     cause = raw["answer"]["cause_type"]
     b = raw["baseline"]
     answer = raw["answer"]
     rise = b["change_as"] == "relative" and b["change"] >= TIMES
+    verdict = {
+        "cause_type": cause,
+        "number": number_is(cause),
+        "label": _type_name(cause),
+        "text": VERDICTS[cause].split(" -- ")[1],
+        "owners": answer["owners"],
+        "routing_reason": raw["routing"]["reason"],
+        "confidence": answer["confidence"],
+    }
+    rules = {**rules_answer(rules_inv), "seconds": trace_seconds(trace, RULE_STAGES)}
     return {
         "source": {
             "case": story.case,
@@ -904,15 +1002,10 @@ def _replay_data(raw, inv, story, runs, others, trace_file, trace, series) -> di
         "event": _event(story),
         "log": log_lines(raw, trace),
         "suspects": suspects(raw, raw["evidence"]),
-        "verdict": {
-            "cause_type": cause,
-            "number": number_is(cause),
-            "label": _type_name(cause),
-            "text": VERDICTS[cause].split(" -- ")[1],
-            "owners": answer["owners"],
-            "routing_reason": raw["routing"]["reason"],
-            "confidence": answer["confidence"],
-        },
+        "verdict": verdict,
+        "rules": rules,  # D-089: the rules' answer, first on the page
+        "agreement": agreement(rules, verdict),
+        "seconds": trace_seconds(trace),  # Sherlog's whole log
         "message": _message(inv),
         "counts": {
             "checks": len(raw["checks"]),

@@ -1,6 +1,7 @@
 // The airline page's only data: site/data/airline.json, written by
 // scripts/export_airline_data.py from one saved replay run (D-084). Nothing here is typed.
 import airlineJson from "@/data/airline.json";
+import type { Agreement } from "@/lib/data";
 import { count, share } from "@/lib/format";
 
 export type Verdict = "right" | "wrong" | "not scored" | "false alarm";
@@ -24,6 +25,9 @@ export type Action = {
   validity: number | null;
   usd: number;
   seconds: number;
+  // D-089: on a paid action, the statistics-only answer for the same day and metric
+  statistics: { cause: string; owner: string | null; verdict: Verdict | null; seconds: number } | null;
+  agreement: { kind: Agreement } | null;
 };
 
 export type DayMetric = {

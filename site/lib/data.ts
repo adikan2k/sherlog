@@ -53,7 +53,19 @@ export type Replay = {
   };
   message: string;
   counts: { checks: number; checks_passed: number; tool_calls: number; loop_steps: number };
+  // D-089: what the rules alone said, first; times from the run's own trace (null: not real)
+  rules: {
+    cause_type: string | null;
+    label: string;
+    segment: string | null;
+    owner: string | null;
+    seconds: number | null;
+  };
+  agreement: { kind: Agreement; text: string };
+  seconds: number | null; // Sherlog's whole log
 };
+
+export type Agreement = "agrees" | "overrules" | "no answer";
 
 export type Replays = {
   // the cases every run got fully right with high confidence, which the stories come from
