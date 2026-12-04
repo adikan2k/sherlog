@@ -923,7 +923,7 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Next try, rule written now, before any re-run:** the same change is judged on the next sealed set (gameplan step 5), with owner counted by the report's top segment in both arms. It is kept only if runs going right to wrong on owner or where are no more than runs going wrong to right, and no family loses more than one run. F-028's lookup may be split out and judged alone on the airline replay.
 - **Blind test (2026-12-04, the sealed v4 set, D-092; `evals/results/v4_olist.md`): kept.** The rule was the one written above, with owner counted by the report's top segment in both arms, over 174 paired runs.
   - 12 runs went from wrong to right, 0 from right to wrong, and no family lost a run.
-  - Agent, arm A against arm B: where top 1 0.79 against 0.84, owner 0.84 against 0.87. On the 16 "which segment" cases, the runs right on cause and where went from 0.67 to 0.85.
+  - Agent, arm A against arm B: where top 1 0.79 against 0.84. Owner, counted by the report's top segment, 0.80 against 0.87 (as scored, 0.84 against 0.87). On the 16 "which segment" cases, the runs right on cause and where went from 0.67 to 0.85.
   - Commit `7791643` was re-applied without its docs. The replay from the reply cache cost $0.01.
   - F-028's lookup came in with it and was not judged alone.
 
@@ -1082,7 +1082,12 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Error analysis (the one round): no change.**
     - Every sign has a plain reason: rival explanations lower it; agreement, a cited note, strength and D-036's "high" raise it.
     - `own_test` is off its usual value in only 3% of runs, so the rule allows dropping it. It is kept because its rare value, a named segment whose own put-it-back fails, is the decoy failure v4 tests, and the penalty shrinks its weight. The cost, if that is wrong, is one poorly estimated weight.
-    - **The worst misses:** "no real change" said with high confidence on a week where a change was planted but the total stayed inside its band (dev-001, dev-007), and two segment answers with a wrong top segment (dev-012, dev-108). No feature sees a change the band missed. That is a limit to report, not a fault to fix here.
+    - **The worst misses (corrected after the final review):**
+      - Confident false alarms: a segment named on a quiet week. dev-072 (p 0.97) has nothing planted; dev-108 is a red-herring note.
+      - "No real change" said with high confidence on weeks where a change was planted but the total stayed inside its band (dev-001, dev-007).
+      - One wrong top segment (dev-012).
+      
+      No feature sees a quiet week the agent mistook for a change, or a change the band missed. That is a limit to report, not a fault to fix here.
 - **The shake-out (2026-12-04, `evals/results/v4_shakeout_olist.md`, 12 open cases, rules only, $0):**
   - Every template drew, and the run had no errors.
   - The stricter decoy check: the two decoy draws took 1 and 23 redraws. The generator does not record which check refused a draw, so how many of those were the new put-it-back refusal is not known.

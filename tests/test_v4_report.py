@@ -114,10 +114,24 @@ def test_the_report_states_no_spend_from_scores():
     assert "Spent" not in report(a, a, RATES, {})
 
 
-def test_level_rates_come_from_the_frozen_file_at_the_tag_when_it_is_gone():
-    """D-092 removes calibration.yaml when the number is not shown; the report is still
-    re-run with the exact rates frozen at v4-freeze."""
-    from scripts.v4_report import frozen_rates
+def test_level_rates_come_from_the_committed_frozen_copy():  # final review I1
+    """D-092 removes calibration.yaml when the number is not shown; the report re-runs with
+    the exact rates frozen at v4-freeze, from a copy committed with the results (a fresh
+    clone or CI has no tag)."""
+    from scripts.v4_report import FROZEN, frozen_rates
 
-    rates = frozen_rates("olist", tag="v4-freeze")
+    assert FROZEN.name == "v4_frozen_calibration.yaml" and FROZEN.is_file()
+    rates = frozen_rates()
     assert set(rates) == {"medium", "high"} and abs(rates["medium"] - 4 / 11) < 1e-12
+
+
+def test_each_arm_states_where_and_owner_both_ways():  # final review I2
+    a = [
+        _lead("x1", 0, True, True, "note_picks_segment").model_copy(
+            update={"b1_where": "region = north", "b1_owners": ["payments"]}
+        ),
+        _lead("x2", 0, True, False, "note_picks_segment"),
+    ]
+    text = report(a, a, RATES, {"region": "regional-sales"})
+    assert "| arm A | 0.50 | 1.00 | 0.50 |" in text  # where, owner as scored, by top segment
+    assert "| arm B | 0.50 | 1.00 | 0.50 |" in text

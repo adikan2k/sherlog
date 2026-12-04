@@ -93,7 +93,7 @@ The cases:
 | calibration error (guard 0.10) | 0.078, met | 0.113, failed |
 | answers under 0.5 / all wrong | 17 of 171 / yes | 10 of 171 / yes |
 | right at 80% coverage: the number / "high" only | 0.88 / 0.79 | 0.91 / 0.85 |
-| agent where top 1, owner | 0.79, 0.84 | 0.84, 0.87 |
+| agent where top 1; owner by the report's top segment (as scored) | 0.79; 0.80 (0.84) | 0.84; 0.87 (0.87) |
 
 - **Reading, applied by the script: "The number beats the levels" on arm A.** D-087 was
   kept, so the number also had to pass on arm B. It failed the guard there, by being too
@@ -108,8 +108,8 @@ The cases:
 - **Limits:**
   - One dataset.
   - The number was fitted on cases where every rule was tuned.
-  - It cannot see a change the band missed: its worst open misses were confident "no real
-    change" answers on planted weeks.
+  - Its worst open misses were confident ones it cannot see coming: a segment named on a
+    quiet week (a false alarm), and "no real change" on a planted week the band missed.
   - On the 4 plain drops the agent was right in 4 of 12 runs.
 
 ## v3: who picks the columns to scan (40 sealed cases, run once, D-091)

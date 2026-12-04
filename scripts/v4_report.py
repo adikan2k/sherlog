@@ -10,7 +10,6 @@ re-applied, replayed from the reply cache. Families come from each score's templ
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -178,6 +177,16 @@ def _calibration_block(name: str, scores: list[RunScore], rates: dict[str, float
     return [*lines, ""]
 
 
+def _answers_row(name: str, scores: list[RunScore], owners: dict[str, str]) -> str:
+    runs = [s for s in scores if s.row == AGENT]
+    recount = owner_by_top_segment(runs, owners)
+    n = max(1, len(runs))
+    return (
+        f"| {name} | {sum(s.where_top1 for s in runs) / n:.2f} | "
+        f"{sum(s.owner_ok for s in runs) / n:.2f} | {sum(s.owner_ok for s in recount) / n:.2f} |"
+    )
+
+
 def report(
     scores_a: list[RunScore],
     scores_b: list[RunScore],
@@ -209,6 +218,13 @@ def report(
         "",
         *_calibration_block("arm A (the agent at v4-freeze; the reading)", scores_a, level_rates),
         *_calibration_block("arm B (D-087 re-applied; reported)", scores_b, level_rates),
+        "## The agent's answers in each arm (mean over runs)",
+        "",
+        "| arm | where top 1 | owner, as scored | owner, by the report's top segment |",
+        "|---|---|---|---|",
+        _answers_row("arm A", scores_a, owners),
+        _answers_row("arm B", scores_b, owners),
+        "",
         "## Quiet weeks (reported, not targeted)",
         "",
         "| row | false-alarm rate [95% interval] |",
@@ -240,17 +256,14 @@ def _load(path: Path) -> list[RunScore]:
     ]
 
 
-def frozen_rates(dataset: str, tag: str = "v4-freeze") -> dict[str, float]:
-    """The level rates frozen at the tag, read from git: D-092 removes the file when the
-    number is not shown, and the report must still re-run with the exact rates."""
-    text = subprocess.run(
-        ["git", "show", f"{tag}:semantic/{dataset}/calibration.yaml"],
-        capture_output=True,
-        text=True,
-        check=True,
-        cwd=paths.repo_root(),
-    ).stdout
-    return Calibrator.model_validate(yaml.safe_load(text)).level_rates
+FROZEN = paths.repo_root() / "evals" / "results" / "v4_frozen_calibration.yaml"
+
+
+def frozen_rates(path: Path = FROZEN) -> dict[str, float]:
+    """The level rates frozen at v4-freeze, from the copy committed with the results: D-092
+    removes semantic/<dataset>/calibration.yaml when the number is not shown, and a fresh
+    clone has no tag to read it from (final review)."""
+    return Calibrator.model_validate(yaml.safe_load(path.read_text(encoding="utf-8"))).level_rates
 
 
 def main(argv: list[str]) -> int:
@@ -259,7 +272,7 @@ def main(argv: list[str]) -> int:
         (paths.context_src_dir(dataset) / "owners.yaml").read_text(encoding="utf-8")
     )["dimensions"]
     cal = load_calibration(dataset)
-    rates = cal.level_rates if cal else frozen_rates(dataset)
+    rates = cal.level_rates if cal else frozen_rates()
     print(report(_load(Path(path_a)), _load(Path(path_b)), rates, owners), end="")
     return 0
 

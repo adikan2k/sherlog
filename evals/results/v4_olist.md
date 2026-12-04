@@ -84,6 +84,13 @@ Under 0.5 (would read inconclusive): 10 of 171 runs; the rest are right 0.91 of 
 | business, no trace | 12 | 0.53 | 0.33 |
 | pipeline_data_bug | 12 | 0.82 | 1.00 |
 
+## The agent's answers in each arm (mean over runs)
+
+| arm | where top 1 | owner, as scored | owner, by the report's top segment |
+|---|---|---|---|
+| arm A | 0.79 | 0.84 | 0.80 |
+| arm B | 0.84 | 0.87 | 0.87 |
+
 ## Quiet weeks (reported, not targeted)
 
 | row | false-alarm rate [95% interval] |
