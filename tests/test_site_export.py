@@ -854,3 +854,24 @@ def test_agreement_compares_first_owners_and_says_what_changed():  # Review Focu
         "kind": "no answer",
         "text": "declined to name a cause",
     }
+
+
+def test_v3_reads_the_committed_report():  # D-091
+    v3 = export._v3()
+    assert v3["reading"] == "scan beats pick" and v3["cases"] == 40
+    assert v3["primary"] == {"mean": -0.36, "low": -0.53, "high": -0.21, "n": 32}
+    assert v3["target"] == {"value": 0.10, "source": "docs/DECISIONS.md"}
+    assert v3["hand_guard"] == {"mean": -0.29, "low": -0.54, "high": -0.08, "n": 8, "met": False}
+    assert v3["quiet_guard"] == {"pick": 0.25, "scan": 0.25, "met": True}
+    rows = {r["row"]: r for r in v3["rows"]}
+    assert list(rows) == ["b1plus_scan", "b1plus_pick", "b1plus", "agent_pick"]
+    assert (
+        rows["b1plus_scan"]["where"]["mean"] == 0.68
+        and rows["b1plus_scan"]["owner"]["mean"] == 0.68
+    )
+    assert rows["b1plus_pick"]["where"]["mean"] == 0.38 and rows["b1plus"]["where"]["mean"] == 0.33
+    assert rows["agent_pick"]["reported_only"] and not rows["b1plus_pick"]["reported_only"]
+    assert all(r["label"] and r["note"] for r in rows.values())
+    assert v3["held"] == {"runs": 37, "of": 96} and v3["fallbacks"] == {"runs": 0, "of": 120}
+    assert v3["sources"] == ["v3_olist_wide.md", "docs/DECISIONS.md"]
+    assert export._scoreboard()["v3"] == v3

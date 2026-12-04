@@ -31,6 +31,15 @@ export default function ScoreboardPage() {
   const rules2 = v2.rows.find((r) => r.row === "b1plus")!;
   const plain = v2.rows.find((r) => r.row === "free_sql")!;
   const fs = v2.free_sql;
+  const v3 = s.v3;
+  const scan3 = v3.rows.find((r) => r.row === "b1plus_scan")!;
+  const pick3 = v3.rows.find((r) => r.row === "b1plus_pick")!;
+  const hand3 = v3.rows.find((r) => r.row === "b1plus")!;
+  const verdict3 = {
+    "pick beats scan": "the model's pick wins.",
+    "pick ties scan": "a tie: the model's pick does no better.",
+    "scan beats pick": "a loss for the model's pick, published first.",
+  }[v3.reading];
   const verdict = {
     "structure wins": "Sherlog's structure wins on answers.",
     "as well": "it answers as well as Sherlog.",
@@ -56,7 +65,9 @@ export default function ScoreboardPage() {
         change happened {score(plain.where!.mean)} of the time against Sherlog&apos;s{" "}
         {score(agent2.where!.mean)}: {verdict} But it named a wrong cause on the decoy and quiet
         cases {score(fs.named_wrong.free_sql!)} of the time, against Sherlog&apos;s{" "}
-        {score(fs.named_wrong.agent!)}.
+        {score(fs.named_wrong.agent!)}. On a third sealed set, letting the model choose which columns
+        to break a number down by found where the change happened {score(pick3.where!.mean)} of the
+        time; code scanning every usable column, {score(scan3.where!.mean)}: {verdict3}
       </PageHeader>
 
       <Section
@@ -287,6 +298,90 @@ export default function ScoreboardPage() {
         </ul>
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Sources: {v2.sources.join(", ")}.
+        </p>
+      </Section>
+
+      <Section
+        label="Who picks the columns"
+        title="The model's pick against code's scan"
+        intro={
+          <>
+            A person used to write down which columns Sherlog may break a number down by. Some
+            products let a model choose them instead, per alert. On {v3.cases} sealed cases, most
+            with the change planted in a column nobody wrote down, code profiled the table and kept
+            every usable column; the model then picked from that list before any scan. The bar, set
+            before the cases existed: the pick beats scanning the whole list on where by{" "}
+            {diff(v3.target.value)}, without losing ground on the hand-picked columns or raising more
+            false alarms.
+          </>
+        }
+      >
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          The result is {verdict3} On where, the pick minus the whole list is{" "}
+          {diff(v3.primary.mean)} (interval {diff(v3.primary.low)} to {diff(v3.primary.high)},{" "}
+          {v3.primary.n} cases with a planted change). On the cases planted in a hand-picked
+          column it {v3.hand_guard.met ? "held its ground" : "also did worse than the hand list"} (
+          {diff(v3.hand_guard.mean)}, interval {diff(v3.hand_guard.low)} to{" "}
+          {diff(v3.hand_guard.high)}). On quiet weeks both raised a false alarm{" "}
+          {v3.quiet_guard.pick === v3.quiet_guard.scan
+            ? `${share(v3.quiet_guard.pick, 0)} of the time.`
+            : `${share(v3.quiet_guard.pick, 0)} and ${share(v3.quiet_guard.scan, 0)} of the time.`}{" "}
+          The model kept the column the change was planted in on {v3.held.runs} of {v3.held.of}{" "}
+          runs, and never fell back to the whole list. Scanning the whole list beat the hand list by
+          finding changes in columns nobody wrote down: {score(scan3.where!.mean)} against{" "}
+          {score(hand3.where!.mean)}.
+        </p>
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="sticky left-0 z-10 bg-background text-dim">Method</TableHead>
+              <TableHead className="text-dim">Where</TableHead>
+              <TableHead className="text-dim">Owner</TableHead>
+              <TableHead className="text-dim">Kind of cause</TableHead>
+              <TableHead className="text-right text-dim">Cost per investigation</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {v3.rows.map((r) => (
+              <TableRow
+                key={r.row}
+                className={cn("border-border hover:bg-card", r.row === "b1plus_scan" && "bg-card")}
+              >
+                <TableCell
+                  className={cn(
+                    "sticky left-0 z-10 min-w-36 py-4 whitespace-normal sm:min-w-56",
+                    r.row === "b1plus_scan" ? "bg-card" : "bg-background",
+                  )}
+                >
+                  <p className={cn("font-semibold", r.row === "b1plus_scan" && "text-primary")}>
+                    {r.label}
+                    {r.reported_only && (
+                      <span className="ml-2 rounded-sm border border-border px-1.5 py-0.5 font-mono text-[10px] font-normal tracking-wider text-dim uppercase">
+                        reported only
+                      </span>
+                    )}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{r.note}</p>
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.where} strong />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.owner} />
+                </TableCell>
+                <TableCell>
+                  <Interval v={r.cause} />
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {r.usd === null ? "n/a" : usd(r.usd)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
+          Sources: {v3.sources.join(", ")}. The owners of the new columns are simulated.
         </p>
       </Section>
 

@@ -117,6 +117,18 @@ row's own put-it-back test of it passed; the rules run no such test.
 - **A single prompt matches the agent on owner** without proving any answer, and raised a
   false alarm on half the quiet weeks.
 
+### v3: who picks the columns to scan
+
+**A loss for the model, published first.** Someone has to say which columns a number may be
+broken down by; some products let a model choose them per alert. On a third sealed set of 40
+cases (Olist through wider views, most changes planted in a column nobody wrote down), code
+that profiles the table and scans every usable column found where the change happened 0.68
+of the time. Letting the model pick up to six columns first: 0.38 (-0.36 [-0.53, -0.21] on
+the planted cases, against a target of +0.10). The hand-written list: 0.33. The model kept
+the right column in 37 of 96 runs: before it sees any number, it reaches for the familiar
+ones unless a note names another. So column choice stays with code, and a new dataset no
+longer needs a hand-written list (D-091, `docs/EVAL_REPORT.md`).
+
 ## What makes it different
 
 Most analytics agents ask a model to read the data and write an answer. Sherlog lets the

@@ -114,6 +114,7 @@ export type Scoreboard = {
   latency: { median_s: number | null; p95_s: number | null; source: string };
   sources: string[];
   v2: V2;
+  v3: V3;
 };
 
 // D-086: the fair test for the model, where only a messily written note settles the answer.
@@ -150,6 +151,30 @@ export type V2 = {
     named_wrong: Record<"free_sql" | "agent" | "b1plus", number | null>;
     validity: number | null;
   };
+  sources: string[];
+};
+
+// D-091: who picks the columns to scan, the model or code; its reading applied by code
+type Diff = { mean: number; low: number; high: number; n: number };
+export type V3 = {
+  reading: "pick beats scan" | "pick ties scan" | "scan beats pick";
+  target: { value: number; source: string };
+  cases: number;
+  primary: Diff;
+  hand_guard: Diff & { met: boolean };
+  quiet_guard: { pick: number; scan: number; met: boolean };
+  rows: {
+    row: string;
+    label: string;
+    note: string;
+    reported_only: boolean;
+    cause: Interval;
+    where: Interval;
+    owner: Interval;
+    usd: number | null;
+  }[];
+  held: { runs: number; of: number };
+  fallbacks: { runs: number; of: number };
   sources: string[];
 };
 

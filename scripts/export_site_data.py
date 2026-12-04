@@ -77,6 +77,24 @@ V2_EXTRA = RESULTS / "v2_olist_extra.md"  # scripts/v2_extra.py: the split and F
 TARGET_V2_OWNER = 0.10
 V2_ROWS = ("agent", "cascade", "b1plus", "b0")
 V2_FREE_SQL = RESULTS / "v2_free_sql.md"  # D-088: the plain SQL agent, one run on v2
+V3 = RESULTS / "v3_olist_wide.md"  # D-091: who picks the columns to scan, run once
+TARGET_V3_LEAD = 0.10  # D-091: the pick had to beat the scan on where top 1 by this much
+# the v3 rows, in the order the scoreboard shows them, in plain words (D-085)
+V3_ROWS = {
+    "b1plus_scan": (
+        "Rules, every usable column",
+        "code profiles the table and scans every column worth cutting by",
+    ),
+    "b1plus_pick": (
+        "Rules, the model's columns",
+        "the model picks up to six columns per alert; the same rules scan them",
+    ),
+    "b1plus": ("Rules, hand-picked columns", "the five columns a person wrote down"),
+    "agent_pick": (
+        "Sherlog, the model's columns",
+        "the full agent on the model's pick, once per case; reported, not part of the test",
+    ),
+}
 FAILURES = repo_root() / "docs" / "FAILURES.md"
 LICENSES = repo_root() / "LICENSE-DATA.md"
 
@@ -635,6 +653,7 @@ def _scoreboard() -> dict:
         },
         "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["docs/DECISIONS.md"],
         "v2": _v2(),
+        "v3": _v3(),
     }
 
 
@@ -714,6 +733,65 @@ def _v2() -> dict:
             "docs/DECISIONS.md",
             "docs/FAILURES.md",
         ],
+    }
+
+
+_GUARD = re.compile(r"(?P<cell>[+-]\d\.\d\d \[[+-]\d\.\d\d, [+-]\d\.\d\d\]) over (?P<n>\d+) cases")
+
+
+def _bullet(text: str, start: str) -> str:
+    return next(ln for ln in text.splitlines() if ln.startswith(start))
+
+
+def _over(line: str) -> dict:
+    """'... -0.36 [-0.53, -0.21] over 32 cases ...' -> {mean, low, high, n}."""
+    m = _GUARD.search(line)
+    return {**_diff(m["cell"]), "n": int(m["n"])}
+
+
+def _v3() -> dict:
+    """The v3 test (D-091), from its report (scripts/v3_report.py), reading first."""
+    with _reading(V3):
+        text = V3.read_text(encoding="utf-8")
+        main = {r["row"]: r for r in parse_md_table(text, "row | cases")}
+        reading = _bullet(text, "Reading (D-091): ").removeprefix("Reading (D-091): ")
+        reading = reading.split(".")[0]
+        hand = _bullet(text, "- Hand guard")
+        quiet = re.search(
+            r"b1plus_pick (?P<pick>\d\.\d\d), b1plus_scan (?P<scan>\d\.\d\d)",
+            _bullet(text, "- Quiet guard"),
+        )
+        held = re.search(r"in (\d+) of (\d+) runs", _bullet(text, "- The picks held"))
+        fell = re.search(r"in (\d+) of (\d+) runs", _bullet(text, "- The pick fell back"))
+        rows = [
+            {
+                "row": key,
+                "label": label,
+                "note": note,
+                "reported_only": key == "agent_pick",
+                "cause": _interval(main[key]["cause"]),
+                "where": _interval(main[key]["where top 1"]),
+                "owner": _interval(main[key]["owner"]),
+                "usd": _number(main[key]["$ / investigation"]),
+            }
+            for key, (label, note) in V3_ROWS.items()
+            if key in main
+        ]
+    return {
+        "reading": reading,
+        "target": {"value": TARGET_V3_LEAD, "source": "docs/DECISIONS.md"},
+        "cases": int(main["b1plus_scan"]["cases"]),
+        "primary": _over(_bullet(text, "- Primary")),
+        "hand_guard": {**_over(hand), "met": hand.rstrip(".").endswith("met")},
+        "quiet_guard": {
+            "pick": float(quiet["pick"]),
+            "scan": float(quiet["scan"]),
+            "met": float(quiet["pick"]) <= float(quiet["scan"]),
+        },
+        "rows": rows,
+        "held": {"runs": int(held[1]), "of": int(held[2])},
+        "fallbacks": {"runs": int(fell[1]), "of": int(fell[2])},
+        "sources": [V3.name, "docs/DECISIONS.md"],
     }
 
 

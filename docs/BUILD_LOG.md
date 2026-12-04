@@ -378,3 +378,18 @@ decided, what surprised me.
   segment in 4 of 6 new-column cases; the hand list in none). Cut-offs unchanged. Open
   where-top-1: hand 0.17, scan 0.75, pick 0.28. Tagged `v3-freeze`. Next: the owner adds the
   deny rule for `evals/cases/v3/**`, then the sealed set is generated and run once.
+
+## 2026-12-04 (D-091: the sealed v3 run, and publishing it)
+
+- The owner added the deny rule for `evals/cases/v3/**`. Budget check: $1.46 of the $5 cap
+  spent through D-088, plus $0.01 on the shake-out. (The reply cache holds about $17.94 of
+  replies over the project's life, mostly from 30 Nov and 1 Dec, before that cap was set.)
+- 40 sealed cases generated (count only) and run once: rows `b1plus`, `b1plus_scan`,
+  `b1plus_pick` x3, every run completed, $0.04. Reading, applied by the script committed
+  before the run: **scan beats pick**. Where top 1: scan 0.68, pick 0.38, hand list 0.33;
+  primary -0.36 [-0.53, -0.21]; hand guard failed (-0.29); quiet guard met (0.25 each).
+- The main run cost under $0.20, so `agent_pick` (built test-first while the main run ran)
+  ran once per case: 0.38 on where, -0.01 against the pick row, $0.27. D-091 total: $0.32.
+- Published: D-091 Result, `docs/EVAL_REPORT.md` v3 section, README, the scoreboard's new
+  section (the loss first), Gate 62, F-031 (the chat-line leak the phrase test caught) and
+  F-032 (the pick misses the planted column). The site needs a redeploy to show it.

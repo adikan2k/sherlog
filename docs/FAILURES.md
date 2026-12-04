@@ -303,3 +303,20 @@ once a fix is approved.
 - **Fix:** results are shown to 6 significant digits, the rounding Sherlog's own prompts use (D-052). The prompt now says what an object is in Sherlog's words, lists the tables, and shows the metric's dashboard query text. That one input is not what Sherlog's model gets (its tools return the dashboard's numbers and a reconcile verdict, not the query); it is the plain agent's way to see the dashboard at all. v2 has no dashboard cases, so it cannot have moved the v2 result. Both test-first. Reasoning misses were left alone: they belong to the baseline.
 - **Before / after (the same 20 dev cases, one run each):** where top 1 0.45 -> 0.65, owner 0.55 -> 0.65, cause type 0.70 -> 0.70, false causes 0.05 -> 0.15, validity 0.86 -> 0.83, $0.12 -> $0.08 (`free_sql_slice2.md`). The second slice replayed from the cache with every score the same and $0.00 spent.
 - **What it taught me:** a baseline gets the same care as the system it is compared with. The first slice was handicapped by two things Sherlog had long fixed for itself; publishing it would have been a strawman.
+
+### F-031 Two chat lines in the v3 notes would have been read as review scores
+
+- **What broke:** the v3 notes reuse Olist's v2 chat phrases. Two of them hold a bare digit: "paused the ads 4 {who}" and "coffee machine on 3 is fixed btw". Once `review_score` is scanned, its segments are "1" to "5", and B1+'s keyword rule (D-062) matches a code with no letters as a whole word, so these notes would have named review score 4 or 3 to the rules: a false lead planted by the test itself, on every case whose note drew those lines.
+- **How it was found:** the new phrase test for `olist_wide` (`tests/test_v2_phrases.py`), which runs the keyword rule over every phrase and 300 whole notes with the cause columns scanned too. It failed on a whole note holding "coffee machine on 3", before any case was generated.
+- **Fix:** `evals/datasets/olist_wide_v2_phrases.yaml` rewrites the two lines ("for", "on the third floor"), and none of the new forms holds a digit. Olist's own file is unchanged, so v2 stands as run.
+- **Before / after:** 1 failing test, then 223 passing; no case had been drawn, so no number moved.
+- **What it taught me:** a phrase that is safe for one set of columns is not safe for another; the leak check has to run against every column a row may scan, not only the hand list.
+
+### F-032 The model's pick misses the column the change is in
+
+- **What broke:** on the sealed v3 set (D-091), the model's pick of columns held the column the change was planted in on 37 of 96 runs. Where top 1: 0.38 for the pick against 0.68 for scanning the whole shortlist; on the hand-column cases it also did worse than the hand list (-0.29 [-0.54, -0.08]).
+- **How it was found:** the report's counts from the run records (`scripts/v3_report.py`); the open shake-out had shown the same pattern (12 of 30).
+- **Why:** the pick is made before any number is seen, from the alert, the metric and the change log. Without a note naming a column, the model chooses the familiar dimensions; on the shake-out it took a new column only when a note pointed at it. On the hand-column cases its extra picks can also add columns whose correlated segments outrank the planted one. The sealed cases were not opened to confirm case by case.
+- **Fix:** none: the result is published as D-091's reading. Column choice stays with code (profile, shortlist, scan everything).
+- **Before / after:** not fixed. The prompt was not changed after the open shake-out, so the sealed run tested the frozen design.
+- **What it taught me:** choosing where to look, before looking, is cheap for code to do exhaustively and hard for a model to do well; the model's edge is reading text, not guessing which column moved.

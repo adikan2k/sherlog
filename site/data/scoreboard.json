@@ -912,5 +912,133 @@
       "docs/DECISIONS.md",
       "docs/FAILURES.md"
     ]
+  },
+  "v3": {
+    "reading": "scan beats pick",
+    "target": {
+      "value": 0.1,
+      "source": "docs/DECISIONS.md"
+    },
+    "cases": 40,
+    "primary": {
+      "mean": -0.36,
+      "low": -0.53,
+      "high": -0.21,
+      "n": 32
+    },
+    "hand_guard": {
+      "mean": -0.29,
+      "low": -0.54,
+      "high": -0.08,
+      "n": 8,
+      "met": false
+    },
+    "quiet_guard": {
+      "pick": 0.25,
+      "scan": 0.25,
+      "met": true
+    },
+    "rows": [
+      {
+        "row": "b1plus_scan",
+        "label": "Rules, every usable column",
+        "note": "code profiles the table and scans every column worth cutting by",
+        "reported_only": false,
+        "cause": {
+          "mean": 0.78,
+          "low": 0.62,
+          "high": 0.9
+        },
+        "where": {
+          "mean": 0.68,
+          "low": 0.53,
+          "high": 0.8
+        },
+        "owner": {
+          "mean": 0.68,
+          "low": 0.53,
+          "high": 0.82
+        },
+        "usd": 0.0
+      },
+      {
+        "row": "b1plus_pick",
+        "label": "Rules, the model's columns",
+        "note": "the model picks up to six columns per alert; the same rules scan them",
+        "reported_only": false,
+        "cause": {
+          "mean": 0.58,
+          "low": 0.43,
+          "high": 0.72
+        },
+        "where": {
+          "mean": 0.38,
+          "low": 0.24,
+          "high": 0.53
+        },
+        "owner": {
+          "mean": 0.38,
+          "low": 0.23,
+          "high": 0.52
+        },
+        "usd": 0.0004
+      },
+      {
+        "row": "b1plus",
+        "label": "Rules, hand-picked columns",
+        "note": "the five columns a person wrote down",
+        "reported_only": false,
+        "cause": {
+          "mean": 0.5,
+          "low": 0.35,
+          "high": 0.65
+        },
+        "where": {
+          "mean": 0.33,
+          "low": 0.17,
+          "high": 0.47
+        },
+        "owner": {
+          "mean": 0.3,
+          "low": 0.17,
+          "high": 0.45
+        },
+        "usd": 0.0
+      },
+      {
+        "row": "agent_pick",
+        "label": "Sherlog, the model's columns",
+        "note": "the full agent on the model's pick, once per case; reported, not part of the test",
+        "reported_only": true,
+        "cause": {
+          "mean": 0.55,
+          "low": 0.4,
+          "high": 0.7
+        },
+        "where": {
+          "mean": 0.38,
+          "low": 0.23,
+          "high": 0.53
+        },
+        "owner": {
+          "mean": 0.38,
+          "low": 0.23,
+          "high": 0.53
+        },
+        "usd": 0.0072
+      }
+    ],
+    "held": {
+      "runs": 37,
+      "of": 96
+    },
+    "fallbacks": {
+      "runs": 0,
+      "of": 120
+    },
+    "sources": [
+      "v3_olist_wide.md",
+      "docs/DECISIONS.md"
+    ]
   }
 }

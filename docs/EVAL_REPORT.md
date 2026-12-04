@@ -9,6 +9,11 @@ built for the one job a model can do and rules cannot, reading a messily written
 
 ## The short version
 
+- **Who picks the columns to scan: code beats the model (D-091), a loss published first.** On
+  40 sealed cases, most with the change planted in a column nobody wrote down, code that
+  profiles the table and scans every usable column found where the change happened 0.68 of
+  the time; letting the model pick up to six columns per alert, 0.38, -0.36 [-0.53, -0.21] on
+  the planted cases; the hand-written list, 0.33. Details below.
 - **A plain SQL agent beats Sherlog on v2's answers (D-088), and is fooled far more often.**
   A model with read-only SQL, the same notes and documents, and none of Sherlog's structure
   finds where the change happened 0.72 of the time against Sherlog's 0.49, +0.23 [+0.01, +0.43];
@@ -37,6 +42,47 @@ built for the one job a model can do and rules cannot, reading a messily written
 - **What the agent adds over the rules is not accuracy.** It writes a report whose every
   number re-runs (validity 1.00), names a cause in words, and costs $0.007 an investigation.
   None of that is scored as "better than B1+" here, and it should not be claimed as such.
+
+## v3: who picks the columns to scan (40 sealed cases, run once, D-091)
+
+Source: `evals/results/v3_olist_wide.md` (scores in `v3_olist_wide_scores.jsonl`), built by
+`scripts/v3_report.py`. Dataset `olist_wide`: Olist's raw files through wider views with four
+likely-cause columns (instalments, review score, weight and freight bands) whose owners are
+simulated. Frozen at tag `v3-freeze` after a 12-case open shake-out; run once, $0.05, plus
+the reported-only `agent_pick` row, $0.27.
+
+**What it tests.** A person writes, per metric, which columns Sherlog may break a number down
+by. Products like Mixpanel's root-cause feature let a model pick them instead. Here code
+profiles the view and keeps a shortlist (no ids, no near-empty or one-value columns, no
+column that only refines another); then either code scans the whole shortlist, or the model
+picks up to six from it per alert, having read the alert, the metric and the change log, and
+the same rules scan those. The cases: a drop planted in a new column (8), the same with a
+messy note giving the reason (8), a drop in a hand-written column (8), a drop in one new
+column with a decoy note about another (8), and quiet weeks (8).
+
+| row | where top 1 | owner | cause type | $ / investigation |
+|---|---|---|---|---|
+| b1plus_scan (every shortlisted column) | 0.68 [0.53, 0.80] | 0.68 [0.53, 0.82] | 0.78 [0.62, 0.90] | 0.0000 |
+| b1plus_pick (the model's columns) | 0.38 [0.24, 0.53] | 0.38 [0.23, 0.52] | 0.58 [0.43, 0.72] | 0.0004 |
+| b1plus (the hand list) | 0.33 [0.17, 0.47] | 0.30 [0.17, 0.45] | 0.50 [0.35, 0.65] | 0.0000 |
+| agent_pick (reported only, 1 run) | 0.38 [0.23, 0.53] | 0.38 [0.23, 0.53] | 0.55 [0.40, 0.70] | 0.0072 |
+
+- **The reading, as written before the run: scan beats pick.** Primary, pick minus scan on
+  where top 1 over the 32 planted cases: -0.36 [-0.53, -0.21] (target: at least +0.10).
+  Hand guard failed: -0.29 [-0.54, -0.08] against the hand list on the hand-column cases.
+  Quiet guard met: both rows raised a false alarm on 0.25 of quiet weeks.
+- **Why the pick loses (F-032).** It kept the planted column in 37 of 96 runs. The model picks
+  before it sees any number, so unless a note names a column it reaches for the familiar
+  ones (states, category, payment); on the open shake-out it took a new column only when a
+  note pointed at it. It never fell back to the whole list.
+- **Code alone removes the setup.** Scanning the whole shortlist beat the hand list by +0.44
+  [+0.28, +0.62] on the planted cases: it finds changes in columns nobody wrote down. It is
+  slower (about 18 s an alert, most of it the profile) and its scan carries 2 or 3 extra
+  columns (`is_late`, `is_delivered`, `item_count` or `order_item_id`) that no cut-off can
+  drop without dropping a cause column.
+- **Limits.** One dataset; the four cause columns and their owners were chosen by us, and
+  their segments are coarse bands (5 values each). The sealed weeks are drawn from the same
+  calendar as the development cases, though no sealed case copies an open one.
 
 ## v2: where a model should win (40 sealed cases, run once, D-086)
 

@@ -1,5 +1,29 @@
 [
   {
+    "id": "F-032",
+    "title": "The model's pick misses the column the change is in",
+    "what_broke": "on the sealed v3 set (D-091), the model's pick of columns held the column the change was planted in on 37 of 96 runs. Where top 1: 0.38 for the pick against 0.68 for scanning the whole shortlist; on the hand-column cases it also did worse than the hand list (-0.29 [-0.54, -0.08]).",
+    "how_found": "the report's counts from the run records (`scripts/v3_report.py`); the open shake-out had shown the same pattern (12 of 30).",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "the pick is made before any number is seen, from the alert, the metric and the change log. Without a note naming a column, the model chooses the familiar dimensions; on the shake-out it took a new column only when a note pointed at it. On the hand-column cases its extra picks can also add columns whose correlated segments outrank the planted one. The sealed cases were not opened to confirm case by case."
+      }
+    ],
+    "fix": "none: the result is published as D-091's reading. Column choice stays with code (profile, shortlist, scan everything).",
+    "before_after": "not fixed. The prompt was not changed after the open shake-out, so the sealed run tested the frozen design.",
+    "taught": "choosing where to look, before looking, is cheap for code to do exhaustively and hard for a model to do well; the model's edge is reading text, not guessing which column moved."
+  },
+  {
+    "id": "F-031",
+    "title": "Two chat lines in the v3 notes would have been read as review scores",
+    "what_broke": "the v3 notes reuse Olist's v2 chat phrases. Two of them hold a bare digit: \"paused the ads 4 {who}\" and \"coffee machine on 3 is fixed btw\". Once `review_score` is scanned, its segments are \"1\" to \"5\", and B1+'s keyword rule (D-062) matches a code with no letters as a whole word, so these notes would have named review score 4 or 3 to the rules: a false lead planted by the test itself, on every case whose note drew those lines.",
+    "how_found": "the new phrase test for `olist_wide` (`tests/test_v2_phrases.py`), which runs the keyword rule over every phrase and 300 whole notes with the cause columns scanned too. It failed on a whole note holding \"coffee machine on 3\", before any case was generated.",
+    "fix": "`evals/datasets/olist_wide_v2_phrases.yaml` rewrites the two lines (\"for\", \"on the third floor\"), and none of the new forms holds a digit. Olist's own file is unchanged, so v2 stands as run.",
+    "before_after": "1 failing test, then 223 passing; no case had been drawn, so no number moved.",
+    "taught": "a phrase that is safe for one set of columns is not safe for another; the leak check has to run against every column a row may scan, not only the hand list."
+  },
+  {
     "id": "F-030",
     "title": "The free-SQL baseline's first build slice: drifting prompts, and no word on what an object is",
     "what_broke": "two faults in the free-SQL row (D-088), both in what the model was shown. (1) Query results went into the next prompt as raw floats. DuckDB's parallel sums differ in the last digits from run to run, so the same run gave a different prompt the next time and missed the cache: replaying the slice changed 3 of 20 runs and cost $0.02 that should have been $0. (2) The prompt never said what an answer's object is, and the row had no way to see a dashboard. Three data-bug answers named \"pipeline:load_order_items\" or \"orders\"-like objects that the owners file does not list, so routing fell back to the metric's owner; a dashboard bug could not be answered at all.",

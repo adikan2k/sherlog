@@ -2468,3 +2468,67 @@ whatever the stage's time, because one of its replies cost no time.
 **Calls made.** "Any" rather than "all": the only reader asks "is this time live?", and one
 free reply is enough to make it not. A count of cached replies was more than anyone needs. Old
 traces keep the export's fallback; no saved run was rewritten. Cost $0.
+
+## Gate 62 — The model picks the columns to scan (D-091)
+
+**What it does.** Sherlog breaks a moved number down by columns (state, category, payment...)
+to find where the change happened. Until now a person wrote that list by hand per metric.
+This step adds two other ways to choose it and tests them against each other: code profiles
+the table and keeps every usable column (the *shortlist*), then either code scans all of
+them, or the model picks up to six for this alert before anything is scanned. The rest of
+the investigation is the rules pipeline unchanged. Result: scanning the whole shortlist wins
+clearly; the model's pick loses (0.38 against 0.68 on where).
+
+**File by file.**
+- `semantic/olist_wide/`, `context/olist_wide/`, `dashboards/olist_wide/`: a separate dataset
+  config reading the same raw Olist files through wider views. `order_facts` gains four
+  likely-cause columns (instalments band, review score as text, weight band, freight band)
+  and some columns that should never be scanned (customer and seller ids, zip code, the
+  Portuguese category name). `owners.yaml` gives each new column a simulated team.
+  `semantic/olist/` is untouched, so every earlier result still loads and replays.
+- `agent/profile.py`: `profile_columns()` measures every column of the metric's view over the
+  periods before the alert (never the alert period, so a planted change cannot add or remove
+  a column): its distinct values, how often it is empty, and its most common values. A
+  column leaves the shortlist, with the reason, if it is one of the metric's own columns,
+  mostly empty, constant, an identifier, has more than 100 values, or only refines another
+  column (each city sits in one state: keep the state). `shortlist()` returns what is left.
+- `agent/pick.py`: `scan_choice()` is code's choice, the whole shortlist. `choose_columns()`
+  is the model's: one call with the alert, the metric's definition, the change-log entries
+  and the shortlist (names, counts, examples), with untrusted text fenced in `<data>`. Code
+  then cleans the reply: only shortlisted names, each once, at most six; with none left it
+  falls back to the whole shortlist. `with_columns()` makes a copy of the run context whose
+  metric may be cut only by the chosen columns, so every tool refuses any other; `run_on()`
+  runs the rules pipeline on that copy and records the choice in `Investigation.columns`
+  (a new `ColumnChoice` in `agent/record.py`).
+- `evals/runner.py`, `evals/cli.py`: rows `b1plus_scan` (rules, once per case),
+  `b1plus_pick` (model, three runs) and the reported-only `agent_pick` (the full agent on the
+  model's pick). Each saves its record, so the choice and the model's reasons can be read.
+  None runs unless named in `--rows`.
+- `evals/templates/v3.py`: five case templates. A drop in a new column, with or without a
+  messy note; a drop in a hand-written column; a drop in one new column with a decoy note
+  about another; a quiet week. Drawing and labelling use a config widened by the cause
+  columns, and a draw is refused if the cause column is not on the shortlist that week.
+- `evals/datasets/olist_wide.yaml`, `olist_wide_v2_phrases.yaml`: the cause columns, the
+  seeds and plans, and the note phrases (two of Olist's lines rewritten: F-031).
+- `scripts/v3_report.py`: applies the reading written before the run: the primary, the two
+  guards, and the counts from the records. `scripts/export_site_data.py` `_v3()` and the
+  scoreboard section publish it.
+
+**A worked example (shake-out case v3_shakeout-001, open).** Revenue, week of 31 July 2017;
+79% of the orders paid in a single instalment were removed that week. Nothing in the change
+log names instalments. The hand list (states, category, payment type, price band) cannot see
+the column, and the rules named `payment_type = boleto`, wrong. Code's shortlist held all
+nine usable columns plus `is_late` and `order_item_id`; scanning them, the rules named
+`installments_band = 1`, right, owner `credit-risk`. The model, picking before any scan,
+chose category, payment type, price band, a state, and weight or freight band in its three
+runs, never instalments, and the rules on its picks named `payment_type = boleto` three
+times. In case 006, where a note said small boxes under a kilo were "basically offline", the
+model did pick `weight_band` and all three runs were right.
+
+**Calls made.** A separate dataset config rather than widening Olist, so saved runs stay
+comparable. The shortlist's cut-offs kept their starting values after the shake-out (every
+alert kept all nine columns; the 2 or 3 extras have fewer values than the cause columns).
+The pick prompt was not changed after the open shake-out showed it losing: the target was
+already written. A false alarm is the eval's own measure (an abstention is not one). The
+budget check used the $5 cap set at v2, not the project's lifetime spend. Cost of D-091:
+$0.32.
