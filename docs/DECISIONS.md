@@ -936,3 +936,10 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Budget:** about $1.50 (slice about $0.25, v2 about $1.20), hard stop $2.00 in all.
 - **Alternatives:** a mode of Sherlog's own pipeline with every tool but `run_sql` hidden (would still carry the baseline, scan, hypotheses and code verdicts); a row that sees the data only (on v2 it could not read the note: a strawman).
 - **Revisit if:** the row abstains or hits a limit in more than a quarter of its v2 runs; then the limits, not the structure, decided it, and the write-up says so.
+- **Result (2026-12-03, `evals/results/v2_free_sql.md`, 40 v2 cases, 3 runs each, $0.36; the row as frozen at `free-sql-freeze`): a loss on answers, as the reading written above says** (applied by `scripts/free_sql_v2.reading`, committed before the result).
+  - **Against the agent:** where top 1 0.72 against 0.49, +0.23 [+0.01, +0.43]; owner 0.72 against 0.65, +0.07 [-0.12, +0.26] (against the agent counted by its report's top segment, F-029: +0.18 [-0.03, +0.38]); cause type +0.02 [-0.14, +0.18].
+  - **Against the single prompt:** level on where (+0.04) and owner (+0.07), behind on cause type (-0.09 [-0.18, -0.01]). Against the rules: owner +0.27 [+0.04, +0.47].
+  - **Where the structure shows:** on the decoy and quiet cases the plain agent named a wrong cause in 0.76 of runs, against the agent's 0.21, B0's 0.31 and the rules' 0.14 (+0.62 [+0.33, +0.86] over the rules); misled by the note 0.76 against the agent's 0.33. Its validity is 0.78, B0's measure (typed numbers against what it was shown), not the agent's re-run measure.
+  - **Limits decided nothing:** 119 of 120 runs answered on their own, 1 at the step limit, none abstained.
+  - **Cost and speed:** $0.0030 an investigation against the agent's $0.0073; median 18.8 s against 75.4 s.
+  - **Spent on this decision:** slice 1 $0.12, its replay $0.02, slice 2 $0.08, v2 $0.36: $0.58.
