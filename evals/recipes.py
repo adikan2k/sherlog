@@ -40,7 +40,16 @@ class Case(BaseModel):
     id: str
     dataset: str
     split: Literal[
-        "dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2", "v3_shakeout", "v3"
+        "dev",
+        "heldout",
+        "shakeout",
+        "transfer",
+        "v2_shakeout",
+        "v2",
+        "v3_shakeout",
+        "v3",
+        "v4_shakeout",
+        "v4",
     ]
     template: str
     seed: str  # the case's own seed; random.Random(seed) always draws the same values
@@ -124,6 +133,10 @@ class EvalConfig(BaseModel):
     v3_shakeout_plan: list[dict] = []
     v3_seed: int | None = None  # D-091: the sealed v3 set, chosen before it was drawn
     v3_plan: list[dict] = []
+    v4_shakeout_seed: int | None = None  # D-092: open trial cases, rules only
+    v4_shakeout_plan: list[dict] = []
+    v4_seed: int | None = None  # D-092: the sealed v4 set, chosen before it was drawn
+    v4_plan: list[dict] = []
 
     def excluded(self, week: date, period: AlertPeriod = WEEKLY) -> str | None:
         """The reason a week (or day, D-080) may not be planted in, or None."""

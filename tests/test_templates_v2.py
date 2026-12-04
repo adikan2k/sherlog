@@ -1,6 +1,8 @@
 """The four v2 case templates (D-086), on the toy shop. Each plants what it says, labels it
 right, and carries one messy note with no structured hint."""
 
+from types import SimpleNamespace
+
 import duckdb
 import pytest
 
@@ -132,8 +134,10 @@ def test_decoy_note_labels_the_planted_segment_and_the_decoy(toy_config, toy_db,
     assert _is_messy(applied.extra_changes[0])
     # east's drop takes some app sales with it: the decoy moved, so not a case
     assert not _check("decoy_note", params, db, tmp_path, toy_config)
-    # on the untouched data the decoy did not move
-    assert _check("decoy_note", params, toy_db, tmp_path, toy_config)
+    # on the untouched data the decoy did not move, but nothing moved at all, so putting it
+    # back "explains" the (absent) move: D-092's stricter check refuses that too. The kept
+    # path is pinned by test_a_decoy_that_put_back_alone_explains_is_refused.
+    assert not _check("decoy_note", params, toy_db, tmp_path, toy_config)
 
 
 def test_quiet_loud_note_is_no_real_change(toy_config, toy_db, tmp_path):
@@ -187,3 +191,32 @@ def test_the_generator_runs_a_template_check(toy_config, toy_db, tmp_path):
             {"checked": checked},
         )
     assert seen and seen[0] == toy_config.dataset
+
+
+@pytest.mark.parametrize(
+    "verdict, kept",
+    [("explains", False), ("explains_part", False), ("does_not_explain", True)],
+)
+def test_a_decoy_that_put_back_alone_explains_is_refused(
+    verdict, kept, toy_config, toy_db, tmp_path, monkeypatch
+):
+    """D-092: the stricter decoy check. On the untouched data the decoy did not move by the
+    scan's measure; it is still refused if putting it back alone explains all or part."""
+    from evals.templates import v2
+
+    seen = []
+
+    def fake_restore(ctx, inv, pairs):
+        seen.append(pairs)
+        return SimpleNamespace(verdict=verdict), None
+
+    monkeypatch.setattr(v2, "restore", fake_restore)
+    params = {
+        "dimension": "region",
+        "segment": "east",
+        "fraction": 0.5,
+        "decoy": {"dimension": "channel", "segment": "app"},
+        "note": NOTE,
+    }
+    assert _check("decoy_note", params, toy_db, tmp_path, toy_config) is kept
+    assert [(p.dimension, p.segment) for p in seen[0]] == [("channel", "app")]

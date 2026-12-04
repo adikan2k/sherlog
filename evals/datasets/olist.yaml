@@ -284,3 +284,27 @@ v2_plan:
   - {template: note_explains, count: 10}
   - {template: decoy_note, count: 8}
   - {template: quiet_loud_note, count: 6}
+
+# D-092: step 5, the confidence number's test and D-087's blind test. Seeds chosen on
+# 2026-12-04, before any v4 case was drawn. The shake-out is open and read by rules only;
+# v4 is sealed and generated once, after the v4-freeze tag. Two quiet cases on one
+# (metric, week) are one case (generate.case_key), so no v4 quiet week repeats an open one.
+v4_shakeout_seed: 20261206
+v4_shakeout_plan:
+  - {template: note_picks_segment, count: 2}
+  - {template: note_explains, count: 2}
+  - {template: decoy_note, count: 2}
+  - {template: quiet_loud_note, count: 2}
+  - {template: nothing_happened, count: 2}
+  - {template: segment_drop, count: 1}
+  - {template: missing_day, count: 1}
+v4_seed: 20261207
+v4_plan:
+  - {template: note_picks_segment, count: 16}
+  - {template: note_explains, count: 6}
+  - {template: decoy_note, count: 8}
+  - {template: quiet_loud_note, count: 10}
+  - {template: nothing_happened, count: 10}
+  - {template: segment_drop, count: 4}
+  - {template: missing_day, count: 2}
+  - {template: duplicate_load, count: 2}

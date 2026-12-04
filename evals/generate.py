@@ -61,9 +61,15 @@ def observed_change(values: dict, week: date, change_as: str, data_start: date) 
     return r.value / r.baseline - 1
 
 
+QUIET_TEMPLATES = ("nothing_happened", "quiet_loud_note", "quiet_week")  # D-092
+
+
 def case_key(template: str, alert: Alert, params: dict) -> tuple[str, str, date, str]:
     """What makes two cases the same case: template, metric, week and planted change
-    (F-022). A quiet week has no planted change, so its key is its metric and week."""
+    (F-022). A quiet week has no planted change, so its key is its metric and week, whatever
+    its note: two quiet cases on one week are the same case (D-092)."""
+    if template in QUIET_TEMPLATES:
+        return "quiet", alert.metric, alert.week_start, ""
     return template, alert.metric, alert.week_start, json.dumps(params, sort_keys=True)
 
 
@@ -239,7 +245,13 @@ def generate_cases(
     return cases
 
 
-SEALED = ("heldout", "transfer", "v2", "v3")  # generated once, never opened before their one run
+SEALED = (
+    "heldout",
+    "transfer",
+    "v2",
+    "v3",
+    "v4",
+)  # generated once, never opened before their one run
 
 
 def split_cases(split: str, ws: Workspace, avoid: set[tuple], templates=TEMPLATES) -> list[Case]:

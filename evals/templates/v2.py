@@ -143,12 +143,16 @@ def apply_decoy(con, alert: Alert, params: dict, env: DrawEnv) -> Applied:
 
 
 def check_decoy(ctx, alert: Alert, params: dict) -> bool:
-    """The decoy did not move, by the scan's own measure: inside its band, no flag."""
+    """The decoy did not move, by the scan's own measure: inside its band, no flag. And
+    (D-092) putting it back alone explains none of the move: not all, not part."""
     inv = scan_stage(_baseline(ctx, alert), ctx)
     d = params["decoy"]
     for f in inv.scan.findings:
         if (f.dimension, f.segment) == (d["dimension"], d["segment"]):
-            return f.status == "no_real_change" and not f.any_flag
+            if f.status != "no_real_change" or f.any_flag:
+                return False
+            result, _ = restore(ctx, inv, [Pair(dimension=d["dimension"], segment=d["segment"])])
+            return result.verdict not in ("explains", "explains_part")
     return False  # not scanned: cannot show it did not move
 
 

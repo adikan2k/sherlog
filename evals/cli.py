@@ -273,7 +273,18 @@ def _events_command(args: argparse.Namespace) -> int:
     return 0
 
 
-SPLITS = ["dev", "heldout", "shakeout", "transfer", "v2_shakeout", "v2", "v3_shakeout", "v3"]
+SPLITS = [
+    "dev",
+    "heldout",
+    "shakeout",
+    "transfer",
+    "v2_shakeout",
+    "v2",
+    "v3_shakeout",
+    "v3",
+    "v4_shakeout",
+    "v4",
+]
 
 
 def already_sealed(split: str, cases_root: Path) -> bool:
@@ -285,7 +296,7 @@ def open_case_keys(cases_root: Path, dataset: str) -> set[tuple]:
     """The `case_key` of every case of this dataset in an open split (dev, the shake-outs):
     a sealed split may copy none of them (F-022; the final review of D-076, issue 4)."""
     keys = set()
-    for split in ("dev", "shakeout", "v2_shakeout", "v3_shakeout"):
+    for split in ("dev", "shakeout", "v2_shakeout", "v3_shakeout", "v4_shakeout"):
         for path in sorted((cases_root / split).glob("*.yaml")):
             c = load_case(path)
             if c.dataset == dataset:

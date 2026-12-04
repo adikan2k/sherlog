@@ -328,3 +328,27 @@ def test_the_olist_v2_seeds_and_plans_are_written_down():
         eval_config.v2_seed,
     }
     assert None not in seeds and len(seeds) == 4  # never a held-out seed again
+
+
+# --- D-092: one key per quiet week, and the v4 splits ------------------------------------
+
+
+def test_two_quiet_templates_on_one_metric_week_are_the_same_case():
+    alert = Alert(metric="sales", week_start=WEEK25)
+    a = case_key("nothing_happened", alert, {})
+    b = case_key("quiet_loud_note", alert, {"note": {"summary": "big launch"}})
+    c = case_key("quiet_week", alert, {"note": {"summary": "other"}})
+    assert a == b == c == ("quiet", "sales", WEEK25, "")
+
+
+def test_other_templates_keep_their_params_in_the_key():
+    alert = Alert(metric="sales", week_start=WEEK25)
+    assert case_key("segment_drop", alert, {"x": 1}) != case_key("segment_drop", alert, {"x": 2})
+
+
+def test_v4_is_sealed_and_v4_shakeout_is_open():
+    from evals.cli import SPLITS
+    from evals.generate import SEALED
+
+    assert "v4" in SEALED and "v4_shakeout" not in SEALED
+    assert {"v4", "v4_shakeout"} <= set(SPLITS)
