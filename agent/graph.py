@@ -23,6 +23,7 @@ from pydantic import ValidationError
 
 from agent.adjudicate import adjudicate
 from agent.agent_classify import classify_agent
+from agent.calibrate import calibrate, load_calibration
 from agent.context import RunContext
 from agent.draft import BUSINESS, draft
 from agent.hypothesize import CAUSE_TYPES, hypothesize
@@ -39,7 +40,15 @@ from agent.verify import verify
 
 Mode = Literal["agent", "ablation", "no_retrieval"]  # no_retrieval: the B2 row
 STAGE_NODES = [s.__name__.removesuffix("_stage") for s in STAGES]
-AGENT_NODES = ["hypothesize", "test_loop", "verify", "adjudicate", "classify_agent", "draft"]
+AGENT_NODES = [
+    "hypothesize",
+    "test_loop",
+    "verify",
+    "adjudicate",
+    "classify_agent",
+    "draft",
+    "calibrate",  # D-092: code's confidence number; never changes the answer
+]
 NODES = [*STAGE_NODES, *AGENT_NODES, "approve", "deliver"]
 
 
@@ -165,7 +174,10 @@ def build_graph(
         name: partial(_run_stage, stage, ctx)
         for name, stage in zip(STAGE_NODES, STAGES, strict=True)
     }
-    steps["hypothesize"] = lambda inv: hypothesize(inv, ctx, llm)
+    # D-092: keep the rules' answer before the agent's draft replaces it
+    steps["hypothesize"] = lambda inv: hypothesize(
+        inv.model_copy(update={"rules_answer": inv.answer}), ctx, llm
+    )
     limits = NO_RETRIEVAL if mode == "no_retrieval" else Limits()
     steps["test_loop"] = lambda inv: test_loop(inv, ctx, llm, limits)
     steps["verify"] = lambda inv: verify(inv, ctx)  # code decides, in both modes (D-047)
@@ -173,6 +185,7 @@ def build_graph(
         steps["adjudicate"] = lambda inv: adjudicate(inv, ctx)
     steps["classify_agent"] = lambda inv: classify_agent(inv, ctx, llm, overrides=not ablation)
     steps["draft"] = lambda inv: draft(inv, ctx, llm, typed_numbers_ok=ablation)
+    steps["calibrate"] = lambda inv: calibrate(inv, ctx, load_calibration(ctx.config.dataset))
     steps["approve"] = approve
     steps["deliver"] = deliver
 

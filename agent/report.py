@@ -95,6 +95,11 @@ def render_report(inv: Investigation, period: Period = WEEKLY) -> str:
     if inv.adjudication is not None:
         adj = inv.adjudication
         out.append(f"   confidence: {adj.confidence} ({'; '.join(adj.reasons)})")
+    cal = inv.calibration
+    if cal is not None and cal.shown and cal.p is not None:  # D-092
+        out.append(f"   chance this is right: {cal.p:.2f} (computed by code from its own checks)")
+        if cal.inconclusive:
+            out.append("   inconclusive: this answer is more likely wrong than right")
 
     out += ["", "1. Did it move?", *_baseline_lines(inv.baseline, period)]
 
