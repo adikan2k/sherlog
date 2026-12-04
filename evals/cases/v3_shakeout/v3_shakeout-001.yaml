@@ -1,0 +1,33 @@
+id: v3_shakeout-001
+dataset: olist_wide
+split: v3_shakeout
+template: new_column
+seed: 20261204:v3_shakeout:1:3
+redraws: 3
+alert:
+  metric: revenue
+  week_start: '2017-07-31'
+params:
+  dimension: installments_band
+  segment: '1'
+  fraction: 0.79
+labels:
+  cause_type: internal_business_change
+  owner:
+  - credit-risk
+  where:
+  - dimension: installments_band
+    segment: '1'
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: boleto
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

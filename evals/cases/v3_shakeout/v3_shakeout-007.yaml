@@ -1,0 +1,31 @@
+id: v3_shakeout-007
+dataset: olist_wide
+split: v3_shakeout
+template: hand_column
+seed: 20261204:v3_shakeout:7:5
+redraws: 5
+alert:
+  metric: revenue
+  week_start: '2017-10-30'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.46
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

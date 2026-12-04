@@ -1,0 +1,47 @@
+id: v3_shakeout-010
+dataset: olist_wide
+split: v3_shakeout
+template: decoy_column_note
+seed: 20261204:v3_shakeout:10:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-02-12'
+params:
+  dimension: installments_band
+  segment: 2-3
+  fraction: 0.65
+  decoy:
+    dimension: review_score
+    segment: '1'
+  note:
+    text: 'oi pessoal. switched clientes que deram uma estrela to the new courier
+      since the weekend, expect some noise. reminder: timesheets due friday'
+    days_before: 5
+  cause_columns:
+  - installments_band
+  - review_score
+  - weight_band
+  - freight_band
+labels:
+  cause_type: internal_business_change
+  owner:
+  - credit-risk
+  where:
+  - dimension: installments_band
+    segment: 2-3
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: review_score
+    segment: '5'
+  decoy:
+  - dimension: review_score
+    segment: '1'
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

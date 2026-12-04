@@ -1,0 +1,39 @@
+id: v3_shakeout-006
+dataset: olist_wide
+split: v3_shakeout
+template: new_column_note
+seed: 20261204:v3_shakeout:6:2
+redraws: 2
+alert:
+  metric: orders
+  week_start: '2018-02-05'
+params:
+  dimension: weight_band
+  segment: 300g-1kg
+  fraction: 0.52
+  note:
+    text: 'hey team. reminder: timesheets due friday. big storm earlier this wk, small
+      boxes under a kilo basically offline for days'
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - fulfilment
+  where:
+  - dimension: weight_band
+    segment: 300g-1kg
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

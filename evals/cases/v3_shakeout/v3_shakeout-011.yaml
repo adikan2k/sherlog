@@ -1,0 +1,30 @@
+id: v3_shakeout-011
+dataset: olist_wide
+split: v3_shakeout
+template: quiet_week
+seed: 20261204:v3_shakeout:11:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-01-22'
+params:
+  named:
+    dimension: customer_state
+    segment: MG
+  note:
+    text: morning all. new loyalty programme for clientes mineiros since the weekend,
+      lots of noise expected. standup moved to 10 tomorrow
+    days_before: 4
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: customer_state
+    segment: MG
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

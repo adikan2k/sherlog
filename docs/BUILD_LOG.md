@@ -360,3 +360,21 @@ decided, what surprised me.
 - The site export already honoured the flag; its under-1-second rule stays as the fallback for
   traces written before this change. No saved run or site data was regenerated, so the story
   pages still show no time for Sherlog's report until their runs are recorded live.
+
+## 2026-12-04 (the model picks the columns to scan, D-091: build and shake-out)
+
+- New dataset config `olist_wide`: Olist's raw files read through wider views, with four
+  likely-cause columns (instalments, review score, weight, freight bands) and simulated owners
+  for them. `semantic/olist/` is unchanged.
+- `agent/profile.py` keeps a shortlist of columns a metric may be cut by (code, no model);
+  `agent/pick.py` lets the model pick up to 6 from it per alert, from the alert, the metric
+  and the change log, before any scan. Two new eval rows: `b1plus_scan` (every shortlisted
+  column) and `b1plus_pick` (the model's pick). `b1plus` stays the hand list.
+- Five v3 case templates and two splits (`v3_shakeout` open, `v3` sealed). A new phrase test
+  caught two of Olist's v2 chat lines ("paused the ads 4", "coffee machine on 3") that B1+'s
+  keyword rule would read as review scores once `review_score` is scanned; the olist_wide
+  phrase file rewrites them.
+- Shake-out: 12 cases, $0.01, no errors. Validity rule passed (scan named the planted
+  segment in 4 of 6 new-column cases; the hand list in none). Cut-offs unchanged. Open
+  where-top-1: hand 0.17, scan 0.75, pick 0.28. Tagged `v3-freeze`. Next: the owner adds the
+  deny rule for `evals/cases/v3/**`, then the sealed set is generated and run once.
