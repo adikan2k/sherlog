@@ -992,3 +992,69 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
 - **Calls made after the builder check:** a separate config instead of widening Olist in place; a cut-off that keeps the five hand columns and no city column; a *decoy note* family instead of a *result, not cause* family (a change cannot be planted cleanly in `is_late` or order status on these metrics); the pick reads the change log only.
 - **Alternatives:** the model picks once per dataset (it never sees the alert, so its only edge over "scan everything" is dropping noisy columns); code scans everything and the model only re-orders the findings (it cannot change what is looked at); the existing sealed sets (their causes sit in the hand columns: a tie or a loss decided before the run); step 5's sealed set (two questions on one set).
 - **Revisit if:** the picks fall back to the whole shortlist in more than a quarter of runs (then the prompt, not the idea, was tested); or the shake-out shows the planted new-column drops are too weak for any arm even after the one regeneration.
+
+## D-092 A confidence number code computes, and the v4 sealed set (2026-12-04; gameplan step 5)
+- **Context:** confidence is already computed by code, never asked of the model (D-036): low (the report abstains), medium (exactly one cause survived and every number re-ran), high (that cause is also strong). But the levels were never tested as a claim. On v2 the agent's "high" got the cause type right in 0.83 of 102 runs and its "medium" in 0.28 of 18, counting cause type only, while where top 1 was 0.49 overall. The cascade's levels are not computed at all (a rules answer is labelled "medium" by hand in `evals/cascade.py`). An outside research doc said the model states its confidence; it does not. Design: `docs/superpowers/specs/2026-12-04-calibrated-confidence-design.md`, approved by the owner (approach A).
+- **Decision:**
+  - **A number, `p`:** the chance the agent's main claim is right (`cause_type_ok and where_top1`), from a logistic regression over six features code computes from the record in a new graph node, `calibrate`, after `draft`. The features are:
+    - `own_test`: the answer's own code test (put-it-back on its top segment; a failed check on its table; the dashboard mismatch; the new definition; the total inside its band).
+    - `rivals`: other-dimension segments with at least half the move, or the flagged segments for "no real change"; capped at 3.
+    - `rules_agree`: the rules' answer in the same record says the same.
+    - `note_backed`: the lead hypothesis rests on a business entry in the window.
+    - `strength`: D-036's strong measure as a number, capped at 2.
+    - `level_high`: D-036 said high.
+    
+    No word of the model's goes in.
+  - **What `p` never touches:** the answer's cause, owners, segments and level; routing; abstention; delivery. Until the reading below, `p` is recorded only (`shown: false`). After a win the report prints it beside the level, with "inconclusive: this answer is more likely wrong than right" below 0.5.
+  - **Fit, then freeze:**
+    - The fit uses the agent row, 3 runs, on the open dev (115) and `v2_shakeout` (11) cases only.
+    - The penalty is chosen from {0.1, 1, 10} by 5-fold cross-validation grouped by case.
+    - Newton's method in plain Python; no new dependency.
+    - The coefficients go in `semantic/<dataset>/calibration.yaml`. The spec said `context/<dataset>/`, but an eval run's context folder is the case's own built copy, while every run reads `semantic/<dataset>`.
+    - Each level maps to its hit rate on the same runs; that is the baseline.
+  - **Error analysis first, one round:** a feature may be dropped or redefined only if it is constant or nearly so (under 5% of runs off the mode) or its sign has no plain reason that can be written down; each change is logged here.
+  - **Gate before the sealed spend:** if `p`'s out-of-fold Brier score on the open runs is no lower than the levels', `p` is logged as tried and not tested on v4. The sealed run still happens for D-087 and the quiet weeks.
+  - **The v4 set (weekly Olist, 58 cases, sealed, generated once after the `v4-freeze` tag):**
+
+    | family | cases | template |
+    |---|---|---|
+    | which segment | 16 | `note_picks_segment` |
+    | note explains | 6 | `note_explains` |
+    | decoy note | 8 | `decoy_note` |
+    | quiet, loud note | 10 | `quiet_loud_note` |
+    | quiet | 10 | `nothing_happened` |
+    | plain segment drop | 4 | `segment_drop` |
+    | data bug | 4 | 2 `missing_day`, 2 `duplicate_load` |
+
+    That is 20 quiet weeks. Also:
+    - An open `v4_shakeout` (12 cases, rules only) comes first.
+    - **The stricter decoy check:** a draw is refused if putting the decoy back alone says `explains` or `explains_part`. It applies to future draws only; v2 is already sealed.
+    - **No repeated quiet week:** two quiet cases on one (metric, week) are the same case, whatever their note, so v4 cannot test `p` on a fitted quiet week.
+  - **Runs:**
+    - Arm A: the agent, 3 runs, with B1+ beside it, on v4 at the freeze.
+    - Arm B: D-087's change (`7791643`) re-applied, with the same cases replayed from the reply cache. `p` is not refitted.
+- **The reading, written before any v4 case exists:**
+  - **Primary:** on arm A's answered runs, the paired difference in mean Brier score per case, levels minus `p`, with a bootstrap 95% interval over cases.
+  - **Guard:** `p`'s calibration error (5 bins of equal count; the size-weighted mean of |mean `p` − hit rate|) is at most 0.10.
+
+    | result | reading |
+    |---|---|
+    | interval above 0 and guard met | "The number beats the levels." It is shown. |
+    | interval above 0, guard failed | "The number ranks better but is not calibrated." Not shown; logged as tried. |
+    | interval holds 0 | "The number ties the levels." Not shown; logged as tried. |
+    | interval below 0 | "The levels beat the number." Published first; not shown. |
+
+  - **If both are kept** (`p` wins and D-087 passes its rule): `p` is shown only if arm B's runs also meet the primary and the guard, since arm B is the code that ships.
+  - **Reported, not targeted:**
+    - the reliability table;
+    - accuracy at 100%, 80% and 60% coverage;
+    - the share under 0.5;
+    - per family;
+    - arm B;
+    - the false-alarm rate of the agent and of B1+ on the 20 quiet weeks, each with its interval.
+  - **D-087 is judged by its own rule** (written in D-087, unchanged).
+- **Budget:** about $1.55; hard stop $2.00. The fit is ≤ $0.45 (dev from the cache ≤ $0.10, `v2_shakeout` ≤ $0.35); arm A ≤ $1.45; arm B ≤ $0.10.
+- **Alternatives:**
+  - Re-derive the three levels on dev and test that high beats medium: smaller, but a weaker claim, and v2's levels already separate on cause type.
+  - A lookup table of binned features: simplest, but the bins go empty at about 126 cases and it gives no smooth number.
+- **Revisit if:** `p` ranks well on v4 but is overconfident; then refit on more open cases, never on v4.
