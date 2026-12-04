@@ -1058,3 +1058,23 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - Re-derive the three levels on dev and test that high beats medium: smaller, but a weaker claim, and v2's levels already separate on cause type.
   - A lookup table of binned features: simplest, but the bins go empty at about 126 cases and it gives no smooth number.
 - **Revisit if:** `p` ranks well on v4 but is overconfident; then refit on more open cases, never on v4.
+- **The fit (2026-12-04, `evals/results/calibration_fit_olist.md`, frozen in `semantic/olist/calibration.yaml` with `shown: false`):**
+  - **Data:** 125 open cases, 374 answered agent runs (263 right). Dev was replayed from the reply cache ($0.00); `v2_shakeout` cost $0.24.
+  - **Penalty:** 1.0, chosen by cross-validation.
+  - **Out-of-fold:** the number's Brier score is 0.122 and its calibration error 0.058. The levels (medium 0.36, high 0.75 on the same runs) score 0.193 and 0.047, in-sample. **Gate: pass.**
+  - **Coefficients:**
+
+    | feature | coefficient |
+    |---|---|
+    | `own_test` | +0.63 |
+    | `rivals` | −1.30 |
+    | `rules_agree` | +0.57 |
+    | `note_backed` | +2.85 |
+    | `strength` | +2.08 |
+    | `level_high` | +1.33 |
+    | intercept | −3.06 |
+
+  - **Error analysis (the one round): no change.**
+    - Every sign has a plain reason: rival explanations lower it; agreement, a cited note, strength and D-036's "high" raise it.
+    - `own_test` is off its usual value in only 3% of runs, so the rule allows dropping it. It is kept because its rare value, a named segment whose own put-it-back fails, is the decoy failure v4 tests, and the penalty shrinks its weight. The cost, if that is wrong, is one poorly estimated weight.
+    - **The worst misses:** "no real change" said with high confidence on a week where a change was planted but the total stayed inside its band (dev-001, dev-007), and two segment answers with a wrong top segment (dev-012, dev-108). No feature sees a change the band missed. That is a limit to report, not a fault to fix here.
