@@ -250,6 +250,16 @@ class Review(BaseModel):
     reason: str | None = None
 
 
+class ColumnChoice(BaseModel):
+    """Which columns a run scanned, and who chose them (D-091). `reasons` are the model's
+    one-line notes per picked column; they are kept for the record, never put in an answer."""
+
+    how: Literal["hand", "scan", "pick"]
+    columns: list[str]
+    fallback: bool = False  # the pick left nothing usable, so the whole shortlist was scanned
+    reasons: dict[str, str] = {}
+
+
 class Investigation(BaseModel):
     dataset: str
     alert: Alert
@@ -270,3 +280,4 @@ class Investigation(BaseModel):
     adjudication: Adjudication | None = None
     review: Review | None = None
     escalated: bool = False  # the cascade row handed this case to the full agent (D-049)
+    columns: ColumnChoice | None = None  # D-091: set when a row chose the columns to scan
