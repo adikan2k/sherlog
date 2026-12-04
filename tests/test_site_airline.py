@@ -17,6 +17,53 @@ def toy_run(tmp_path):
     return out, load_config(tmp_path / "config")
 
 
+@pytest.fixture
+def toy_pair(tmp_path):
+    """The paid toy run, and a model-off run of the same days (D-089)."""
+    paid = tmp_path / "paid"
+    off = tmp_path / "off"
+    paid.mkdir()
+    off.mkdir()
+    out = replay(settings_for(paid, drop=drop_north(WED)))
+    stats = replay(settings_for(off, drop=drop_north(WED), model_on=False))
+    return out, stats, load_config(paid / "config")
+
+
+def test_a_paid_action_carries_the_statistics_answer_for_its_day_and_metric(toy_pair):
+    out, off, config = toy_pair
+    data = build(out, config, off)
+    stats = {(d["day"], a["metric"]): a for d in build(off, config)["days"] for a in d["actions"]}
+    paid = [(d["day"], a) for d in data["days"] for a in d["actions"] if a["kind"] == "paid"]
+    assert paid
+    for day, a in paid:  # Review Focus 4: matched on both day and metric
+        s = stats[(day, a["metric"])]
+        assert a["statistics"] == {
+            "cause": s["cause"],
+            "owner": s["owner"],
+            "verdict": s["verdict"],
+            "seconds": s["seconds"],
+        }
+        assert a["agreement"]["kind"] in ("agrees", "overrules", "no answer")
+    others = [a for d in data["days"] for a in d["actions"] if a["kind"] != "paid"]
+    assert all(a["statistics"] is None and a["agreement"] is None for a in others)
+
+
+def test_no_statistics_run_or_no_match_leaves_the_card_as_today(toy_pair):
+    out, off, config = toy_pair
+    assert all(
+        a["statistics"] is None and a["agreement"] is None
+        for d in build(out, config)["days"]
+        for a in d["actions"]
+    )
+    # drop the paid day from the statistics run: its paid action has no statistics
+    lines = (off / "days.jsonl").read_text(encoding="utf-8").splitlines()
+    kept = [x for x in lines if x and json.loads(x)["day"] != WED.isoformat()]
+    (off / "days.jsonl").write_text("".join(x + "\n" for x in kept), encoding="utf-8")
+    day = next(d for d in build(out, config, off)["days"] if d["day"] == WED.isoformat())
+    assert day["actions"]
+    assert all(a["statistics"] is None and a["agreement"] is None for a in day["actions"])
+
+
 def test_every_day_of_the_run_is_on_the_page(toy_run):
     out, config = toy_run
     data = build(out, config)
