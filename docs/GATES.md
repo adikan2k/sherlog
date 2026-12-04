@@ -2395,3 +2395,43 @@ row, not a mode of Sherlog's pipeline (which would carry its structure). A force
 at a limit, so slowness does not turn into wrong answers. The build slice chosen by a rule
 that covers notes, decoys, quiet weeks and data faults. Validity in B0's measure, never set
 beside the agent's. The reading turned into code and committed before the result.
+
+## Gate 60 — Rules first on the site (D-089)
+
+**What it does.** Each story page now opens with what the rules alone said about the alert,
+and how long they took, before Sherlog's investigation; Sherlog's verdict then says whether it
+agrees with the rules, overrules them, or gave no answer. On the airline page, every paid
+investigation shows the statistics-only answer for the same day and metric first. Nothing in
+Sherlog itself changed: this is the site and its two export scripts.
+
+**File by file.**
+- `scripts/export_site_data.py`: `RULE_STAGES` names the stages the rules run (a test ties it to
+  `agent/runner.py`). `rules_answer()` keeps the rules' cause type, its name ("No cause named"
+  when they abstain), the first segment and the first owner. `trace_seconds()` adds up a saved
+  trace's times to the approval pause, for the rules' stages or the whole log; it returns
+  nothing when a stage or a time is missing, or when a model reply came from the disk cache
+  (that time is not real). `agreement_kind()` and `agreement()` decide agrees / overrules /
+  no answer by comparing cause type and first owner, and write the line naming what changed.
+  `_replay()` runs `run_b1` on each story's built case, opened exactly as an eval job opens it.
+- `scripts/export_airline_data.py`: `build()` indexes the statistics run's actions by day and
+  metric; `_pair()` gives each paid action the matching statistics answer (cause, owner,
+  verdict, seconds) and the agreement kind, or nothing when there is no match.
+- `site/components/RulesCard.tsx` (new, static), `ReplayPage.tsx`, `Verdict.tsx`,
+  `airline/ActionCard.tsx`, `site/lib/data.ts`, `site/lib/airline.ts`: the card, the verdict
+  line and the statistics block; `secs()` in `site/lib/format.ts` formats the times.
+
+**A worked example (the promotion story, dev-076).** Revenue fell 29.3% in the week of
+4 September 2017. The rules, in 51 s, said: internal business change, top segment
+`seller_state = BA`, owner `marketplace`. Sherlog's report, 127 s in all, agreed on the cause
+type but found `payment_type = credit_card` explains the move and routed it to `payments`, so
+the page says it overrules the rules: "they said Internal business change, marketplace;
+Sherlog says Internal business change, payments". The other three stories agree with the rules.
+On the airline page, of the 17 paid days Sherlog agrees with the statistics on 10, gives no
+answer on 6, and overrules on 1 (2 December: same cause, a different desk, both wrong). On
+27 December and 3 January the statistics alone were right where Sherlog gave no answer; the
+cards now show that.
+
+**Calls made.** Both times from the story's own saved trace, so the card never contradicts the
+log below it. A third state, "no answer", because declining is not overruling. A fresh model-off
+airline run (`r004`, current code, $0) instead of `r001`, which predated D-083; its tally is
+the same (15 right). Times under 10 s keep one decimal. The card is static: no fifth animation.
