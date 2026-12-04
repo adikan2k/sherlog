@@ -26,6 +26,12 @@ from agent.summary import DATA_RULE, data
 
 MAX_PICKS = 6
 
+
+class NoUsableColumns(ValueError):
+    """The shortlist is empty (no rows before the alert, or every column dropped): a run
+    must fail loudly rather than scan nothing and report no change (final review)."""
+
+
 Category = Literal[
     "acquisition", "audience", "product", "payment", "logistics", "geography", "data quality"
 ]
@@ -57,6 +63,8 @@ prefer columns that could hold one. Give each a one-line reason.
 def with_columns(ctx: RunContext, metric: str, columns: list[str]) -> RunContext:
     """A copy of the context whose metric may be cut by `columns` only. The original
     context, its config and its metric are left as they were."""
+    if not columns:
+        raise NoUsableColumns(f"no column to cut {metric} by")
     m = ctx.config.metrics[metric].model_copy(update={"dimensions": list(columns)})
     config = ctx.config.model_copy(update={"metrics": {**ctx.config.metrics, metric: m}})
     return dataclasses.replace(ctx, config=config)
@@ -64,7 +72,10 @@ def with_columns(ctx: RunContext, metric: str, columns: list[str]) -> RunContext
 
 def _shortlist(alert: Alert, ctx: RunContext) -> list[ColumnProfile]:
     metric = ctx.config.metrics[alert.metric]
-    return shortlist(ctx.con, metric, alert.week_start, ctx.period)
+    kept = shortlist(ctx.con, metric, alert.week_start, ctx.period)
+    if not kept:
+        raise NoUsableColumns(f"no usable column for {metric.name} before {alert.week_start}")
+    return kept
 
 
 def scan_choice(alert: Alert, ctx: RunContext) -> ColumnChoice:

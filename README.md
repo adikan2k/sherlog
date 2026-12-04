@@ -126,8 +126,12 @@ that profiles the table and scans every usable column found where the change hap
 of the time. Letting the model pick up to six columns first: 0.38 (-0.36 [-0.53, -0.21] on
 the planted cases, against a target of +0.10). The hand-written list: 0.33. The model kept
 the right column in 37 of 96 runs: before it sees any number, it reaches for the familiar
-ones unless a note names another. So column choice stays with code, and a new dataset no
-longer needs a hand-written list (D-091, `docs/EVAL_REPORT.md`).
+ones unless a note names another. This is a loss for one prompt, written before any case and
+not tuned afterwards, on one dataset whose new columns we chose; not proof that no model could
+do it. Code scanning the whole list found every change the hand list found (the same 7 of 8
+hand-column cases) and the changes in columns nobody wrote down, so code alone could replace
+the hand list. It is not wired in yet: the agent, the MCP server and the replay still use
+the hand list (D-091, `docs/EVAL_REPORT.md`).
 
 ## What makes it different
 

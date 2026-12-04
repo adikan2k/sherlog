@@ -97,3 +97,21 @@ def test_a_column_with_too_many_values_is_dropped():
     c.executemany("INSERT INTO facts VALUES (?, ?, ?, ?)", values)
     (wide,) = [p for p in profile_columns(c, _metric(), WEEK, PERIOD) if p.name == "wide"]
     assert wide.distinct == MAX_DISTINCT + 1 and wide.dropped == "too many values"
+
+
+def test_a_nearly_constant_column_does_not_swallow_the_shortlist():  # final review I1
+    """A flag on 99.5% of rows was the coarsest column every other one 'rolled up into'."""
+    c = duckdb.connect()
+    c.execute(
+        "CREATE TABLE facts (day DATE, amount DOUBLE, flag INTEGER, state VARCHAR, "
+        "channel VARCHAR, currency VARCHAR)"
+    )
+    day, rows = WEEK - timedelta(days=7), []
+    for i in range(1000):
+        rows.append(
+            (day, 1.0, 1, "S" + str(i % 6), "C" + str((i // 6) % 3), "EUR" if i < 5 else "USD")
+        )
+    c.executemany("INSERT INTO facts VALUES (?, ?, ?, ?, ?, ?)", rows)
+    why = {p.name: p.dropped for p in profile_columns(c, _metric(), WEEK, PERIOD)}
+    assert why["currency"] == "nearly constant"
+    assert why["state"] is None and why["channel"] is None

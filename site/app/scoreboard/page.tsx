@@ -317,7 +317,8 @@ export default function ScoreboardPage() {
         }
       >
         <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
-          The result is {verdict3} On where, the pick minus the whole list is{" "}
+          The result is {verdict3} It is a loss for one prompt, written before any case and not
+          tuned afterwards. On where, the pick minus the whole list is{" "}
           {diff(v3.primary.mean)} (interval {diff(v3.primary.low)} to {diff(v3.primary.high)},{" "}
           {v3.primary.n} cases with a planted change). On the cases planted in a hand-picked
           column it {v3.hand_guard.met ? "held its ground" : "also did worse than the hand list"} (

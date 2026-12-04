@@ -8,6 +8,8 @@ leaves the shortlist, with the reason, when it is:
                    filter (cutting a number by its own parts says nothing)
   mostly empty     empty in at least MAX_EMPTY of rows
   constant         one value
+  nearly constant  one value on at least DETERMINES of rows (else every finer column would
+                   "roll up" into it: final review I1)
   identifier       nearly one value per row
   too many values  more than MAX_DISTINCT values
   rolls up into X  it determines X on DETERMINES of rows and has at least as many values
@@ -87,15 +89,14 @@ def profile_columns(con, metric: MetricConfig, week: date, period: Period) -> li
             f"FROM {_q(metric.source)} WHERE {_where(metric)}",
             window,
         ).fetchone()
-        examples = [
-            str(v)
-            for v, _ in con.execute(
-                f"SELECT CAST({_q(name)} AS VARCHAR) AS v, COUNT(*) AS n "
-                f"FROM {_q(metric.source)} WHERE {_where(metric)} AND {_q(name)} IS NOT NULL "
-                f"GROUP BY 1 ORDER BY n DESC, v LIMIT {EXAMPLES}",
-                window,
-            ).fetchall()
-        ]
+        common = con.execute(
+            f"SELECT CAST({_q(name)} AS VARCHAR) AS v, COUNT(*) AS n "
+            f"FROM {_q(metric.source)} WHERE {_where(metric)} AND {_q(name)} IS NOT NULL "
+            f"GROUP BY 1 ORDER BY n DESC, v LIMIT {EXAMPLES}",
+            window,
+        ).fetchall()
+        examples = [str(v) for v, _ in common]
+        top = common[0][1] / rows if common and rows else 0.0
         share = empty / rows if rows else 1.0
         filled = rows - empty
         if name in own:
@@ -104,6 +105,8 @@ def profile_columns(con, metric: MetricConfig, week: date, period: Period) -> li
             dropped = "mostly empty"
         elif distinct < 2:
             dropped = "constant"
+        elif top >= DETERMINES:
+            dropped = "nearly constant"
         elif filled and distinct >= IDENTIFIER_SHARE * filled:
             dropped = "identifier"
         elif distinct > MAX_DISTINCT:

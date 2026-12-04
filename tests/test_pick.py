@@ -1,11 +1,14 @@
 """The model's pick of columns to scan (D-091), and a run on a chosen list. The model is
 always the fake client here."""
 
+from datetime import date
+
 import pytest
 
 from agent.llm import FakeClient
 from agent.pick import (
     MAX_PICKS,
+    NoUsableColumns,
     PickedColumn,
     PickReply,
     choose_columns,
@@ -101,3 +104,17 @@ def test_saved_runs_without_a_column_choice_still_load():
     inv = Investigation(dataset="toy", alert=ALERT)
     again = Investigation.model_validate_json(inv.model_dump_json(exclude={"columns"}))
     assert again.columns is None
+
+
+def test_no_usable_column_fails_loudly_instead_of_scanning_nothing(toy_ctx):  # final review
+    """Before the data starts every column is empty, so the shortlist is empty: a run must
+    not quietly scan no column and report no change, and the model must not be asked."""
+    early = Alert(metric="sales", week_start=date(2020, 1, 6))
+    llm = scripted(PickReply(columns=[pc("region")]))
+    with pytest.raises(NoUsableColumns):
+        scan_choice(early, toy_ctx)
+    with pytest.raises(NoUsableColumns):
+        choose_columns(early, toy_ctx, llm)
+    assert llm.calls == []
+    with pytest.raises(NoUsableColumns):
+        with_columns(toy_ctx, "sales", [])

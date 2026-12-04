@@ -70,13 +70,16 @@ column with a decoy note about another (8), and quiet weeks (8).
 - **The reading, as written before the run: scan beats pick.** Primary, pick minus scan on
   where top 1 over the 32 planted cases: -0.36 [-0.53, -0.21] (target: at least +0.10).
   Hand guard failed: -0.29 [-0.54, -0.08] against the hand list on the hand-column cases.
-  Quiet guard met: both rows raised a false alarm on 0.25 of quiet weeks.
+  Quiet guard met: both rows raised a false alarm on 0.25 of quiet weeks. It is a loss for
+  one prompt, written before any case and not tuned after the open shake-out.
 - **Why the pick loses (F-032).** It kept the planted column in 37 of 96 runs. The model picks
   before it sees any number, so unless a note names a column it reaches for the familiar
   ones (states, category, payment); on the open shake-out it took a new column only when a
   note pointed at it. It never fell back to the whole list.
-- **Code alone removes the setup.** Scanning the whole shortlist beat the hand list by +0.44
-  [+0.28, +0.62] on the planted cases: it finds changes in columns nobody wrote down. It is
+- **Code alone could remove the setup.** Scanning the whole shortlist beat the hand list by
+  +0.44 [+0.28, +0.62] on the planted cases: it finds changes in columns nobody wrote down,
+  and on the 8 hand-column cases both were right on the same 7. Only the eval rows use it:
+  the agent CLI, the MCP server and the replay still need the hand list. It is
   slower (about 18 s an alert, most of it the profile) and its scan carries 2 or 3 extra
   columns (`is_late`, `is_delivered`, `item_count` or `order_item_id`) that no cut-off can
   drop without dropping a cause column.
