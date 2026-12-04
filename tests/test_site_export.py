@@ -609,6 +609,8 @@ REPLAY_KEYS = {
     },
     "counts": {"checks", "checks_passed", "tool_calls", "loop_steps"},
     "series_weeks": {"before", "after"},
+    "rules": {"cause_type", "label", "segment", "owner", "seconds"},  # D-089
+    "agreement": {"kind", "text"},
 }
 REPLAY_TOP = {
     "change",
@@ -624,6 +626,7 @@ REPLAY_TOP = {
     "real",
     "times",
     "event",
+    "seconds",
     *REPLAY_KEYS,
 }
 SCORE_TOP = {"target", "cases", "rows", "paired", "kinds", "transfer", "latency", "sources"}
@@ -659,6 +662,10 @@ def test_site_data_has_every_key_the_pages_read():
         assert replay["verdict"]["confidence"] == "high"
         assert replay["source"]["runs_agreeing"] == replay["source"]["runs_total"]
         assert any(p["week"] == replay["alert"]["week"] for p in replay["series"])
+        assert replay["agreement"]["kind"] in ("agrees", "overrules", "no answer")
+        assert replay["rules"]["seconds"] is None or (
+            replay["seconds"] is None or replay["rules"]["seconds"] < replay["seconds"]
+        )
     score = json.loads((data / "scoreboard.json").read_text(encoding="utf-8"))
     assert SCORE_TOP <= score.keys()
     assert all(ROW_KEYS <= r.keys() for r in score["rows"])

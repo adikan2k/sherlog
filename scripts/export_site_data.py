@@ -25,11 +25,13 @@ import duckdb
 import yaml
 
 from agent.config import DatasetConfig, load_config
+from agent.context import open_context
 from agent.graph import _message
 from agent.metrics import week_of, weekly_series
 from agent.paths import base_db, context_src_dir, data_dir, repo_root
 from agent.record import Investigation
 from agent.report import VERDICTS
+from agent.runner import run_b1
 from agent.stats import BASELINE_WEEKS, HISTORY_MAX
 from agent.summary import cause_ids
 from evals.cli import _build
@@ -931,6 +933,9 @@ def _replay(story: Story, runs_dir: Path, n: int) -> dict:
         real = case.template == "real_event"
         db = base_db(DATASET) if real else built.db_path
         config = load_config(built.config_dir)
+        # the rules alone on the same built case, opened as the eval opens it (D-089)
+        with open_context(built.db_path, config, built.context_dir, built.dashboards_dir) as ctx:
+            rules_inv = run_b1(case.alert, ctx)
     with _reading(db), duckdb.connect(str(db), read_only=True) as con:
         series = weekly_window(con, config, raw["alert"]["metric"], week, WEEKS_BEFORE, WEEKS_AFTER)
     with _reading(run_file):
@@ -938,15 +943,25 @@ def _replay(story: Story, runs_dir: Path, n: int) -> dict:
             "slug": story.slug,
             "name": story.name,
             "real": real,
-            **_replay_data(raw, inv, story, runs, others, trace_file, trace, series),
+            **_replay_data(raw, inv, story, runs, others, trace_file, trace, series, rules_inv),
         }
 
 
-def _replay_data(raw, inv, story, runs, others, trace_file, trace, series) -> dict:
+def _replay_data(raw, inv, story, runs, others, trace_file, trace, series, rules_inv) -> dict:
     cause = raw["answer"]["cause_type"]
     b = raw["baseline"]
     answer = raw["answer"]
     rise = b["change_as"] == "relative" and b["change"] >= TIMES
+    verdict = {
+        "cause_type": cause,
+        "number": number_is(cause),
+        "label": _type_name(cause),
+        "text": VERDICTS[cause].split(" -- ")[1],
+        "owners": answer["owners"],
+        "routing_reason": raw["routing"]["reason"],
+        "confidence": answer["confidence"],
+    }
+    rules = {**rules_answer(rules_inv), "seconds": trace_seconds(trace, RULE_STAGES)}
     return {
         "source": {
             "case": story.case,
@@ -973,15 +988,10 @@ def _replay_data(raw, inv, story, runs, others, trace_file, trace, series) -> di
         "event": _event(story),
         "log": log_lines(raw, trace),
         "suspects": suspects(raw, raw["evidence"]),
-        "verdict": {
-            "cause_type": cause,
-            "number": number_is(cause),
-            "label": _type_name(cause),
-            "text": VERDICTS[cause].split(" -- ")[1],
-            "owners": answer["owners"],
-            "routing_reason": raw["routing"]["reason"],
-            "confidence": answer["confidence"],
-        },
+        "verdict": verdict,
+        "rules": rules,  # D-089: the rules' answer, first on the page
+        "agreement": agreement(rules, verdict),
+        "seconds": trace_seconds(trace),  # Sherlog's whole log
         "message": _message(inv),
         "counts": {
             "checks": len(raw["checks"]),
