@@ -12,6 +12,37 @@ read-only SQL, and names **the team that owns it**. Every number in its report w
 by code and re-run before the report was written. A person approves every report before it
 goes out.
 
+## Results at a glance
+
+Every test below was decided by a rule written before its cases existed. Each sealed set was
+generated once, never opened while building, and run once. Losses are listed as plainly as
+wins. "Rules" means Sherlog's own statistics and rules with no model (B1+).
+
+| Test | The question | Result | Verdict |
+|---|---|---|---|
+| Held-out, 40 cases | Does the agent beat the rules on the kind of cause by +0.15? | 0.86 against 0.85: +0.01 [−0.05, +0.07] | **missed** |
+| Second dataset, 15 cases | Does it run on a new company with configuration only? | yes, no agent code changed; cause type 0.67 against the rules' 0.60 | ran; statistics carried over less well |
+| v2, 40 cases | When only a messy note settles it, does the agent beat the rules on owner by +0.10? | +0.20 [+0.08, +0.34]; counted by the report's top segment, +0.08 [−0.04, +0.23] | met as written, not on a closer count |
+| v2, plain SQL agent | Is Sherlog's structure worth it against a model with free SQL? | the plain agent found where 0.72 against 0.49, but named a wrong cause 0.76 of the time on decoy and quiet cases, against 0.21 | **lost on answers**; won on not being fooled |
+| v3, 40 cases | Should the model pick which columns to scan? | code scanning every usable column 0.68, the model's pick 0.38, the hand list 0.33 | **lost**: code picks better |
+| v4, 58 cases | Is a confidence number from code's own checks better than high / medium / low? | yes: +0.098 [+0.063, +0.137] on Brier score; every answer under 0.5 was wrong | **beat the levels**, but kept off by its own rule |
+| v4, same cases | Does one choice for the top segment and its owner (D-087) help? | 12 runs better, none worse | **kept** |
+| Live airline replay, 41 days | Real flights, one day at a time, no hindsight | told a planted data bug, a storm and one airline's failure apart; 13 scored alerts right with the model, 15 with it off | the model did not beat statistics alone |
+
+**What it adds up to.**
+- Rules and statistics do most of the work, for free. On the held-out set the agent tied
+  them on the kind of cause.
+- The model's gain is in routing, where a note decides the answer: owner +0.20 on v2 as
+  written (less on a closer count), and 0.84 against the rules' 0.67 on v4 (reported, not a
+  target).
+- What Sherlog's structure buys is this: every cited number re-runs to the same value; an
+  answer can be proven by a test; and it is fooled far less often than a free-running SQL
+  agent.
+- Its own confidence is measurable, but not yet trusted enough to show.
+
+Details follow in [Results](#results), and in full in `docs/EVAL_REPORT.md`. What breaks
+first at ten times the load: [`SCALING.md`](SCALING.md).
+
 **See it: <https://sherlog-xi.vercel.app/>.** The website replays four saved investigations
 step by step, plays back the live airline replay one day at a time
 ([/airline](https://sherlog-xi.vercel.app/airline)), and shows the scoreboard and the failure
@@ -112,8 +143,9 @@ row's own put-it-back test of it passed; the rules run no such test.
   missed. The guard counts the rules missing a drop as "wrong"; counting only a named wrong
   cause, the agent was wrong more often (0.21 against 0.14).
 - **The model's reading of the note is real but lands in routing,** not in the segment the
-  report names first. A fix for F-029 (D-087) was tried and failed the rule written before
-  it, so it was reverted; it will be judged on the next sealed set.
+  report names first. A fix for F-029 (D-087) was tried, failed the rule written before it,
+  and was reverted. On the next sealed set (v4) it passed, with 12 runs better and none
+  worse, so it now ships.
 - **A single prompt matches the agent on owner** without proving any answer, and raised a
   false alarm on half the quiet weeks.
 
@@ -309,6 +341,7 @@ Tailwind CSS, shadcn/ui, Motion and anime.js.
 - `docs/PRIOR_ART.md`: what earlier projects did, and where this one differs
 - `docs/DECISIONS.md`: every design decision, with the alternatives considered
 - `docs/FAILURES.md`: what went wrong, how it was found, and the fix
+- `SCALING.md`: what breaks first at ten times the load, from measured timings
 
 ## Licence
 
