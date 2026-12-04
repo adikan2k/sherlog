@@ -117,6 +117,11 @@ class EvalConfig(BaseModel):
     v2_shakeout_plan: list[dict] = []
     v2_seed: int | None = None  # D-086: the sealed v2 set, chosen before it was drawn
     v2_plan: list[dict] = []
+    v3_cause_columns: list[str] = []  # D-091: the columns the v3 cases plant in
+    v3_shakeout_seed: int | None = None  # D-091: open trial cases
+    v3_shakeout_plan: list[dict] = []
+    v3_seed: int | None = None  # D-091: the sealed v3 set, chosen before it was drawn
+    v3_plan: list[dict] = []
 
     def excluded(self, week: date, period: AlertPeriod = WEEKLY) -> str | None:
         """The reason a week (or day, D-080) may not be planted in, or None."""

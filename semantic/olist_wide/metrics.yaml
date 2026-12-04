@@ -1,0 +1,94 @@
+# Olist metric definitions, version 1. Format: decision D-016.
+# Definitions follow docs/DESIGN.md section 6.1.
+#
+# "Cancelled and unavailable" orders are left out of orders and revenue. The
+# dataset spells the status "canceled". The design gave no status filter for
+# revenue; it uses the same one as orders so the two metrics count the same orders.
+#
+# The two delivery metrics place an order in the week it was DELIVERED: an alert
+# about "late deliveries this week" is about orders that arrived this week. They
+# count only orders with status delivered and a delivery date.
+
+metrics:
+  orders:
+    version: 1
+    valid_from: 2017-01-02
+    kind: count
+    source: order_facts
+    date_column: purchased_on
+    numerator: COUNT(*)
+    filter: order_status NOT IN ('canceled', 'unavailable')
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 5.0
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 4.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 3.5
+    # lead test threshold (D-071), from evals/results/lead_backtest_olist.md; the grid's floor
+    lead_k: 2.0
+
+  revenue:
+    # Item price plus freight, in reais.
+    version: 1
+    valid_from: 2017-01-02
+    kind: sum
+    source: item_facts
+    date_column: purchased_on
+    numerator: SUM(price + freight_value)
+    filter: order_status NOT IN ('canceled', 'unavailable')
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [order_items, orders, order_payments, customers, sellers, products]
+    # contribution test off (D-045): no threshold keeps 2017's clean weeks within 10%
+    contrib_k: null
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 8.0
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 4.0
+    # lead test threshold (D-071), from evals/results/lead_backtest_olist.md; the grid's floor
+    lead_k: 2.0
+
+  late_rate:
+    # Of delivered orders, the share delivered after the estimated date (comparing
+    # calendar days). Its change is measured in percentage points.
+    version: 1
+    valid_from: 2017-01-02
+    kind: ratio
+    source: order_facts
+    date_column: delivered_on
+    numerator: SUM(is_late)
+    denominator: COUNT(*)
+    filter: is_delivered = 1
+    change_as: points
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 5.0
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 3.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: null  # off: the backtest's 4.5 is above share_k (D-064 stop rule, review I2)
+    # lead test threshold (D-071), from evals/results/lead_backtest_olist.md; the grid's floor
+    lead_k: 2.0
+
+  avg_delivery_days:
+    # Mean days, with fractions, from purchase to delivery, for delivered orders.
+    version: 1
+    valid_from: 2017-01-02
+    kind: ratio
+    source: order_facts
+    date_column: delivered_on
+    numerator: SUM(delivery_days)
+    denominator: COUNT(*)
+    filter: is_delivered = 1
+    dimensions: [customer_state, seller_state, product_category, payment_type, price_band]
+    depends_on: [orders, order_items, order_payments, customers, sellers, products]
+    # contribution test threshold (D-045), from evals/results/contribution_backtest_olist.md
+    contrib_k: 4.5
+    # share-shift test threshold (D-057), from evals/results/share_backtest_olist.md
+    share_k: 3.5
+    # claim test threshold (D-064), from evals/results/claim_backtest_olist.md
+    claim_k: 3.0
+    # lead test threshold (D-071), from evals/results/lead_backtest_olist.md; the grid's floor
+    lead_k: 2.0

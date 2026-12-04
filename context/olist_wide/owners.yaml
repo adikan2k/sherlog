@@ -1,0 +1,56 @@
+# SIMULATED ownership map. Olist publishes no information about who owns what;
+# these teams are invented for this project, the way a data catalog would record
+# them. Routing is a lookup in this file, never a guess (CLAUDE.md, hard rules).
+teams:
+  - data-platform        # data engineering: the order loads
+  - catalog-data         # data engineering: item, product and seller loads
+  - payments-data        # data engineering: the payment loads
+  - commercial-analytics # owns the sales metrics
+  - delivery-analytics   # owns the delivery metrics
+  - regional-ops         # business area: customer regions
+  - marketplace          # business area: sellers
+  - category-management  # business area: product categories
+  - payments             # business area: how customers pay
+  - pricing              # business area: price levels
+  - bi-analytics         # maintains the BI dashboards
+
+metrics:
+  orders: commercial-analytics
+  revenue: commercial-analytics
+  late_rate: delivery-analytics
+  avg_delivery_days: delivery-analytics
+
+tables:
+  orders: data-platform
+  customers: data-platform
+  order_reviews: data-platform
+  order_items: catalog-data
+  products: catalog-data
+  sellers: catalog-data
+  category_names: catalog-data
+  order_payments: payments-data
+
+pipelines:
+  load_orders: data-platform
+  load_order_items: catalog-data
+  load_order_payments: payments-data
+
+# One business area per dimension: who acts when that dimension's segment moved.
+dimensions:
+  customer_state: regional-ops
+  seller_state: marketplace
+  product_category: category-management
+  payment_type: payments
+  price_band: pricing
+  # D-091: the wider view's likely-cause columns (simulated owners, like every owner here)
+  installments_band: credit-risk
+  review_score: customer-experience
+  weight_band: fulfilment
+  freight_band: logistics-pricing
+
+# The saved BI dashboards (simulated), one per metric, and who maintains them.
+dashboards:
+  orders_weekly: bi-analytics
+  revenue_weekly: bi-analytics
+  late_rate_weekly: bi-analytics
+  avg_delivery_days_weekly: bi-analytics

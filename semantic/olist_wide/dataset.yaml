@@ -1,0 +1,298 @@
+# Olist read through WIDER views (decision D-091): the same raw files, tables, pipelines
+# and metrics as semantic/olist/, with more columns in order_facts and item_facts, for the
+# test of who picks the columns to scan. The metrics' `dimensions` lists are Olist's own:
+# they are the hand-written arm. Load with: --dataset olist_wide --raw data/raw/olist
+#
+# Olist Brazilian E-Commerce: what the raw files are and how they load.
+# Format: see decision D-016 in docs/DECISIONS.md.
+# The raw CSVs are NOT in this repository (license: CC BY-NC-SA 4.0). The owner
+# downloads them from Kaggle and unzips them into data/raw/olist/.
+dataset: olist_wide
+
+# First and last full Monday-to-Sunday weeks of usable data, from weekly order
+# counts by purchase date (looked at on 2026-11-29, see docs/BUILD_LOG.md):
+#   - before 2017-01-02: a handful of stray 2016 orders, then nothing for weeks.
+#   - 2017-01-02: the first full week (46 orders; the platform ramps up through January).
+#   - 2018-08-13: the last normal week (1,875 orders). From 2018-08-22 daily orders
+#     fall away because of where the dataset was cut (the "fading tail").
+data_start: 2017-01-02
+data_end: 2018-08-13
+
+# Raw file -> table. The geolocation file (about 1M rows) is not loaded; nothing uses it.
+# expected_rows are the counts from the first load, which match the dataset's published counts.
+tables:
+  orders:
+    file: olist_orders_dataset.csv
+    expected_rows: 99441
+    primary_key: [order_id]
+    types:
+      order_purchase_timestamp: TIMESTAMP
+      order_approved_at: TIMESTAMP
+      order_delivered_carrier_date: TIMESTAMP
+      order_delivered_customer_date: TIMESTAMP
+      order_estimated_delivery_date: TIMESTAMP
+  order_items:
+    file: olist_order_items_dataset.csv
+    expected_rows: 112650
+    primary_key: [order_id, order_item_id]
+    types:
+      shipping_limit_date: TIMESTAMP
+      price: DOUBLE
+      freight_value: DOUBLE
+  order_payments:
+    file: olist_order_payments_dataset.csv
+    expected_rows: 103886
+    primary_key: [order_id, payment_sequential]
+    types:
+      payment_value: DOUBLE
+  order_reviews:
+    # No primary key: 789 review ids appear more than once in this file.
+    file: olist_order_reviews_dataset.csv
+    expected_rows: 99224
+  customers:
+    file: olist_customers_dataset.csv
+    expected_rows: 99441
+    primary_key: [customer_id]
+    types:
+      customer_zip_code_prefix: VARCHAR
+  products:
+    file: olist_products_dataset.csv
+    expected_rows: 32951
+    primary_key: [product_id]
+  sellers:
+    file: olist_sellers_dataset.csv
+    expected_rows: 3095
+    primary_key: [seller_id]
+    types:
+      seller_zip_code_prefix: VARCHAR
+  category_names:
+    file: product_category_name_translation.csv
+    expected_rows: 71
+    primary_key: [product_category_name]
+
+# One row per fact, with every dimension as a column. Metrics read only from these.
+#
+# Five dimensions, the same five in both views:
+#   customer_state    where the customer lives (27 states)
+#   seller_state      where the seller is (23 states)
+#   product_category  English category name; 610 products have none -> "(missing)"
+#   payment_type      credit_card, boleto, voucher, debit_card, not_defined
+#   price_band        what the order's goods cost, excluding freight, in reais
+#
+# An order with several items takes its seller and category from its first item
+# (order_item_id 1) and its payment type from its first payment. About 1.3% of
+# orders have items from more than one seller and 0.7% from more than one category.
+#
+# Left out on purpose (see the Task 3 rulings in the build log):
+#   - seller: seller_state is a roll-up of it, and no dimension may roll up another.
+#     Also, the biggest seller has under 2% of items, so a single seller is too small
+#     to plant a visible change in.
+#   - customer region: a roll-up of customer_state.
+#   - order status: it is the status when the dataset was cut, not in the week itself.
+views:
+  order_facts: |
+    WITH first_item AS (
+      SELECT order_id, seller_id, product_id
+      FROM order_items
+      WHERE order_item_id = 1
+    ),
+    goods AS (
+      SELECT order_id, SUM(price) AS goods_value, SUM(price + freight_value) AS order_value,
+             COUNT(*) AS item_count
+      FROM order_items
+      GROUP BY order_id
+    ),
+    first_payment AS (
+      SELECT order_id, arg_min(payment_type, payment_sequential) AS payment_type,
+             arg_min(payment_installments, payment_sequential) AS installments
+      FROM order_payments
+      GROUP BY order_id
+    ),
+    -- D-091: the order's first review, and the first item's product weight
+    first_review AS (
+      SELECT order_id, arg_min(review_score, review_creation_date) AS review_score
+      FROM order_reviews
+      GROUP BY order_id
+    ),
+    freight AS (
+      SELECT order_id, SUM(freight_value) AS freight_value
+      FROM order_items
+      GROUP BY order_id
+    )
+    SELECT
+      o.order_id,
+      o.order_status,
+      CAST(o.order_purchase_timestamp AS DATE) AS purchased_on,
+      CAST(o.order_delivered_customer_date AS DATE) AS delivered_on,
+      CASE WHEN o.order_status = 'delivered' AND o.order_delivered_customer_date IS NOT NULL
+           THEN 1 ELSE 0 END AS is_delivered,
+      CASE WHEN CAST(o.order_delivered_customer_date AS DATE)
+                > CAST(o.order_estimated_delivery_date AS DATE)
+           THEN 1 ELSE 0 END AS is_late,
+      (epoch(o.order_delivered_customer_date) - epoch(o.order_purchase_timestamp)) / 86400.0
+        AS delivery_days,
+      c.customer_state,
+      s.seller_state,
+      COALESCE(n.product_category_name_english, p.product_category_name) AS product_category,
+      fp.payment_type,
+      CASE WHEN g.goods_value IS NULL THEN NULL
+           WHEN g.goods_value < 50 THEN '0-50'
+           WHEN g.goods_value < 100 THEN '50-100'
+           WHEN g.goods_value < 200 THEN '100-200'
+           ELSE '200+' END AS price_band,
+      g.order_value,
+      COALESCE(g.item_count, 0) AS item_count,
+      -- D-091: likely causes the hand-written list leaves out
+      CASE WHEN fp.installments IS NULL THEN NULL
+           WHEN fp.installments <= 1 THEN '1'
+           WHEN fp.installments <= 3 THEN '2-3'
+           WHEN fp.installments <= 6 THEN '4-6'
+           WHEN fp.installments <= 10 THEN '7-10'
+           ELSE '11+' END AS installments_band,
+      CAST(fr.review_score AS VARCHAR) AS review_score,
+      CASE WHEN p.product_weight_g IS NULL THEN NULL
+           WHEN p.product_weight_g < 300 THEN '0-300g'
+           WHEN p.product_weight_g < 1000 THEN '300g-1kg'
+           WHEN p.product_weight_g < 3000 THEN '1-3kg'
+           WHEN p.product_weight_g < 10000 THEN '3-10kg'
+           ELSE '10kg+' END AS weight_band,
+      CASE WHEN f.freight_value IS NULL THEN NULL
+           WHEN f.freight_value < 10 THEN '0-10'
+           WHEN f.freight_value < 15 THEN '10-15'
+           WHEN f.freight_value < 20 THEN '15-20'
+           WHEN f.freight_value < 30 THEN '20-30'
+           ELSE '30+' END AS freight_band,
+      -- D-091: columns the profile must drop (identifiers, a zip prefix, a near-copy)
+      o.customer_id,
+      fi.seller_id,
+      c.customer_zip_code_prefix AS customer_zip,
+      p.product_category_name AS product_category_pt
+    FROM orders o
+    JOIN customers c USING (customer_id)
+    LEFT JOIN first_item fi USING (order_id)
+    LEFT JOIN sellers s ON s.seller_id = fi.seller_id
+    LEFT JOIN products p ON p.product_id = fi.product_id
+    LEFT JOIN category_names n ON n.product_category_name = p.product_category_name
+    LEFT JOIN goods g USING (order_id)
+    LEFT JOIN first_payment fp USING (order_id)
+    LEFT JOIN first_review fr USING (order_id)
+    LEFT JOIN freight f USING (order_id)
+
+  # One row per item. The item's own seller and category; the order's customer,
+  # payment type, price band, status and purchase date.
+  item_facts: |
+    SELECT
+      i.order_id,
+      i.order_item_id,
+      f.order_status,
+      f.purchased_on,
+      i.price,
+      i.freight_value,
+      f.customer_state,
+      s.seller_state,
+      COALESCE(n.product_category_name_english, p.product_category_name) AS product_category,
+      f.payment_type,
+      f.price_band,
+      -- D-091: the order's new columns, and the drop-candidates
+      f.installments_band,
+      f.review_score,
+      f.weight_band,
+      f.freight_band,
+      f.is_late,
+      f.customer_id,
+      i.seller_id,
+      f.customer_zip,
+      p.product_category_name AS product_category_pt
+    FROM order_items i
+    JOIN order_facts f USING (order_id)
+    LEFT JOIN sellers s ON s.seller_id = i.seller_id
+    LEFT JOIN products p ON p.product_id = i.product_id
+    LEFT JOIN category_names n ON n.product_category_name = p.product_category_name
+
+# How each table is loaded (SIMULATED: Olist publishes no pipeline information).
+# rows_sql returns the table's rows plus the day they would have been loaded,
+# taken here as the day the order was placed.
+pipelines:
+  load_orders:
+    table: orders
+    rows_sql: |
+      SELECT o.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date
+      FROM orders o
+    time_column: order_purchase_timestamp
+  load_order_items:
+    table: order_items
+    rows_sql: |
+      SELECT i.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date,
+             o.order_purchase_timestamp AS loaded_at
+      FROM order_items i
+      JOIN orders o USING (order_id)
+    numeric_columns: [price, freight_value]
+    time_column: loaded_at
+  load_order_payments:
+    table: order_payments
+    rows_sql: |
+      SELECT p.*, CAST(o.order_purchase_timestamp AS DATE) AS load_date,
+             o.order_purchase_timestamp AS loaded_at
+      FROM order_payments p
+      JOIN orders o USING (order_id)
+    time_column: loaded_at
+
+# Other names a segment is written as (D-062): the 27 Brazilian state names, for both
+# state dimensions. Codes and codes written as words (credit card) need no entry.
+aliases:
+  customer_state:
+    AC: [Acre]
+    AL: [Alagoas]
+    AP: [Amapá]
+    AM: [Amazonas]
+    BA: [Bahia]
+    CE: [Ceará]
+    DF: [Distrito Federal]
+    ES: [Espírito Santo]
+    GO: [Goiás]
+    MA: [Maranhão]
+    MT: [Mato Grosso]
+    MS: [Mato Grosso do Sul]
+    MG: [Minas Gerais]
+    PA: [Pará]
+    PB: [Paraíba]
+    PR: [Paraná]
+    PE: [Pernambuco]
+    PI: [Piauí]
+    RJ: [Rio de Janeiro]
+    RN: [Rio Grande do Norte]
+    RS: [Rio Grande do Sul]
+    RO: [Rondônia]
+    RR: [Roraima]
+    SC: [Santa Catarina]
+    SP: [São Paulo]
+    SE: [Sergipe]
+    TO: [Tocantins]
+  seller_state:
+    AC: [Acre]
+    AL: [Alagoas]
+    AP: [Amapá]
+    AM: [Amazonas]
+    BA: [Bahia]
+    CE: [Ceará]
+    DF: [Distrito Federal]
+    ES: [Espírito Santo]
+    GO: [Goiás]
+    MA: [Maranhão]
+    MT: [Mato Grosso]
+    MS: [Mato Grosso do Sul]
+    MG: [Minas Gerais]
+    PA: [Pará]
+    PB: [Paraíba]
+    PR: [Paraná]
+    PE: [Pernambuco]
+    PI: [Piauí]
+    RJ: [Rio de Janeiro]
+    RN: [Rio Grande do Norte]
+    RS: [Rio Grande do Sul]
+    RO: [Rondônia]
+    RR: [Roraima]
+    SC: [Santa Catarina]
+    SP: [São Paulo]
+    SE: [Sergipe]
+    TO: [Tocantins]

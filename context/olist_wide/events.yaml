@@ -1,0 +1,40 @@
+# REAL public events that move Olist's weekly numbers. Not simulated: each entry says
+# where its dates come from. The band leaves the weeks they touch (and the week after)
+# out of its history (decision D-044), and B1+'s calendar rule reads them (D-048).
+events:
+  - id: black_friday_2017
+    name: Black Friday 2017
+    start: 2017-11-24
+    end: 2017-11-24
+    source: "public calendar; Olist's daily orders peak that day (1,166, reproduced by Sherlog 2026-11-29)"
+    note: the busiest order day in the data
+  - id: christmas_2017
+    name: Christmas 2017
+    start: 2017-12-22
+    end: 2017-12-26
+    source: public calendar
+    note: holiday trading and delivery pause
+  - id: delivery_crisis_2018
+    name: March 2018 delivery crisis
+    start: 2018-03-01
+    end: 2018-03-31
+    source: "Olist's own data: 19.0% of March 2018 purchases delivered late against 4.3% across 2017 (Sherlog, 2026-11-29)"
+    note: late deliveries spike for a month; a postal strike that month does not fit the timing
+  - id: truckers_strike_2018
+    name: Brazil truckers' strike
+    start: 2018-05-21
+    end: 2018-05-31
+    source: "public reporting of the 2018 Brazil truck drivers' strike (began 2018-05-21)"
+    note: orders fall nationwide, more outside Sao Paulo; deliveries stall
+  - id: world_cup_2018
+    name: 2018 FIFA World Cup
+    start: 2018-06-14
+    end: 2018-07-15
+    source: public calendar
+    note: weekly orders dip in early July 2018 (week 1 summary)
+  - id: dataset_tail_2018
+    name: end of the published data
+    start: 2018-08-20
+    end: 2018-10-31
+    source: "Olist's own data: daily orders fall from 2018-08-22 (Sherlog, 2026-11-29)"
+    note: a cut of the data, not a business event

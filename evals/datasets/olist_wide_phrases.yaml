@@ -1,0 +1,54 @@
+# SIMULATED: how the simulated change log's business entries name Olist's segments
+# (decision D-063). Eval-side only; the agent never reads this file.
+#
+# words:        how an entry says what a dimension's segment is ({} is the segment's words)
+# kinds:        dimensions that share one list of paraphrases
+# paraphrases:  what a person might write instead of the name. B1+'s keyword rule (D-062)
+#               must not read any of these (tests/test_traces.py checks every one).
+words:
+  customer_state: "customers in {}"
+  seller_state: "sellers in {}"
+  payment_type: "orders paid with {}"
+  product_category: "{} listings"
+  price_band: "{}"
+kinds:
+  customer_state: state
+  seller_state: state
+paraphrases:
+  state:
+    SP: ["Brazil's largest state", "the Paulista market"]
+    RJ: ["Rio", "the Carioca market"]
+    MG: ["Belo Horizonte and its state", "the Mineiro market"]
+    RS: ["Porto Alegre and the far south", "the Gaucho market"]
+    PR: ["Curitiba and its state"]
+    SC: ["Florianopolis and its state"]
+    BA: ["Salvador and its state"]
+    DF: ["the federal capital"]
+    ES: ["Vitoria and its state"]
+    GO: ["Goiania and its state"]
+  payment_type:
+    credit_card: ["card payments", "instalment plans on cards"]
+    boleto: ["bank-slip payments", "cash-style bank slips"]
+    voucher: ["gift codes"]
+    debit_card: ["debit payments"]
+  product_category:
+    bed_bath_table: ["home linens", "bedding and towels"]
+    health_beauty: ["beauty products", "cosmetics"]
+    sports_leisure: ["sports gear"]
+    furniture_decor: ["home decor"]
+    computers_accessories: ["PC peripherals"]
+    housewares: ["kitchen and home goods"]
+    watches_gifts: ["wristwatches and presents"]
+    telephony: ["phones"]
+    garden_tools: ["gardening equipment"]
+    toys: ["kids' playthings"]
+    auto: ["car parts"]
+    cool_stuff: ["novelty items"]
+    perfumery: ["fragrances"]
+    baby: ["infant products"]
+    electronics: ["gadgets"]
+  price_band:
+    "0-50": ["items under 50 reais", "budget items"]
+    "50-100": ["items between 50 and 100 reais"]
+    "100-200": ["mid-priced items"]
+    "200+": ["premium items over 200 reais"]
