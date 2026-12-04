@@ -80,3 +80,27 @@ def test_the_report_says_the_validities_differ_in_kind():
 def test_new_scores_must_be_free_sql_only():
     with pytest.raises(ValueError, match="free_sql"):
         report(_saved(), [*_new(), _score("v2-a", "agent", True)], OWNERS)
+
+
+@pytest.mark.parametrize(
+    ("owner", "where", "expected"),
+    [
+        ((-0.20, -0.35, -0.05), (-0.15, -0.30, -0.02), "structure wins"),
+        ((-0.05, -0.20, +0.10), (+0.02, -0.12, +0.16), "as well"),
+        ((+0.20, +0.05, +0.35), (-0.05, -0.20, +0.10), "loss"),
+        ((-0.20, -0.35, -0.05), (+0.02, -0.12, +0.16), "mixed"),
+        ((-0.20, -0.35, -0.05), (+0.25, +0.10, +0.40), "loss"),
+    ],
+)
+def test_the_reading_follows_d088(owner, where, expected):
+    from scripts.free_sql_v2 import reading
+
+    def diff(t):
+        return dict(zip(("mean", "low", "high"), t, strict=True))
+
+    assert reading(diff(owner), diff(where)) == expected
+
+
+def test_the_report_states_the_reading():
+    text = report(_saved(), _new(), OWNERS)
+    assert "Reading (D-088):" in text

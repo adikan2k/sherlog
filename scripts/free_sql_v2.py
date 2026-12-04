@@ -41,10 +41,43 @@ def _paired(mine: dict[str, float], other: dict[str, float]) -> str:
     return f"{mean:.2f} | {diff:+.2f} [{low:+.2f}, {high:+.2f}]"
 
 
+READINGS = {  # D-088, written before the v2 run
+    "structure wins": "Sherlog's structure wins answers over a plain SQL agent on v2.",
+    "as well": (
+        "On v2, a plain SQL agent answers as well as Sherlog; Sherlog's claim rests on proof."
+    ),
+    "loss": "A plain SQL agent beats Sherlog on v2: published as a loss.",
+    "mixed": "Mixed: reported score by score, with no headline beyond the intervals.",
+}
+
+
+def reading(owner: dict, where: dict) -> str:
+    """D-088's reading from free_sql minus agent on owner and on where top 1."""
+    if owner["low"] > 0 or where["low"] > 0:
+        return "loss"
+    agent_leads = [d["high"] < 0 for d in (owner, where)]
+    if all(agent_leads):
+        return "structure wins"
+    if not any(agent_leads):
+        return "as well"
+    return "mixed"
+
+
+def _diff(new: list[RunScore], agent: list[RunScore], attr: str) -> dict:
+    mine, other = per_case_means(new, attr), per_case_means(agent, attr)
+    common = sorted(set(mine) & set(other))
+    mean, low, high = paired_ci([mine[c] for c in common], [other[c] for c in common])
+    return {"mean": mean, "low": low, "high": high}
+
+
 def report(saved: list[RunScore], new: list[RunScore], owners: dict[str, str]) -> str:
     if any(s.row != "free_sql" for s in new):
         raise ValueError("the new scores must all be free_sql's")
     scores = [s for s in saved if s.row in ROWS] + new
+    agent_runs = [s for s in saved if s.row == "agent"]
+    d_owner = _diff(new, agent_runs, "owner_ok")
+    d_where = _diff(new, agent_runs, "where_top1")
+    verdict = reading(d_owner, d_where)
     lines = [
         "# v2: the free-SQL baseline (D-088)",
         "",
@@ -59,6 +92,12 @@ def report(saved: list[RunScore], new: list[RunScore], owners: dict[str, str]) -
                 scores=scores, stopped=None, rows=ROWS, runs=3, spent=sum(s.usd for s in new)
             )
         ),
+        (
+            f"Reading (D-088): {READINGS[verdict]} (free_sql minus agent: owner "
+            f"{d_owner['mean']:+.2f} [{d_owner['low']:+.2f}, {d_owner['high']:+.2f}], where top 1 "
+            f"{d_where['mean']:+.2f} [{d_where['low']:+.2f}, {d_where['high']:+.2f}])"
+        ),
+        "",
         "## Owner: free_sql against the agent counted by the report's top segment (F-029)",
         "",
         "| row | owner | free_sql minus this row [95% interval] |",
