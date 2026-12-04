@@ -66,6 +66,8 @@ class CaseScore(BaseModel):
     # a put-it-back test of exactly that segment that says it explains (all or part). A
     # right answer without one is a lucky guess. None when nothing was planted.
     earned: bool | None = None
+    # D-092: the record's code-computed chance that the answer is right, if it has one
+    p: float | None = None
 
     # D-074: error kinds and triage, each a plain function of the label and the answer.
     # None means "not counted for this case", so the report averages over the right cases.
@@ -221,6 +223,7 @@ def score_case(case: Case, inv: Investigation) -> CaseScore:
         confidence=answer.confidence if answer else None,
         misled=misled,
         earned=earned,
+        p=inv.calibration.p if inv.calibration else None,
     )
 
 

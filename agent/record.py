@@ -239,6 +239,17 @@ class Adjudication(BaseModel):
     reasons: list[str]
 
 
+class Calibration(BaseModel):
+    """The confidence number code computes from its own checks (D-092). `p` is None when
+    the dataset has no fitted coefficients; it never changes the answer, and the report
+    prints it only when `shown`."""
+
+    features: dict[str, float]  # agent.calibrate.FEATURES -> value
+    p: float | None  # the chance the main claim is right
+    inconclusive: bool | None  # p below agent.calibrate.INCONCLUSIVE; None when p is None
+    shown: bool = False
+
+
 class Review(BaseModel):
     """What the person approving the report decided (DESIGN-WEEK2 6.7, decision D-037)."""
 
@@ -281,3 +292,5 @@ class Investigation(BaseModel):
     review: Review | None = None
     escalated: bool = False  # the cascade row handed this case to the full agent (D-049)
     columns: ColumnChoice | None = None  # D-091: set when a row chose the columns to scan
+    rules_answer: Answer | None = None  # D-092: the rules' answer, kept before draft replaces it
+    calibration: Calibration | None = None  # D-092: set by the calibrate node
