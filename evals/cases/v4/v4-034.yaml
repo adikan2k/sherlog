@@ -1,0 +1,30 @@
+id: v4-034
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:34:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-02-05'
+params:
+  named:
+    dimension: product_category
+    segment: bed_bath_table
+  note:
+    text: 'oi pessoal. reminder: timesheets due friday. HUGE relaunch of the app for
+      the linens aisle a few days ago!!! new colours everywhere'
+    days_before: 6
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: product_category
+    segment: bed_bath_table
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

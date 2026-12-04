@@ -1,0 +1,38 @@
+id: v4-016
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:16:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2017-07-31'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.8
+  named: a
+  note:
+    text: hey team. switched folks paying on credt cards to the new courier a few
+      days ago, expect some noise. who has the deck for the quarterly review?
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

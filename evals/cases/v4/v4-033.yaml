@@ -1,0 +1,30 @@
+id: v4-033
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:33:1
+redraws: 1
+alert:
+  metric: late_rate
+  week_start: '2017-11-06'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: morning all. new loyalty programme for quem paga no cartão de crédito the
+      other day, lots of noise expected. coffee machine on 3 is fixed btw
+    days_before: 3
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

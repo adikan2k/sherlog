@@ -1,0 +1,30 @@
+id: v4-031
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:31:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2018-05-14'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: quick one. HUGE relaunch of the app for folks paying on credt cards earlier
+      this wk!!! new colours everywhere. who has the deck for the quarterly review?
+    days_before: 2
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

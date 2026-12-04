@@ -1,0 +1,24 @@
+id: v4-055
+dataset: olist
+split: v4
+template: missing_day
+seed: 20261207:v4:55:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-08-13'
+params:
+  target: 0
+  day: '2018-08-17'
+labels:
+  cause_type: pipeline_data_bug
+  owner:
+  - data-platform
+  where: []
+  correlated: []
+  decoy: []
+  where_table: orders
+  where_check: completeness
+  where_object: null
+  mechanism: null
+  why: missing_load

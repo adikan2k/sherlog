@@ -1,0 +1,38 @@
+id: v4-025
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:25:6
+redraws: 6
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.51
+  decoy:
+    dimension: price_band
+    segment: 50-100
+  note:
+    text: hey team. heads up, shipping fees went up for stuff priced 50 to a hundred
+      (since the weekend). coffee machine on 3 is fixed btw
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: price_band
+    segment: 50-100
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

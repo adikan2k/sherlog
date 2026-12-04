@@ -1,0 +1,30 @@
+id: v4-035
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:35:2
+redraws: 2
+alert:
+  metric: revenue
+  week_start: '2017-05-22'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: 'oi pessoal. reminder: timesheets due friday. massive rebrand for folks
+      paying on credt cards going live since the weekend'
+    days_before: 2
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

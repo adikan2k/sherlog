@@ -1,0 +1,38 @@
+id: v4-024
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:24:14
+redraws: 14
+alert:
+  metric: orders
+  week_start: '2017-08-21'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.56
+  decoy:
+    dimension: customer_state
+    segment: RS
+  note:
+    text: 'morning all. heads up, shipping fees went up for clientes gauchos (since
+      the weekend). reminder: timesheets due friday'
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy:
+  - dimension: customer_state
+    segment: RS
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

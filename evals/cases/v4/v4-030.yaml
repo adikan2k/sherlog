@@ -1,0 +1,38 @@
+id: v4-030
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:30:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-09-25'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.75
+  decoy:
+    dimension: customer_state
+    segment: RS
+  note:
+    text: oi pessoal. who has the deck for the quarterly review?. paused the ads 4
+      clientes gauchos a few days ago, budget's gone
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: customer_state
+    segment: RS
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

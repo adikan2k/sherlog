@@ -1,0 +1,38 @@
+id: v4-023
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:23:13
+redraws: 13
+alert:
+  metric: revenue
+  week_start: '2017-11-06'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.59
+  decoy:
+    dimension: product_category
+    segment: cool_stuff
+  note:
+    text: quick one. pulled the discount banner on coisas legais earlier this wk.
+      who has the deck for the quarterly review?
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: product_category
+    segment: cool_stuff
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

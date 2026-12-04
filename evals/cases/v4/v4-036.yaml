@@ -1,0 +1,30 @@
+id: v4-036
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:36:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-12-04'
+params:
+  named:
+    dimension: price_band
+    segment: 50-100
+  note:
+    text: morning all. who has the deck for the quarterly review?. new loyalty programme
+      for stuff priced 50 to a hundred since the weekend, lots of noise expected
+    days_before: 3
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: price_band
+    segment: 50-100
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

@@ -1,0 +1,33 @@
+id: v4-022
+dataset: olist
+split: v4
+template: note_explains
+seed: 20261207:v4:22:7
+redraws: 7
+alert:
+  metric: orders
+  week_start: '2017-09-25'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.68
+  note:
+    text: quick one. vendedores de Sampa had a checkout outage earlier this wk, orders
+      just didn't go thru. coffee machine on 3 is fixed btw
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

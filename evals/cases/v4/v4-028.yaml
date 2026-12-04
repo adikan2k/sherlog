@@ -1,0 +1,38 @@
+id: v4-028
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:28:1
+redraws: 1
+alert:
+  metric: orders
+  week_start: '2017-09-25'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.58
+  decoy:
+    dimension: seller_state
+    segment: PR
+  note:
+    text: 'hey team. reminder: timesheets due friday. pulled the discount banner on
+      vendedores paranaenses earlier this wk'
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: seller_state
+    segment: PR
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,33 @@
+id: v4-020
+dataset: olist
+split: v4
+template: note_explains
+seed: 20261207:v4:20:3
+redraws: 3
+alert:
+  metric: orders
+  week_start: '2017-09-18'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.79
+  note:
+    text: 'oi pessoal. reminder: timesheets due friday. folks paying on credt cards
+      lost a lot of volume a few days ago bc of the floods, nothing we can do'
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

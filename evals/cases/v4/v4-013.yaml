@@ -1,0 +1,38 @@
+id: v4-013
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:13:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-10-30'
+params:
+  dimension_a: price_band
+  segment_a: 50-100
+  dimension_b: payment_type
+  segment_b: credit_card
+  fraction: 0.54
+  named: b
+  note:
+    text: morning all. coffee machine on 3 is fixed btw. fyi we turned off frete gratis
+      for quem paga no cartão de crédito the other day
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: price_band
+    segment: 50-100
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

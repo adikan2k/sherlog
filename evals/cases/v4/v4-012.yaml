@@ -1,0 +1,36 @@
+id: v4-012
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:12:2
+redraws: 2
+alert:
+  metric: orders
+  week_start: '2017-09-04'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.75
+  named: b
+  note:
+    text: quick one. who has the deck for the quarterly review?. fyi we turned off
+      frete gratis for our Sao Pualo merchants the other day
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

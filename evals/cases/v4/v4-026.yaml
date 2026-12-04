@@ -1,0 +1,38 @@
+id: v4-026
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:26:4
+redraws: 4
+alert:
+  metric: orders
+  week_start: '2018-04-30'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.63
+  decoy:
+    dimension: product_category
+    segment: computers_accessories
+  note:
+    text: hey team. coffee machine on 3 is fixed btw. fyi we turned off frete gratis
+      for informatica e acessorios a few days ago
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy:
+  - dimension: product_category
+    segment: computers_accessories
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

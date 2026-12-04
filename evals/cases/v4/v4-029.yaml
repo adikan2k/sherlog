@@ -1,0 +1,38 @@
+id: v4-029
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:29:3
+redraws: 3
+alert:
+  metric: revenue
+  week_start: '2017-07-31'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.7
+  decoy:
+    dimension: customer_state
+    segment: SP
+  note:
+    text: 'hey team. reminder: timesheets due friday. switched clientes em Sampa to
+      the new courier a few days ago, expect some noise'
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: customer_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

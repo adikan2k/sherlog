@@ -1,0 +1,38 @@
+id: v4-003
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:3:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2018-04-30'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.79
+  named: b
+  note:
+    text: hey team. fyi we turned off frete gratis for the paulistano shoppers since
+      the weekend. standup moved to 10 tomorrow
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

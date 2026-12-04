@@ -1,0 +1,38 @@
+id: v4-002
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:2:15
+redraws: 15
+alert:
+  metric: orders
+  week_start: '2017-06-05'
+params:
+  dimension_a: payment_type
+  segment_a: credit_card
+  dimension_b: price_band
+  segment_b: 50-100
+  fraction: 0.68
+  named: a
+  note:
+    text: hey team. standup moved to 10 tomorrow. switched folks paying on credt cards
+      to the new courier earlier this wk, expect some noise
+    days_before: 1
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: price_band
+    segment: 50-100
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

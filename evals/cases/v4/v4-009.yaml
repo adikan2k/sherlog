@@ -1,0 +1,38 @@
+id: v4-009
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:9:7
+redraws: 7
+alert:
+  metric: revenue
+  week_start: '2017-07-31'
+params:
+  dimension_a: customer_state
+  segment_a: SP
+  dimension_b: payment_type
+  segment_b: credit_card
+  fraction: 0.71
+  named: a
+  note:
+    text: oi pessoal. standup moved to 10 tomorrow. heads up, shipping fees went up
+      for the paulistano shoppers (a few days ago)
+    days_before: 2
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

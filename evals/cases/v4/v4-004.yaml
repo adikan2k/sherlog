@@ -1,0 +1,38 @@
+id: v4-004
+dataset: olist
+split: v4
+template: note_picks_segment
+seed: 20261207:v4:4:9
+redraws: 9
+alert:
+  metric: revenue
+  week_start: '2017-10-30'
+params:
+  dimension_a: customer_state
+  segment_a: SP
+  dimension_b: seller_state
+  segment_b: SP
+  fraction: 0.66
+  named: b
+  note:
+    text: 'quick one. reminder: timesheets due friday. fyi we turned off frete gratis
+      for our Sao Pualo merchants since the weekend'
+    days_before: 3
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,29 @@
+id: v4-054
+dataset: olist
+split: v4
+template: segment_drop
+seed: 20261207:v4:54:5
+redraws: 5
+alert:
+  metric: orders
+  week_start: '2017-06-26'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

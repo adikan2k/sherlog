@@ -1,0 +1,30 @@
+id: v4-038
+dataset: olist
+split: v4
+template: quiet_loud_note
+seed: 20261207:v4:38:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-05-14'
+params:
+  named:
+    dimension: seller_state
+    segment: PR
+  note:
+    text: 'quick one. we''re migrating vendedores paranaenses to the new CRM since
+      the weekend, big project. reminder: timesheets due friday'
+    days_before: 1
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: seller_state
+    segment: PR
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

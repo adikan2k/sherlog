@@ -1,0 +1,38 @@
+id: v4-027
+dataset: olist
+split: v4
+template: decoy_note
+seed: 20261207:v4:27:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-11-06'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.7
+  decoy:
+    dimension: customer_state
+    segment: RJ
+  note:
+    text: quick one. switched clientes cariocas to the new courier since the weekend,
+      expect some noise. coffee machine on 3 is fixed btw
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: customer_state
+    segment: RJ
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown
