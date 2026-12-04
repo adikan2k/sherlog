@@ -188,6 +188,7 @@ def build_graph(
                         cached_tokens=sum(u.cached_tokens for u in new),
                         output_tokens=sum(u.output_tokens for u in new),
                         usd=sum(u.usd for u in new),
+                        cached=any(u.cached for u in new),  # one replayed reply: not live (D-090)
                     )
                     if new
                     else None

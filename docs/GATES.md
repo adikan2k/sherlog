@@ -2437,3 +2437,34 @@ cards now show that.
 log below it. A third state, "no answer", because declining is not overruling. A fresh model-off
 airline run (`r004`, current code, $0) instead of `r001`, which ran on older code; its tally is
 the same (15 right). Times under 10 s keep one decimal. The card is static: no fifth animation.
+
+## Gate 61 — The trace records cached replies (D-090)
+
+**What it does.** Each line of a run's trace (`runs/.../*.trace.jsonl`, one per stage) carries
+the stage's model usage. Until now its `cached` field was always `false`, even when every reply
+came from the on-disk cache, so nobody reading a trace could tell a replayed run from a live
+one. Now a stage's usage says `cached: true` when any model reply in that stage was served from
+the cache.
+
+**File by file.**
+- `agent/graph.py`: `traced()` wraps every stage. It notes how many entries `llm.usage` had
+  before the stage, runs the stage, and sums the new entries into one `Usage` for the trace
+  line. The new line sets `cached=any(u.cached for u in new)`. The client already marks each
+  reply: `OpenAIClient` and `ReplayClient` append `Usage(..., cached=True)` on a cache hit.
+- `tests/test_graph.py`: `PartlyCachedClient` is the scripted `FakeClient` with chosen calls
+  marked as cache hits. `test_trace_says_a_stage_was_cached_when_any_reply_was` runs the toy
+  north drop with the first `hypothesize` reply and the second of three `test_loop` replies
+  cached, and checks the trace: `hypothesize` and `test_loop` say cached, `draft` (live) does
+  not, `verify` (no model call) still has no usage.
+- `scripts/export_site_data.py`: no code change. `_replayed()` already treated `cached: true` as
+  replayed; only its comment changed. The under-1-second rule stays, for traces written before
+  this change.
+
+**A worked example.** A stage that makes three model calls, the second served from the cache,
+used to write `{"usage": {..., "cached": false}}` and take, say, 6 s. Now it writes
+`"cached": true`, and the site's `trace_seconds()` refuses to show a total time for that run,
+whatever the stage's time, because one of its replies cost no time.
+
+**Calls made.** "Any" rather than "all": the only reader asks "is this time live?", and one
+free reply is enough to make it not. A count of cached replies was more than anyone needs. Old
+traces keep the export's fallback; no saved run was rewritten. Cost $0.

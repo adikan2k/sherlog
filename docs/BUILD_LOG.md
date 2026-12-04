@@ -351,3 +351,12 @@ decided, what surprised me.
   `r002`), replaces `r001` as the statistics run. Its tally is unchanged: 15 right, 6 wrong,
   4 not scored, 1 false alarm. All 17 paid investigations (on 14 days) matched: agrees 10, no answer 6, overrules 1.
   On 27 December and 3 January the statistics alone were right where Sherlog abstained.
+
+## 2026-12-03 (the trace records cached replies, D-090)
+
+- `traced()` in `agent/graph.py` now sets the stage's `cached` flag when any of its model
+  replies came from the disk cache (before, every trace line said `"cached": false`). One line
+  of code, one test with a scripted model. Cost $0.
+- The site export already honoured the flag; its under-1-second rule stays as the fallback for
+  traces written before this change. No saved run or site data was regenerated, so the story
+  pages still show no time for Sherlog's report until their runs are recorded live.
