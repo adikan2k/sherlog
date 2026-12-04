@@ -77,3 +77,8 @@ export const shortDay = (iso: string) =>
 /** A score's name as the reports write it -> plain words for the site (D-085). */
 export const scoreName = (s: string) =>
   ({ "cause type": "Kind of cause", "where top 1": "Where (top pick)", owner: "Owner" })[s] ?? capital(s);
+
+/** A paired difference in words: a lead only when its whole interval is on one side of zero
+ * (the free-SQL review, M3). */
+export const standing = (d: { low: number; high: number }) =>
+  d.low > 0 ? "leads" : d.high < 0 ? "trails" : "is not clearly ahead or behind";

@@ -374,6 +374,7 @@ ROWS = [
     "escalating",
     "b2",
     "b1plus_lead",
+    "free_sql",
 ]
 
 
@@ -403,8 +404,16 @@ def _eval_command(args: argparse.Namespace) -> int:
         print("the escalating row and --escalate-model go together (D-053)", file=sys.stderr)
         return 2
     folder = paths.repo_root() / "evals" / "cases" / args.split
+    files = sorted(folder.glob("*.yaml"))
+    if args.cases:  # a fixed slice of cases (D-088)
+        wanted = [c.strip() for c in args.cases.split(",") if c.strip()]
+        missing = sorted(set(wanted) - {p.stem for p in files})
+        if missing:
+            print(f"no such case(s) in {folder}: {', '.join(missing)}", file=sys.stderr)
+            return 2
+        files = [p for p in files if p.stem in wanted]
     jobs = []
-    for path in sorted(folder.glob("*.yaml")):
+    for path in files:
         try:
             case, _, built = _build(path)
         except BuildError as error:
@@ -538,6 +547,7 @@ def main(argv: list[str] | None = None) -> int:
         help="saved model replies only: a missing one is an error, nothing is sent (D-080)",
     )
     ev.add_argument("--rows", default=",".join(ROWS))
+    ev.add_argument("--cases", help="only these case ids, comma-separated (D-088)")
     ev.add_argument("--runs", type=int, default=3)
     ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")
     ev.add_argument(

@@ -79,6 +79,13 @@ the gap between that and the sealed result is itself part of the finding.
 
 ### v2: the fair test for the model
 
+**First, a loss.** A plain SQL agent (the same model, the same notes and documents, read-only
+SQL, none of Sherlog's structure) found where the change happened on 0.72 of these cases
+against Sherlog's 0.49 (+0.23 [+0.01, +0.43]), and tied it on owner. By the rule written before
+its one run (D-088), that is a loss. It wins by following the note: on the decoy and quiet
+cases it named a wrong cause 0.76 of the time, against Sherlog's 0.21, and none of its answers
+is proven by a test (`evals/results/v2_free_sql.md`).
+
 The held-out set barely let the model compete: only 4 of its cases had a reworded note. So a
 second sealed Olist set of 40 cases asks the one question where a model should win: when the
 numbers point two ways and only a **messily written note** settles it (Portuguese names,

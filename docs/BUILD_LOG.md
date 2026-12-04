@@ -311,3 +311,20 @@ decided, what surprised me.
 
 - F-029 and F-028 fixed test-first on branch `f029-routing` (commit `7791643`): `verdicts.ranked_causes` picks one lead for the report and its owner, a cited business entry breaks ties among full explanations, and routing uses a segment's own team. Suite green (1184).
 - Dev re-check under the rule written into D-087 before it ran: the free replay showed about 11% of runs needed a new draft call, so the paid run went ahead ($0.02 of new calls). 12 runs wrong to right, 5 right to wrong; "mix shift, traced" lost 3 runs, so the rule says drop. Every loss was a run where the old owner was right only because it came from another hypothesis than the report's top segment. The owner chose to follow the rule: code reverted, logged as tried, and a rule counting owner by the top segment written for the next sealed set. Airline and v2 re-runs not done.
+
+## 2026-12-03 (the free-SQL baseline, D-088)
+
+- Gameplan step 2. Design approved by the owner (same reading material as Sherlog, a separate
+  row beside the single prompt); a builder check led to four calls written into the design.
+  D-088 written before any code, with the reading of each result.
+- Built test-first: `evals/free_sql.py` (the loop), the row in the runner and CLI (`--cases`
+  for a fixed slice), `scripts/free_sql_v2.py` (the report, which applies D-088's reading in
+  code; committed before the result).
+- Build slice (20 dev cases): two faults found by reading every run (F-030): prompts drifted
+  with DuckDB's float sums, and the prompt never said what an object is nor showed the
+  dashboard. Fixed; the second slice replayed from the cache unchanged. The runner also kept no
+  record of a free_sql run; it does now. Frozen at `free-sql-freeze`.
+- The one v2 run ($0.36): a loss on answers (where +0.23 [+0.01, +0.43] over the agent, owner
+  +0.07), and named a wrong cause on 0.76 of decoy and quiet runs against the agent's 0.21.
+  Published first on the scoreboard and in the README. Spent on D-088: $0.58.
+- Final review (a fresh reviewer): one code fix (an unclosed quote crashed a run; no effect on v2, 0 errors), run endings now counted by the report script, and three wording fixes (validity measures in separate columns, Sherlog does not read the dashboard query, 'leads' only when the interval is above zero). Nine minor points deferred.

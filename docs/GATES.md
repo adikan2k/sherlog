@@ -2347,3 +2347,51 @@ either way). F-028 and F-029 logged, not fixed, because the agent was frozen. Th
 and the noticed/missed split were added before sealing, at the owner's go-ahead. The decoy's
 "did not move" uses the scan's own measure, not a fixed 5%. The run was resumed from the cache
 after a session ended.
+
+## Gate 59 — The free-SQL baseline (D-088)
+
+**What it does.** Adds a rival Sherlog had never faced: a plain SQL agent with the same model
+and the same reading material, and none of Sherlog's structure. Builds it on 20 dev cases,
+freezes it, runs it once on the 40 sealed v2 cases, and publishes the result under a reading
+written first.
+
+**File by file.**
+- `evals/free_sql.py`: `facts()` writes what the model sees: the alert line, calendar events,
+  the move (value, 4-period median, change), the definition in force and its versions, the
+  table layout, what an object is, the dashboard's query text (Sherlog's model never sees
+  it; its tools return the dashboard's numbers and a reconcile verdict), the change-log entries (inside
+  `<data>`), the cause types and ids. `run_free_sql()` loops: each step the model returns a
+  `FreeSqlStep` (run_sql, search_docs or answer). Queries go through `agent.tools.call_tool`,
+  so the guard, the 50-row cap and the stored evidence are Sherlog's own. Refusals (a repeat, a
+  missing select, a third search, the guard) come back as the step's result. At 12 steps or
+  300 s it gets one forced `B0Reply` call. Code builds the `Answer` as B0 does: B0's owner
+  routing, unknown cause ids made "unknown", confidence medium. Results are shown rounded to 6
+  significant digits (F-030).
+- `evals/runner.py`: `free_sql` is a model row; its validity is `typed_validity` against what it
+  was shown (the move and its query results); `earned`/`lucky` print n/a (`NO_PROOF_ROWS`); it
+  is compared with the agent, B0 and B1+; its record is saved like the agent's.
+- `evals/cli.py`: `eval --cases` runs a fixed list of case ids; an unknown id is an error.
+- `scripts/free_sql_v2.py`: joins the run's scores with the saved v2 scores, writes the report,
+  and applies D-088's reading with `reading(owner, where)`: a loss if free_sql leads with an
+  interval above 0 on either; structure wins if the agent leads on both; as well if on neither;
+  otherwise mixed.
+- `scripts/export_site_data.py`, `site/lib/data.ts`, `site/app/scoreboard/page.tsx`: the row
+  and the reading on the scoreboard; the loss is stated in the page header and first in the
+  v2 section, every number from `scoreboard.json`.
+
+**A worked example (dev-018, a unit change in the order-items load, from the second slice).**
+Revenue jumped in the week of 14 August 2017. In five queries the model compared weekly
+revenue, item counts and the smallest and largest prices in `item_facts` with the raw
+`orders` and `order_items` tables, then broke the week down by price band and by seller and
+category. It found the 200+ band inflated, noted that the dashboard's query agreed with
+`item_facts`, cited the change-log entry saying the amounts switched to integer centavos, and
+answered `pipeline_data_bug` with object `order_items`. Code routed it to the order-items table's owner from `owners.yaml`
+(`catalog-data`), which is the label. In the first slice the same case answered with object
+`pipeline:load_order_items`, which no owner lists, and went to the metric's owner: one of the
+two faults in F-030.
+
+**Calls made.** Same reading material as Sherlog (the owner's choice), not data only. A separate
+row, not a mode of Sherlog's pipeline (which would carry its structure). A forced last answer
+at a limit, so slowness does not turn into wrong answers. The build slice chosen by a rule
+that covers notes, decoys, quiet weeks and data faults. Validity in B0's measure, never set
+beside the agent's. The reading turned into code and committed before the result.

@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { scoreboard as s } from "@/lib/data";
-import { diff, score, scoreName, share, usd } from "@/lib/format";
+import { diff, score, scoreName, share, standing, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Scoreboard · Sherlog" };
@@ -29,6 +29,14 @@ export default function ScoreboardPage() {
   const agent2 = v2.rows.find((r) => r.row === "agent")!;
   const prompt2 = v2.rows.find((r) => r.row === "b0")!;
   const rules2 = v2.rows.find((r) => r.row === "b1plus")!;
+  const plain = v2.rows.find((r) => r.row === "free_sql")!;
+  const fs = v2.free_sql;
+  const verdict = {
+    "structure wins": "Sherlog's structure wins on answers.",
+    "as well": "it answers as well as Sherlog.",
+    loss: "a loss for Sherlog, published first.",
+    mixed: "a mixed result, reported score by score.",
+  }[fs.reading];
   return (
     <main className="flex flex-col">
       <PageHeader label="The scoreboard" title="What the tests show">
@@ -44,7 +52,11 @@ export default function ScoreboardPage() {
         {met ? "That clears the bar." : "That is a tie: the target was missed, and is published unchanged."}{" "}
         On a second sealed set built for the one job only a model can do, reading a messy note,
         Sherlog led rules only on owner by {diff(v2.owner_diff.mean)}; counted the stricter way, by{" "}
-        {diff(v2.by_top_segment.mean)}.
+        {diff(v2.by_top_segment.mean)}. A plain SQL agent given the same notes then found where the
+        change happened {score(plain.where!.mean)} of the time against Sherlog&apos;s{" "}
+        {score(agent2.where!.mean)}: {verdict} But it named a wrong cause on the decoy and quiet
+        cases {score(fs.named_wrong.free_sql!)} of the time, against Sherlog&apos;s{" "}
+        {score(fs.named_wrong.agent!)}.
       </PageHeader>
 
       <Section
@@ -129,6 +141,20 @@ export default function ScoreboardPage() {
           </>
         }
       >
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          First, the plain SQL agent: a model with read-only SQL, the same notes and documents, and
+          none of Sherlog&apos;s structure. Against Sherlog, on where it {standing(fs.vs_agent.where)}{" "}
+          ({diff(fs.vs_agent.where.mean)}, interval {diff(fs.vs_agent.where.low)} to{" "}
+          {diff(fs.vs_agent.where.high)}); on owner it {standing(fs.vs_agent.owner)} (
+          {diff(fs.vs_agent.owner.mean)}, interval {diff(fs.vs_agent.owner.low)} to{" "}
+          {diff(fs.vs_agent.owner.high)}). By the rule written
+          before its run, that is {verdict} It does it by following the note: on the decoy and
+          quiet cases, where the note is about a segment that did not move, it named a wrong cause{" "}
+          {score(fs.named_wrong.free_sql!)} of
+          the time, against Sherlog&apos;s {score(fs.named_wrong.agent!)} and rules only&apos;s{" "}
+          {score(fs.named_wrong.b1plus!)}. None of its answers is proven by a test, and{" "}
+          {share(fs.validity!, 0)} of the numbers it typed match what it was shown.
+        </p>
         <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
           Sherlog leads rules only on owner by {diff(v2.owner_diff.mean)} (interval{" "}
           {diff(v2.owner_diff.low)} to {diff(v2.owner_diff.high)}):{" "}

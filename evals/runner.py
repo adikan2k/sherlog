@@ -31,19 +31,22 @@ from agent.llm import (
 )
 from agent.paths import data_dir
 from agent.record import Investigation
+from agent.report import save_run
 from agent.runner import run_b1
 from agent.trace import Tracer
 from evals.adtributor_row import run_adtributor
 from evals.b0 import run_b0
 from evals.b1plus_lead_row import run_b1plus_lead
 from evals.cascade import run_cascade
+from evals.free_sql import run_free_sql
 from evals.recipes import Case
 from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
 RULE_ROWS = ("b1plus", "adtributor", "b1plus_lead")  # no model: run once per case
-MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2")
+MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2", "free_sql")
+NO_PROOF_ROWS = (*RULE_ROWS, "free_sql")  # no put-it-back test: earned and lucky are n/a
 COMPARE = [
     ("agent", "b1plus"),
     ("agent", "b0"),
@@ -55,6 +58,9 @@ COMPARE = [
     ("escalating", "b1plus"),
     ("cascade", "agent"),  # D-075
     ("cascade", "b1plus"),
+    ("free_sql", "agent"),  # D-088
+    ("free_sql", "b0"),
+    ("free_sql", "b1plus"),
 ]
 ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
 COMPARED = [
@@ -120,6 +126,9 @@ def _validity(row: str, inv: Investigation) -> float | None:
         return a.validity if a is not None and a.rerun else None
     if row == "b0" and "ev-b0" in inv.evidence:
         return typed_validity(text, [inv.evidence["ev-b0"].result["values"]])
+    if row == "free_sql" and "ev-move" in inv.evidence:  # what it was shown (D-088)
+        shown = [ev.result for k, ev in inv.evidence.items() if k != "ev-move"]
+        return typed_validity(text, [inv.evidence["ev-move"].result["values"], *shown])
     if row == "ablation":
         # everything the model was shown: tool results and B1+'s findings (final review I8)
         sources = [ev.result for ev in inv.evidence.values()]
@@ -142,6 +151,10 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
         if row == "b0":
             return run_b0(case.alert, ctx, llm)
         run_id = f"{case.id}_{row}_r{run_index}"
+        if row == "free_sql":  # its record is kept for audit, as the agent's is (D-088)
+            inv = run_free_sql(case.alert, ctx, llm)
+            save_run(inv, runs_dir / case.dataset / f"{run_id}.json")
+            return inv
         trace = runs_dir / case.dataset / "traces" / f"{run_id}.jsonl"
         trace.unlink(missing_ok=True)
         if row == "cascade":
@@ -459,8 +472,8 @@ def _kinds_table(rows: list[str], by_row: dict) -> list[str]:
     for r in rows:
         cells = [r]
         for _, attr in kinds:
-            if attr in PROOF_KINDS and r in RULE_ROWS:
-                cells.append("n/a")  # rules run no put-it-back test (D-086)
+            if attr in PROOF_KINDS and r in NO_PROOF_ROWS:
+                cells.append("n/a")  # no put-it-back test (D-086, D-088)
                 continue
             values = list(per_case_means(by_row[r], attr).values())
             cells.append(f"{_ci(values)} ({len(values)})" if values else "n/a")
