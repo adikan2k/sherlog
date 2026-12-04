@@ -393,3 +393,34 @@ decided, what surprised me.
 - Published: D-091 Result, `docs/EVAL_REPORT.md` v3 section, README, the scoreboard's new
   section (the loss first), Gate 62, F-031 (the chat-line leak the phrase test caught) and
   F-032 (the pick misses the planted column). The site needs a redeploy to show it.
+
+## 2026-12-04 (D-092: gameplan step 5, a confidence number and the v4 set)
+
+- **Design and plan, approved by the owner:**
+  `docs/superpowers/specs/2026-12-04-calibrated-confidence-design.md` and
+  `docs/superpowers/plans/2026-12-04-calibrated-confidence.md`. A builder check raised three
+  questions, settled in the spec:
+  - the number never changes the answer;
+  - it is judged on arm A, and with D-087 kept it must pass on arm B too;
+  - one error-analysis round, then a gate before the sealed spend.
+- **Built test-first:**
+  - the `calibrate` node and six features;
+  - the fit (plain Python);
+  - the v4 splits, one key per quiet week, and a stricter decoy check;
+  - the v4 report.
+- **Fit on open cases:** dev was replayed from the cache ($0.00), and `v2_shakeout` cost
+  $0.24, for 374 answered runs. Out-of-fold Brier: the number 0.122, the levels 0.193. The
+  gate passed. Frozen unshown, tagged `v4-freeze`.
+- **Shake-out:** 12 open cases, rules only, no errors; 79 unused quiet weeks.
+- **F-034:** the owner's settings file did not parse, so no deny rule was in force. The
+  commas were fixed with their OK, and only then was v4 sealed (58 cases, count only).
+- **Arm A** (rules, plus the agent ×3): $1.22, no errors. **Arm B** (D-087 re-applied,
+  replayed): $0.01.
+- **Readings:**
+  - The number beats the levels on arm A (+0.098 [+0.063, +0.137], calibration error
+    0.078).
+  - D-087 is kept (12 runs wrong to right, 0 right to wrong).
+  - On arm B the number's calibration error is 0.113, so by the "both kept" rule it is not
+    shown, and the file is removed.
+- F-033: the report had summed cached costs as spend; fixed. The D-092 total is $1.47, and
+  about $3.26 of the $5 cap is spent. The site needs a redeploy to show the new section.

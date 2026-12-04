@@ -133,6 +133,19 @@ hand-column cases) and the changes in columns nobody wrote down, so code alone c
 the hand list. It is not wired in yet: the agent, the MCP server and the replay still use
 the hand list (D-091, `docs/EVAL_REPORT.md`).
 
+### v4: how sure is it?
+
+**A better confidence number, kept off by its own rule.** Code already decides Sherlog's
+confidence as high, medium or low; the model never states it. On a fourth sealed set of 58
+cases, a probability that code works out from six of its own checks predicted right answers
+better than those three levels (+0.098 [+0.063, +0.137] on Brier score, calibration error
+0.078). Every answer it put below 0.5 was wrong. On the same set D-087's change (one choice
+for the report's top segment and its owner) passed its blind test, 12 runs better and none
+worse, so it ships. The rule written before the run said the number must also pass on the
+code that ships. There it was too cautious (calibration error 0.113 against a bar of 0.10),
+so it stays off until it is refitted and tested again. On 20 quiet weeks Sherlog raised a false
+alarm 0.13 of the time and the rules 0.10 (D-092, `docs/EVAL_REPORT.md`).
+
 ## What makes it different
 
 Most analytics agents ask a model to read the data and write an answer. Sherlog lets the

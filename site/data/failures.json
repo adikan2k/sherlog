@@ -1,5 +1,35 @@
 [
   {
+    "id": "F-034",
+    "title": "The deny rules for sealed cases were not in force",
+    "what_broke": "when the v4 deny rule was added, `.claude/settings.json` no longer parsed: the v2 and v3 lines had no trailing comma. A settings file that does not parse is skipped whole, so the rules for held-out, transfer, v2, v3 and v4 cases were all off. The missing comma came in with the v3 line, in an uncommitted edit, so the v3 rule may never have been in force during D-091.",
+    "how_found": "checking the file parses before sealing v4 (`json.load` failed at line 7).",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "a hand edit to a JSON list, with nothing that checks the file."
+      }
+    ],
+    "fix": "the owner approved adding the two commas; the file now parses and lists all five rules. v4 was generated only after that, printing only its count.",
+    "before_after": "0 deny rules in force → 5.",
+    "taught": "a safety rule you cannot see working is not one. Check the file parses before relying on it. No sealed case was opened while the rules were off (the generators print counts, the reports read scores), but nothing but care stood in the way."
+  },
+  {
+    "id": "F-033",
+    "title": "The v4 report summed cached costs as spend",
+    "what_broke": "the first v4 report ended \"Spent on the v4 runs: $2.5118\". The runs spent $1.22 (arm A) and $0.01 (arm B).",
+    "how_found": "the number did not match the eval logs' \"Total spent\" lines, read just before publishing.",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "a score's `usd` counts a reply served from the cache at what it cost when first made (so the cost per investigation stays comparable). Arm B was almost all replayed, so its runs were counted again at full price."
+      }
+    ],
+    "fix": "the report states no spend; the docs quote the eval logs. Test-first: `test_the_report_states_no_spend_from_scores` (RED, then GREEN).",
+    "before_after": "$2.51 stated → no spend line. No reading changed.",
+    "taught": "a figure that looks like money must come from the place that spends it."
+  },
+  {
     "id": "F-032",
     "title": "The model's pick misses the column the change is in",
     "what_broke": "on the sealed v3 set (D-091), the model's pick of columns held the column the change was planted in on 37 of 96 runs. Where top 1: 0.38 for the pick against 0.68 for scanning the whole shortlist; on the hand-column cases it also did worse than the hand list (-0.29 [-0.54, -0.08]).",

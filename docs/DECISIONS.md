@@ -921,6 +921,11 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Counted by the report's top segment** (F-029's recount, `scripts/v2_extra.owner_by_top_segment`): 0 runs right to wrong, 22 wrong to right; owner 0.80 -> 0.85. This count was chosen after seeing the result, so it decides nothing here.
   - **The owner's call (2026-12-03):** follow the rule as written.
   - **Next try, rule written now, before any re-run:** the same change is judged on the next sealed set (gameplan step 5), with owner counted by the report's top segment in both arms. It is kept only if runs going right to wrong on owner or where are no more than runs going wrong to right, and no family loses more than one run. F-028's lookup may be split out and judged alone on the airline replay.
+- **Blind test (2026-12-04, the sealed v4 set, D-092; `evals/results/v4_olist.md`): kept.** The rule was the one written above, with owner counted by the report's top segment in both arms, over 174 paired runs.
+  - 12 runs went from wrong to right, 0 from right to wrong, and no family lost a run.
+  - Agent, arm A against arm B: where top 1 0.79 against 0.84, owner 0.84 against 0.87. On the 16 "which segment" cases, the runs right on cause and where went from 0.67 to 0.85.
+  - Commit `7791643` was re-applied without its docs. The replay from the reply cache cost $0.01.
+  - F-028's lookup came in with it and was not judged alone.
 
 ## D-088 The free-SQL baseline (2026-12-03; gameplan step 2)
 - **Context:** an interviewer's hardest question is whether Sherlog's structure (code tools, put-it-back, an adjudicator that re-runs every number) is worth it. The obvious rival, a model with read-only SQL that investigates however it likes, was never tested. On v2 (D-086) a single prompt (B0) already tied the agent on owner (0.64 against 0.65) and beat it on where top 1 (0.68 against 0.49). Design: `docs/superpowers/specs/2026-12-03-free-sql-baseline-design.md`, approved by the owner.
@@ -1083,3 +1088,11 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - The stricter decoy check: the two decoy draws took 1 and 23 redraws. The generator does not record which check refused a draw, so how many of those were the new put-it-back refusal is not known.
   - Quiet weeks: 79 (metric, week) pairs are still unused by an open quiet case, so 20 sealed quiet weeks need no fallback.
   - The code was then tagged `v4-freeze`.
+- **Result (2026-12-04, `evals/results/v4_olist.md`, 58 sealed cases, run once): the number beat the levels on arm A, but it is not shown, because the rule for "both kept" applied.** Applied by `scripts/v4_report.py`, committed before the run.
+  - **Arm A (the reading):** primary +0.098 [+0.063, +0.137]; calibration error 0.078 (guard met). "The number beats the levels." The 17 of 171 answered runs under 0.5 were all wrong; the rest were right 0.89 of the time. At 80% coverage the number's answers were right 0.88 of the time; the levels' "high" answers, also 80% of runs, 0.79.
+  - **D-087 passed its blind test, so arm B is the code that ships.** On arm B the number still ranks better: primary +0.082 [+0.052, +0.117]. But its calibration error is 0.113, over the 0.10 guard. The number is *less* sure than the answers turned out to be: runs it put at 0.43 were right 0.62 of the time, and runs at 0.91 were right 1.00. The coefficients were fitted on the agent before D-087, and that change made the answers right more often. Under 0.5, 10 of 171 runs, all wrong.
+  - **So, as written:** "the number is shown only if arm B also meets the primary and the guard". It does not, so `semantic/olist/calibration.yaml` is removed. The `calibrate` node still records the six features in every run, and the report is unchanged.
+  - **Quiet weeks (20, reported):** false alarms, the agent 0.13 [0.02, 0.28] and B1+ 0.10 [0.00, 0.25].
+  - **Also seen:** on the 4 plain segment drops the agent was right in only 4 of 12 runs, and the number put them at 0.53 on average.
+  - **Spent on D-092:** fit $0.24 (dev replayed for $0.00), shake-out $0, arm A $1.22, arm B $0.01, so **$1.47**. About $3.26 of the $5 cap is now spent.
+  - **Next, not done here:** refit the number on open cases at the shipped (D-087) code. Showing it would then need another sealed test, because v4 has now been run.

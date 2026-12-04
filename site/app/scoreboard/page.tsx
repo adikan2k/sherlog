@@ -32,6 +32,7 @@ export default function ScoreboardPage() {
   const plain = v2.rows.find((r) => r.row === "free_sql")!;
   const fs = v2.free_sql;
   const v3 = s.v3;
+  const v4 = s.v4;
   const scan3 = v3.rows.find((r) => r.row === "b1plus_scan")!;
   const pick3 = v3.rows.find((r) => r.row === "b1plus_pick")!;
   const hand3 = v3.rows.find((r) => r.row === "b1plus")!;
@@ -383,6 +384,59 @@ export default function ScoreboardPage() {
         <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Sources: {v3.sources.join(", ")}. The owners of the new columns are simulated.
+        </p>
+      </Section>
+
+      <Section
+        label="How sure is it"
+        title="A confidence number, kept off by its own rule"
+        intro={
+          <>
+            Code already decides how sure Sherlog is: high, medium or low, never the model&apos;s
+            word. On {v4.cases} new sealed cases we tested a number instead: the chance the answer
+            is right, worked out by code from six of its own checks, fitted once on open cases and
+            frozen. The bar, set before the cases existed: predict right answers better than the
+            three levels, and be off by no more than {score(v4.guard)} on average.
+          </>
+        }
+      >
+        <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
+          {v4.shown ? "The number is shown in the report." : "The number is not shown."} It beat the
+          levels on the agent it was fitted for (Brier score {diff(v4.arms.a.primary.mean)}, interval{" "}
+          {diff(v4.arms.a.primary.low)} to {diff(v4.arms.a.primary.high)}; off by{" "}
+          {score(v4.arms.a.ece)}), and every answer it put under {score(v4.threshold)} was wrong (
+          {v4.arms.a.under.runs} of {v4.arms.a.under.of}). But a second change on the same cases,
+          one choice for the report&apos;s top segment and its owner, passed its own blind test (
+          {v4.d087.gained} runs better, {v4.d087.lost} worse), so that code ships, and the rule said
+          the number must pass there too. There it is too cautious: off by {score(v4.arms.b.ece)},
+          over the bar. It stays off until it is refitted and tested again. On {v4.quiet_cases} quiet
+          weeks Sherlog raised a false alarm {share(v4.quiet.agent.mean, 0)} of the time; the rules,{" "}
+          {share(v4.quiet.b1plus.mean, 0)}.
+        </p>
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-dim">The number said</TableHead>
+              <TableHead className="text-dim">Right, as fitted</TableHead>
+              <TableHead className="text-dim">Right, code that ships</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {v4.arms.a.reliability.map((r, i) => (
+              <TableRow key={r.p} className="border-border hover:bg-card">
+                <TableCell className="tabular-nums">{share(r.p, 0)}</TableCell>
+                <TableCell className="tabular-nums">{share(r.right, 0)}</TableCell>
+                <TableCell className="tabular-nums">
+                  {share(v4.arms.b.reliability[i].right, 0)} (said{" "}
+                  {share(v4.arms.b.reliability[i].p, 0)})
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
+          Each row is a fifth of the answers, sorted by the number. Sources:{" "}
+          {v4.sources.join(", ")}.
         </p>
       </Section>
 

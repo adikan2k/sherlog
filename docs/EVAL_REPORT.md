@@ -9,6 +9,14 @@ built for the one job a model can do and rules cannot, reading a messily written
 
 ## The short version
 
+- **A confidence number code computes beat the three levels, but it is not shown (D-092).**
+  On a fourth sealed set of 58 cases, a probability that code works out from six of its own
+  checks predicted whether the agent's answer was right better than D-036's high, medium and
+  low: +0.098 [+0.063, +0.137] on Brier score, calibration error 0.078. Every answer it put
+  under 0.5 was wrong (17 of 171). The rule written before the run also required it to pass
+  on the code that ships, and D-087's change passed its own blind test (12 runs wrong to
+  right, none the other way). On that code it is less sure than the answers turn out to be
+  (calibration error 0.113, over the 0.10 guard), so it stays off. Details below.
 - **Who picks the columns to scan: code beats the model (D-091), a loss published first.** On
   40 sealed cases, most with the change planted in a column nobody wrote down, code that
   profiles the table and scans every usable column found where the change happened 0.68 of
@@ -42,6 +50,67 @@ built for the one job a model can do and rules cannot, reading a messily written
 - **What the agent adds over the rules is not accuracy.** It writes a report whose every
   number re-runs (validity 1.00), names a cause in words, and costs $0.007 an investigation.
   None of that is scored as "better than B1+" here, and it should not be claimed as such.
+
+## v4: how sure is Sherlog, and D-087's blind test (58 sealed cases, run once, D-092)
+
+Source: `evals/results/v4_olist.md`, built by `scripts/v4_report.py`, with scores in
+`v4_olist_scores_armA.jsonl` and `v4_olist_scores_armB.jsonl`. Weekly Olist. The number was
+fitted on open cases only (`calibration_fit_olist.md`), then the code was frozen at the tag
+`v4-freeze` after a 12-case open shake-out, and the set was run once. Arm A cost $1.22 and
+arm B $0.01.
+
+**What it tests.** D-036 already computes the agent's confidence in code, as three levels.
+D-092 asks whether a number does better. Code turns six of its own checks into a
+probability that the answer is right:
+- the answer's own test passes;
+- rival segments explain as much;
+- the rules agree;
+- a cited note backs it;
+- the move is strong;
+- D-036 said high.
+
+It is fitted on 125 open cases and frozen. The test is the Brier score against the levels,
+each level scored as its hit rate on the same open runs, per case, with a bootstrap
+interval. The guard is a calibration error of at most 0.10.
+
+The cases:
+
+| family | cases |
+|---|---|
+| a note that decides which of two segments (D-087's test) | 16 |
+| a note that explains | 6 |
+| a decoy note (stricter: putting the decoy back explains nothing) | 8 |
+| quiet weeks with a loud note | 10 |
+| plain quiet weeks | 10 |
+| plain drops | 4 |
+| data bugs | 4 |
+
+**Results:**
+
+| | arm A (at the freeze) | arm B (D-087 re-applied) |
+|---|---|---|
+| Brier, levels minus the number | +0.098 [+0.063, +0.137] | +0.082 [+0.052, +0.117] |
+| calibration error (guard 0.10) | 0.078, met | 0.113, failed |
+| answers under 0.5 / all wrong | 17 of 171 / yes | 10 of 171 / yes |
+| right at 80% coverage: the number / "high" only | 0.88 / 0.79 | 0.91 / 0.85 |
+| agent where top 1, owner | 0.79, 0.84 | 0.84, 0.87 |
+
+- **Reading, applied by the script: "The number beats the levels" on arm A.** D-087 was
+  kept, so the number also had to pass on arm B. It failed the guard there, by being too
+  cautious: answers it put at 0.91 were all right. So it is not shown. The fitted file is
+  removed, and the features are still recorded.
+- **D-087's blind test:** with owner counted by the report's top segment in both arms, 12
+  runs went from wrong to right, 0 from right to wrong, and no family lost a run. Kept.
+- **Quiet weeks:** 20 of them. The agent raised a false alarm 0.13 of the time
+  [0.02, 0.28], and the rules 0.10 [0.00, 0.25].
+- **Rules only (B1+) on the same cases:** cause type 0.81, where 0.72, owner 0.67. The agent
+  at the freeze: 0.90, 0.79, 0.84.
+- **Limits:**
+  - One dataset.
+  - The number was fitted on cases where every rule was tuned.
+  - It cannot see a change the band missed: its worst open misses were confident "no real
+    change" answers on planted weeks.
+  - On the 4 plain drops the agent was right in 4 of 12 runs.
 
 ## v3: who picks the columns to scan (40 sealed cases, run once, D-091)
 

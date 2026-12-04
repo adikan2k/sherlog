@@ -1040,5 +1040,121 @@
       "v3_olist_wide.md",
       "docs/DECISIONS.md"
     ]
+  },
+  "v4": {
+    "reading": "The number beats the levels.",
+    "shown": false,
+    "cases": 58,
+    "quiet_cases": 20,
+    "guard": 0.1,
+    "threshold": 0.5,
+    "arms": {
+      "a": {
+        "primary": {
+          "mean": 0.098,
+          "low": 0.063,
+          "high": 0.137
+        },
+        "ece": 0.078,
+        "guard_met": true,
+        "under": {
+          "runs": 17,
+          "of": 171,
+          "rest_right": 0.89,
+          "under_right": 0.0
+        },
+        "reliability": [
+          {
+            "p": 0.37,
+            "right": 0.44,
+            "runs": 34
+          },
+          {
+            "p": 0.68,
+            "right": 0.85,
+            "runs": 34
+          },
+          {
+            "p": 0.82,
+            "right": 0.88,
+            "runs": 34
+          },
+          {
+            "p": 0.89,
+            "right": 0.82,
+            "runs": 34
+          },
+          {
+            "p": 0.97,
+            "right": 1.0,
+            "runs": 35
+          }
+        ]
+      },
+      "b": {
+        "primary": {
+          "mean": 0.082,
+          "low": 0.052,
+          "high": 0.117
+        },
+        "ece": 0.113,
+        "guard_met": false,
+        "under": {
+          "runs": 10,
+          "of": 171,
+          "rest_right": 0.91,
+          "under_right": 0.0
+        },
+        "reliability": [
+          {
+            "p": 0.43,
+            "right": 0.62,
+            "runs": 34
+          },
+          {
+            "p": 0.74,
+            "right": 0.91,
+            "runs": 34
+          },
+          {
+            "p": 0.83,
+            "right": 0.74,
+            "runs": 34
+          },
+          {
+            "p": 0.91,
+            "right": 1.0,
+            "runs": 34
+          },
+          {
+            "p": 0.98,
+            "right": 1.0,
+            "runs": 35
+          }
+        ]
+      }
+    },
+    "d087": {
+      "kept": true,
+      "gained": 12,
+      "lost": 0,
+      "paired": 174
+    },
+    "quiet": {
+      "agent": {
+        "mean": 0.13,
+        "low": 0.02,
+        "high": 0.28
+      },
+      "b1plus": {
+        "mean": 0.1,
+        "low": 0.0,
+        "high": 0.25
+      }
+    },
+    "sources": [
+      "v4_olist.md",
+      "docs/DECISIONS.md"
+    ]
   }
 }

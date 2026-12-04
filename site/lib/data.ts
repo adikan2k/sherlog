@@ -115,6 +115,7 @@ export type Scoreboard = {
   sources: string[];
   v2: V2;
   v3: V3;
+  v4: V4;
 };
 
 // D-086: the fair test for the model, where only a messily written note settles the answer.
@@ -175,6 +176,32 @@ export type V3 = {
   }[];
   held: { runs: number; of: number };
   fallbacks: { runs: number; of: number };
+  sources: string[];
+};
+
+// D-092: a confidence number code computes, against the three levels; D-087's blind test
+type Ci = { mean: number; low: number; high: number };
+type V4Arm = {
+  primary: Ci;
+  ece: number;
+  guard_met: boolean;
+  under: { runs: number; of: number; rest_right: number; under_right: number };
+  reliability: { p: number; right: number; runs: number }[];
+};
+export type V4 = {
+  reading:
+    | "The number beats the levels."
+    | "The number ranks better but is not calibrated."
+    | "The number ties the levels."
+    | "The levels beat the number.";
+  shown: boolean;
+  cases: number;
+  quiet_cases: number;
+  guard: number;
+  threshold: number;
+  arms: { a: V4Arm; b: V4Arm };
+  d087: { kept: boolean; gained: number; lost: number; paired: number };
+  quiet: Record<string, Ci>;
   sources: string[];
 };
 

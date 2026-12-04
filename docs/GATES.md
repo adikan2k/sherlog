@@ -2532,3 +2532,76 @@ The pick prompt was not changed after the open shake-out showed it losing: the t
 already written. A false alarm is the eval's own measure (an abstention is not one). The
 budget check used the $5 cap set at v2, not the project's lifetime spend. Cost of D-091:
 $0.32.
+
+## Gate 63: a confidence number code computes, and the v4 test (D-092)
+
+**What it does.** After the agent drafts its report, code reads the record and asks six
+questions about the answer, each scored 0 to a small number:
+1. Did its own test pass?
+2. How many other segments explain as much?
+3. Do the rules agree?
+4. Does a cited note back it?
+5. How strong is the move?
+6. Did the old rules say "high"?
+
+A formula fitted once on open cases turns the six answers into a chance the answer is right.
+That number never changes the answer. The report prints it only if a sealed test says it is
+trustworthy, and this time the test said no.
+
+**File by file.**
+- `agent/record.py`:
+  - `Calibration` holds the six features, `p`, `inconclusive` and `shown`.
+  - `Investigation.rules_answer` keeps the rules' answer before the agent's draft replaces it.
+  - `Investigation.calibration` holds the result.
+- `agent/calibrate.py`:
+  - `features()` computes the six features. For a segment answer it runs put-it-back on the
+    top segment; for a data bug it looks for a failed check on the named table; for "no real
+    change" it asks whether the total is inside its band.
+  - `probability()` is the logistic formula.
+  - `load_calibration()` reads `semantic/<dataset>/calibration.yaml`; with no file there is
+    no `p`.
+  - `calibrate()` puts the result on the record.
+- `agent/graph.py`: the node `calibrate` runs after `draft`, and `hypothesize` saves the
+  rules' answer first.
+- `agent/report.py`: one line, "chance this is right", plus "inconclusive" under 0.5, only
+  when `shown`.
+- `evals/score.py`: each score carries `p`.
+- `evals/calibration_fit.py`:
+  - the fit, by Newton's method with a penalty and no new library;
+  - the Brier score, calibration error and reliability table;
+  - folds that keep a case's runs together;
+  - accuracy at a given coverage.
+- `scripts/fit_calibration.py`: fits on saved open runs, prints the error-analysis table and
+  the gate, and writes the frozen file with `shown: false`.
+- `evals/generate.py`: quiet cases share one key per (metric, week), so no sealed quiet week
+  repeats an open one.
+- `evals/templates/v2.py`: `check_decoy` also refuses a decoy whose put-it-back explains all
+  or part of the move.
+- `scripts/v4_report.py`: the reading, the "both kept" rule, D-087's rule, the quiet-week
+  rates and the per-family tables, all tested before any v4 case existed.
+
+**A worked example.** The agent names `payment_type = credit_card` with D-036 "high":
+- put-it-back says it explains: `own_test` 1;
+- no other dimension has half the move: `rivals` 0;
+- the rules named the same segment: `rules_agree` 1;
+- no note: `note_backed` 0;
+- it sits 6 spreads out, so `strength` is min(2, 6/4) = 1.5;
+- `level_high` is 1.
+
+With the frozen coefficients:
+
+z = −3.06 + 0.63 + 0.57 + 2.08 × 1.5 + 1.33 = 2.59, so p = 1 / (1 + e^−2.59) ≈ 0.93.
+
+A second segment explaining as much would subtract 1.30 (p ≈ 0.78). The same answer with
+the old "medium" would lose 1.33 (p ≈ 0.78).
+
+**Calls made.**
+- The location: the file lives in `semantic/<dataset>`, because an eval's context folder is
+  a per-case copy.
+- The error analysis kept `own_test`, though it rarely varies, because its rare value is the
+  decoy failure v4 tests.
+- Two old decoy tests used data with no move as their "kept" case; the stricter check now
+  refuses that, so both assertions flipped.
+- The report's spend line was dropped (F-033).
+- The level rates for a re-run come from the frozen file at the tag.
+- The owner approved fixing the settings file's commas before sealing (F-034).

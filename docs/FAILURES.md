@@ -320,3 +320,21 @@ once a fix is approved.
 - **Fix:** none: the result is published as D-091's reading. Column choice stays with code (profile, shortlist, scan everything).
 - **Before / after:** not fixed. The prompt was not changed after the open shake-out, so the sealed run tested the frozen design.
 - **What it taught me:** choosing where to look, before looking, is cheap for code to do exhaustively and hard for a model to do well; the model's edge is reading text, not guessing which column moved.
+
+### F-033 The v4 report summed cached costs as spend
+
+- **What broke:** the first v4 report ended "Spent on the v4 runs: $2.5118". The runs spent $1.22 (arm A) and $0.01 (arm B).
+- **How it was found:** the number did not match the eval logs' "Total spent" lines, read just before publishing.
+- **Why:** a score's `usd` counts a reply served from the cache at what it cost when first made (so the cost per investigation stays comparable). Arm B was almost all replayed, so its runs were counted again at full price.
+- **Fix:** the report states no spend; the docs quote the eval logs. Test-first: `test_the_report_states_no_spend_from_scores` (RED, then GREEN).
+- **Before / after:** $2.51 stated → no spend line. No reading changed.
+- **What it taught me:** a figure that looks like money must come from the place that spends it.
+
+### F-034 The deny rules for sealed cases were not in force
+
+- **What broke:** when the v4 deny rule was added, `.claude/settings.json` no longer parsed: the v2 and v3 lines had no trailing comma. A settings file that does not parse is skipped whole, so the rules for held-out, transfer, v2, v3 and v4 cases were all off. The missing comma came in with the v3 line, in an uncommitted edit, so the v3 rule may never have been in force during D-091.
+- **How it was found:** checking the file parses before sealing v4 (`json.load` failed at line 7).
+- **Why:** a hand edit to a JSON list, with nothing that checks the file.
+- **Fix:** the owner approved adding the two commas; the file now parses and lists all five rules. v4 was generated only after that, printing only its count.
+- **Before / after:** 0 deny rules in force → 5.
+- **What it taught me:** a safety rule you cannot see working is not one. Check the file parses before relying on it. No sealed case was opened while the rules were off (the generators print counts, the reports read scores), but nothing but care stood in the way.

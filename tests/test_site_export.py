@@ -875,3 +875,26 @@ def test_v3_reads_the_committed_report():  # D-091
     assert v3["held"] == {"runs": 37, "of": 96} and v3["fallbacks"] == {"runs": 0, "of": 120}
     assert v3["sources"] == ["v3_olist_wide.md", "docs/DECISIONS.md"]
     assert export._scoreboard()["v3"] == v3
+
+
+def test_v4_reads_the_committed_report():  # D-092
+    v4 = export._v4()
+    assert v4["reading"] == "The number beats the levels." and v4["shown"] is False
+    assert v4["cases"] == 58 and v4["quiet_cases"] == 20
+    assert v4["guard"] == 0.10 and v4["threshold"] == 0.5
+    a, b = v4["arms"]["a"], v4["arms"]["b"]
+    assert a["primary"] == {"mean": 0.098, "low": 0.063, "high": 0.137}
+    assert a["ece"] == 0.078 and a["guard_met"] is True
+    assert b["ece"] == 0.113 and b["guard_met"] is False
+    assert a["under"] == {"runs": 17, "of": 171, "rest_right": 0.89, "under_right": 0.0}
+    assert b["under"] == {"runs": 10, "of": 171, "rest_right": 0.91, "under_right": 0.0}
+    assert len(a["reliability"]) == 5 and a["reliability"][0] == {
+        "p": 0.37,
+        "right": 0.44,
+        "runs": 34,
+    }
+    assert v4["d087"] == {"kept": True, "gained": 12, "lost": 0, "paired": 174}
+    assert v4["quiet"]["agent"] == {"mean": 0.13, "low": 0.02, "high": 0.28}
+    assert v4["quiet"]["b1plus"] == {"mean": 0.10, "low": 0.00, "high": 0.25}
+    assert v4["sources"] == ["v4_olist.md", "docs/DECISIONS.md"]
+    assert export._scoreboard()["v4"] == v4

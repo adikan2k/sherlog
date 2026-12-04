@@ -95,6 +95,8 @@ V3_ROWS = {
         "the full agent on the model's pick, once per case; reported, not part of the test",
     ),
 }
+V4 = RESULTS / "v4_olist.md"  # D-092: the confidence number, D-087's blind test, run once
+V4_SCORES = RESULTS / "v4_olist_scores_armA.jsonl"
 FAILURES = repo_root() / "docs" / "FAILURES.md"
 LICENSES = repo_root() / "LICENSE-DATA.md"
 
@@ -654,6 +656,7 @@ def _scoreboard() -> dict:
         "sources": [p.name for p in (HELDOUT, COLUMNS, CASCADE, TRANSFER)] + ["docs/DECISIONS.md"],
         "v2": _v2(),
         "v3": _v3(),
+        "v4": _v4(),
     }
 
 
@@ -792,6 +795,91 @@ def _v3() -> dict:
         "held": {"runs": int(held[1]), "of": int(held[2])},
         "fallbacks": {"runs": int(fell[1]), "of": int(fell[2])},
         "sources": [V3.name, "docs/DECISIONS.md"],
+    }
+
+
+_V4_NUM = r"([+-]?\d+\.\d+)"
+_V4_CI = re.compile(rf"{_V4_NUM} \[{_V4_NUM}, {_V4_NUM}\]")
+
+
+def _ci3(line: str) -> dict:
+    m = _V4_CI.search(line)
+    return {"mean": float(m[1]), "low": float(m[2]), "high": float(m[3])}
+
+
+def _v4_arm(block: str) -> dict:
+    guard = _bullet(block, "- Guard")
+    ece = re.search(r"\): (\d\.\d+), (met|failed)", guard)
+    under = re.search(
+        r": (\d+) of (\d+) runs; the rest are right (\d\.\d+) of the time, "
+        r"those under it (\d\.\d+)\.",
+        _bullet(block, "Under "),
+    )
+    reliability = [
+        {"p": float(r["mean p"]), "right": float(r["share right"]), "runs": int(r["runs"])}
+        for r in parse_md_table(block, "mean p | share right")
+    ]
+    return {
+        "primary": _ci3(_bullet(block, "- Primary")),
+        "ece": float(ece[1]),
+        "guard_met": ece[2] == "met",
+        "under": {
+            "runs": int(under[1]),
+            "of": int(under[2]),
+            "rest_right": float(under[3]),
+            "under_right": float(under[4]),
+        },
+        "reliability": reliability,
+    }
+
+
+def _v4() -> dict:
+    """The v4 test (D-092), from its report (scripts/v4_report.py) and arm A's scores."""
+    from agent.calibrate import INCONCLUSIVE
+    from evals.generate import QUIET_TEMPLATES
+    from scripts.v4_report import GUARD
+
+    with _reading(V4):
+        text = V4.read_text(encoding="utf-8")
+        reading = _bullet(text, "Reading (D-092): ").removeprefix("Reading (D-092): ")
+        both = next((ln for ln in text.splitlines() if ln.startswith("Both kept")), "")
+        arm_a, arm_b = text.split("## The number on arm B")
+        arm_a = arm_a.split("## The number on arm A")[1]
+        arm_b = arm_b.split("## Quiet weeks")[0]
+        quiet = {
+            r["row"]: _ci3(r["false-alarm rate [95% interval]"])
+            for r in parse_md_table(text, "row | false-alarm rate")
+        }
+        d087 = re.search(
+            r"Paired runs: (\d+); wrong to right: (\d+); right to wrong: (\d+)\.",
+            _bullet(text, "- Paired runs"),
+        )
+        verdict = _bullet(text, "D-087 (its own rule): ")
+    with _reading(V4_SCORES):
+        scores = [
+            json.loads(ln)
+            for ln in V4_SCORES.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+    shown = reading == "The number beats the levels." and (
+        not both or both.rstrip(".").endswith("the number is shown")
+    )
+    return {
+        "reading": reading,
+        "shown": shown,
+        "cases": len({s["case_id"] for s in scores}),
+        "quiet_cases": len({s["case_id"] for s in scores if s["template"] in QUIET_TEMPLATES}),
+        "guard": GUARD,
+        "threshold": INCONCLUSIVE,
+        "arms": {"a": _v4_arm(arm_a), "b": _v4_arm(arm_b)},
+        "d087": {
+            "kept": "keep D-087" in verdict,
+            "gained": int(d087[2]),
+            "lost": int(d087[3]),
+            "paired": int(d087[1]),
+        },
+        "quiet": quiet,
+        "sources": [V4.name, "docs/DECISIONS.md"],
     }
 
 
