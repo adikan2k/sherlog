@@ -1,5 +1,17 @@
 [
   {
+    "id": "F-030",
+    "title": "The free-SQL baseline's first build slice: drifting prompts, and no word on what an object is",
+    "what_broke": "two faults in the free-SQL row (D-088), both in what the model was shown. (1) Query results went into the next prompt as raw floats. DuckDB's parallel sums differ in the last digits from run to run, so the same run gave a different prompt the next time and missed the cache: replaying the slice changed 3 of 20 runs and cost $0.02 that should have been $0. (2) The prompt never said what an answer's object is, and the row had no way to see a dashboard. Three data-bug answers named \"pipeline:load_order_items\" or \"orders\"-like objects that the owners file does not list, so routing fell back to the metric's owner; a dashboard bug could not be answered at all.",
+    "how_found": "reading every record of the first build slice (`evals/results/free_sql_slice.md`, 20 dev cases), and replaying it from the cache. The drift was then shown directly: one slice query run 12 times in parallel gave 4 different results (103701.80000000002 against 103701.79999999996).",
+    "fix": "results are shown to 6 significant digits, the rounding Sherlog's own prompts use (D-052). The prompt now says what an object is in Sherlog's words, lists the tables, and shows the metric's dashboard query, which Sherlog reads through its tools. Both test-first. Reasoning misses were left alone: they belong to the baseline.",
+    "labels": {
+      "before_after": "Before / after (the same 20 dev cases, one run each)"
+    },
+    "before_after": "where top 1 0.45 -> 0.65, owner 0.55 -> 0.65, cause type 0.70 -> 0.70, false causes 0.05 -> 0.15, validity 0.86 -> 0.83, $0.12 -> $0.08 (`free_sql_slice2.md`). The second slice replayed from the cache with every score the same and $0.00 spent.",
+    "taught": "a baseline gets the same care as the system it is compared with. The first slice was handicapped by two things Sherlog had long fixed for itself; publishing it would have been a strawman."
+  },
+  {
     "id": "F-029",
     "title": "A report can name one team's segment and send the case to another",
     "what_broke": "in the v2 run (D-086), 14 of the agent's 120 runs named a top segment whose team was not the team the case was routed to. In all 14, the routed team was the right one.",
