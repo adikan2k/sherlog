@@ -866,9 +866,9 @@ def rules_answer(inv: Investigation) -> dict:
     }
 
 
-# A live model call that writes output cannot return this fast. The trace does not record
-# the cache flag (agent/graph.py sums usage without it), so this is how a stage whose replies
-# came from the disk cache is recognised (final review of D-089).
+# A live model call that writes output cannot return this fast. Traces written before D-090
+# never recorded the cache flag (every line said "cached": false), so this is how such a
+# trace's replayed stages are recognised (final review of D-089). A recorded flag wins.
 LIVE_CALL_MIN_MS = 1000
 
 

@@ -160,6 +160,35 @@ def test_trace_has_one_line_per_node(run, tmp_path):
     assert nodes == NODES
 
 
+class PartlyCachedClient(FakeClient):
+    """The scripted model, with the listed calls' replies marked as served from the disk
+    cache, as `OpenAIClient` marks a cache hit: (step, nth call of that step)."""
+
+    def __init__(self, script, cached: set[tuple[str, int]]):
+        super().__init__(script)
+        self.cached, self.seen = cached, {}
+
+    def complete(self, schema, system, user, *, step):
+        reply = super().complete(schema, system, user, step=step)
+        n = self.seen[step] = self.seen.get(step, 0) + 1
+        if (step, n) in self.cached:
+            self.usage[-1] = self.usage[-1].model_copy(update={"cached": True})
+        return reply
+
+
+def test_trace_says_a_stage_was_cached_when_any_reply_was(run, tmp_path):  # D-090
+    _, go = run
+    path = tmp_path / "trace.jsonl"
+    # hypothesize: its one reply cached; test_loop: one of three cached; draft: live.
+    llm = PartlyCachedClient(script().script, {("hypothesize", 1), ("test_loop", 2)})
+    go(llm=llm, tracer=Tracer(path))
+    lines = {x["node"]: x for x in (json.loads(s) for s in path.read_text("utf-8").splitlines())}
+    assert lines["hypothesize"]["usage"]["cached"] is True
+    assert lines["test_loop"]["usage"]["cached"] is True
+    assert lines["draft"]["usage"]["cached"] is False
+    assert lines["verify"]["usage"] is None  # no model call: no usage, as before
+
+
 def test_budget_out_at_the_start_still_delivers(run):  # Review Focus 3
     _, go = run
     inv, _ = go(llm=FakeClient({"hypothesize": [BudgetExceeded("spent")]}))
