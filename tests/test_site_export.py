@@ -12,9 +12,13 @@ import pytest
 
 import scripts.export_site_data as export
 from agent.paths import repo_root
+from agent.record import Alert, Answer, Investigation, Pair
 from scripts.export_site_data import (
+    RULE_STAGES,
     STORIES,
     _scoreboard,
+    agreement,
+    agreement_kind,
     check_chosen,
     fully_right,
     log_lines,
@@ -23,7 +27,9 @@ from scripts.export_site_data import (
     parse_failures,
     parse_md_table,
     put_back_reason,
+    rules_answer,
     suspects,
+    trace_seconds,
     weekly_window,
 )
 from tests import toy
@@ -722,3 +728,104 @@ def test_v2_has_the_free_sql_row_and_its_reading():  # D-088
     assert fs["validity"] == 0.78
     assert "v2_free_sql.md" in v2["sources"]
     assert all(f["owner"]["free_sql"] is not None for f in v2["families"])
+
+
+# D-089: the rules' answer first, both times from the saved trace, and the agreement
+
+
+def _inv_with_answer(cause_type, pairs, owners) -> Investigation:
+    return Investigation(
+        dataset="olist",
+        alert=Alert(metric="orders", week_start=date(2018, 5, 21)),
+        answer=Answer(
+            cause_type=cause_type,
+            object=None,
+            pairs=[Pair(dimension=d, segment=s) for d, s in pairs],
+            cause_id=None,
+            mechanism=None,
+            owners=owners,
+            confidence=None,
+            text=None,
+        ),
+    )
+
+
+def test_rule_stages_are_the_rules_own_stages():
+    from agent.runner import STAGES
+
+    assert RULE_STAGES == tuple(f.__name__.removesuffix("_stage") for f in STAGES)
+
+
+def test_rules_answer_names_type_first_segment_and_first_owner():
+    inv = _inv_with_answer("external_event", [("state", "SP"), ("state", "RJ")], ["growth", "ops"])
+    assert rules_answer(inv) == {
+        "cause_type": "external_event",
+        "label": "External event",
+        "segment": "state = SP",
+        "owner": "growth",
+    }
+
+
+def test_rules_that_abstain_say_no_cause_named():  # Review Focus 1
+    assert rules_answer(_inv_with_answer(None, [], [])) == {
+        "cause_type": None,
+        "label": "No cause named",
+        "segment": None,
+        "owner": None,
+    }
+
+
+TRACE = [{"node": n, "ms": 1000.0, "usage": None} for n in (*RULE_STAGES, "hypothesize")] + [
+    {"node": "test_loop", "ms": 4000.0, "usage": {"cached": False}},
+    {"node": "approve", "ms": 500.0, "usage": None},
+    {"node": "deliver", "ms": 9000.0, "usage": None},
+]
+
+
+def test_trace_seconds_counts_the_rules_stages_and_the_whole_log():
+    assert trace_seconds(TRACE, RULE_STAGES) == 9.0
+    assert trace_seconds(TRACE) == 14.5  # ends at approve: deliver is not in the log
+
+
+def test_trace_seconds_is_none_when_a_stage_or_its_time_is_missing():  # Review Focus 2
+    assert trace_seconds([x for x in TRACE if x["node"] != "scan"], RULE_STAGES) is None
+    no_ms = [{**x, "ms": None} if x["node"] == "scan" else x for x in TRACE]
+    assert trace_seconds(no_ms) is None
+    assert trace_seconds(no_ms, RULE_STAGES) is None
+
+
+def test_a_cache_served_stage_has_no_real_time():  # Review Focus 3
+    cached = [{**x, "usage": {"cached": True}} if x["node"] == "test_loop" else x for x in TRACE]
+    assert trace_seconds(cached) is None
+    assert trace_seconds(cached, RULE_STAGES) == 9.0
+
+
+def test_agreement_kinds():
+    assert agreement_kind("external_event", "growth", "external_event", "growth") == "agrees"
+    assert agreement_kind("no_real_change", None, "external_event", "growth") == "overrules"
+    assert agreement_kind(None, None, "external_event", "growth") == "overrules"
+    assert agreement_kind("external_event", "growth", None, None) == "no answer"
+
+
+def test_agreement_compares_first_owners_and_says_what_changed():  # Review Focus 5
+    rules = {"cause_type": "external_event", "label": "External event", "owner": "growth"}
+    same = {"cause_type": "external_event", "label": "External event", "owners": ["growth", "ops"]}
+    assert agreement(rules, same) == {"kind": "agrees", "text": "agrees with the rules"}
+    other = {
+        "cause_type": "pipeline_data_bug",
+        "label": "Pipeline / data bug",
+        "owners": ["data-eng"],
+    }
+    assert agreement(rules, other)["text"] == (
+        "overrules the rules: they said External event, growth; "
+        "Sherlog says Pipeline / data bug, data-eng"
+    )
+    no_owner = {**rules, "cause_type": "no_real_change", "label": "No real change", "owner": None}
+    assert agreement(no_owner, other)["text"] == (
+        "overrules the rules: they said No real change; Sherlog says Pipeline / data bug, data-eng"
+    )
+    none = {"cause_type": None, "label": "", "owners": []}
+    assert agreement(rules, none) == {
+        "kind": "no answer",
+        "text": "declined to name a cause, so the rules' answer stands alone",
+    }

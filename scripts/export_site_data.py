@@ -837,6 +837,75 @@ def _event(story: Story) -> dict | None:
     return {"name": event["name"], "start": str(event["start"]), "source": event["source"]}
 
 
+# D-089: the stages the rules alone run (agent/runner.py STAGES), in a story's own trace
+RULE_STAGES = (
+    "baseline",
+    "changes",
+    "validate",
+    "reconcile",
+    "scan",
+    "attribute",
+    "classify",
+    "route",
+    "answer",
+)
+
+
+def rules_answer(inv: Investigation) -> dict:
+    """What the rules alone said: cause type, its name, first segment and first owner."""
+    a = inv.answer
+    cause = a.cause_type if a else None
+    pair = a.pairs[0] if a and a.pairs else None
+    return {
+        "cause_type": cause,
+        "label": _type_name(cause) if cause else "No cause named",
+        "segment": f"{pair.dimension} = {pair.segment}" if pair else None,
+        "owner": a.owners[0] if a and a.owners else None,
+    }
+
+
+def trace_seconds(trace: list[dict], nodes: tuple[str, ...] | None = None) -> float | None:
+    """Seconds spent in a saved trace up to the approval pause: in the stages named, or in
+    the whole log. None when a stage or its time is missing, or, for the whole log, when a
+    model reply came from the disk cache (its time is then not real)."""
+    lines = []
+    for line in trace:
+        lines.append(line)
+        if line["node"] == "approve":
+            break
+    if nodes is not None:
+        lines = [x for x in lines if x["node"] in nodes]
+        if {x["node"] for x in lines} != set(nodes):
+            return None
+    elif any((x.get("usage") or {}).get("cached") for x in lines):
+        return None
+    if any(x.get("ms") is None for x in lines):
+        return None
+    return sum(x["ms"] for x in lines) / 1000
+
+
+def agreement_kind(
+    rules_cause: str | None, rules_owner: str | None, cause: str | None, owner: str | None
+) -> str:
+    """Agrees, overrules or no answer (Sherlog abstained): decided in code (D-089)."""
+    if cause is None:
+        return "no answer"
+    return "agrees" if (rules_cause, rules_owner) == (cause, owner) else "overrules"
+
+
+def agreement(rules: dict, verdict: dict) -> dict:
+    """Whether Sherlog's verdict agrees with the rules' answer, and what changed if not."""
+    owner = verdict["owners"][0] if verdict["owners"] else None
+    kind = agreement_kind(rules["cause_type"], rules["owner"], verdict["cause_type"], owner)
+    if kind == "agrees":
+        return {"kind": kind, "text": "agrees with the rules"}
+    if kind == "no answer":
+        return {"kind": kind, "text": "declined to name a cause, so the rules' answer stands alone"}
+    said = rules["label"] + (f", {rules['owner']}" if rules["owner"] else "")
+    says = verdict["label"] + (f", {owner}" if owner else "")
+    return {"kind": kind, "text": f"overrules the rules: they said {said}; Sherlog says {says}"}
+
+
 def _replay(story: Story, runs_dir: Path, n: int) -> dict:
     runs = [runs_dir / f"{story.case}_agent_r{k}.json" for k in range(n)]
     trace_file = runs_dir / "traces" / f"{runs[0].stem}.jsonl"
