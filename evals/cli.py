@@ -377,8 +377,9 @@ ROWS = [
     "free_sql",
     "b1plus_scan",  # D-091: asked for by name, so older commands cost what they did
     "b1plus_pick",
+    "agent_pick",
 ]
-DEFAULT_ROWS = [r for r in ROWS if r not in ("b1plus_scan", "b1plus_pick")]
+DEFAULT_ROWS = [r for r in ROWS if r not in ("b1plus_scan", "b1plus_pick", "agent_pick")]
 
 
 def _eval_command(args: argparse.Namespace) -> int:

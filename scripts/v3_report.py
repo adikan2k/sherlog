@@ -27,6 +27,7 @@ from evals.runner import EvalResult, RunScore, eval_report
 from evals.stats import paired_ci, per_case_means
 
 ROWS = ["b1plus", "b1plus_scan", "b1plus_pick"]
+AGENT = "agent_pick"  # reported only: never part of the reading
 LEAD = 0.10  # the primary's bar
 HAND_SLACK = -0.05  # the hand guard's bar
 QUIET = "quiet_week"
@@ -132,8 +133,19 @@ def report(
         ]
     lines += [
         f"- Model cost of the pick row: ${cost:.4f}.",
+    ]
+    rows = ROWS
+    if any(s.row == AGENT for s in scores):
+        rows = [*ROWS, AGENT]
+        d = _diff(scores, AGENT, "b1plus_pick", "where_top1", planted_cases)
+        lines.append(
+            f"- Reported only, not part of the reading: {AGENT} (the agent on the model's pick, "
+            f"1 run per case) minus b1plus_pick on where top 1: {_fmt(d)}."
+        )
+    spent = sum(s.usd for s in scores)
+    lines += [
         "",
-        eval_report(EvalResult(scores=scores, stopped=None, rows=ROWS, runs=3, spent=cost)),
+        eval_report(EvalResult(scores=scores, stopped=None, rows=rows, runs=3, spent=spent)),
     ]
     return "\n".join(lines) + "\n"
 
@@ -147,8 +159,9 @@ def _load(path: Path) -> list[RunScore]:
 
 
 def main(argv: list[str]) -> int:
-    scores_path, dataset = Path(argv[0]), argv[1]
-    scores = [s for s in _load(scores_path) if s.row in ROWS]
+    """argv: one or more scores files (the main run, then the agent_pick run), the dataset."""
+    *score_paths, dataset = argv
+    scores = [s for p in score_paths for s in _load(Path(p)) if s.row in (*ROWS, AGENT)]
     cases = [load_case(p) for p in sorted((paths.repo_root() / "evals/cases/v3").glob("*.yaml"))]
     cases = [c for c in cases if c.dataset == dataset]
     families = {c.id: c.template for c in cases}

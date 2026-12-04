@@ -30,7 +30,7 @@ from agent.llm import (
     load_prices,
 )
 from agent.paths import data_dir
-from agent.pick import choose_columns, run_on, scan_choice
+from agent.pick import choose_columns, run_on, scan_choice, with_columns
 from agent.record import Investigation
 from agent.report import save_run
 from agent.runner import run_b1
@@ -46,7 +46,17 @@ from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_mea
 from evals.validity import typed_validity
 
 RULE_ROWS = ("b1plus", "adtributor", "b1plus_lead", "b1plus_scan")  # no model: run once
-MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2", "free_sql", "b1plus_pick")
+MODEL_ROWS = (
+    "b0",
+    "agent",
+    "ablation",
+    "cascade",
+    "escalating",
+    "b2",
+    "free_sql",
+    "b1plus_pick",
+    "agent_pick",
+)
 NO_PROOF_ROWS = (
     *RULE_ROWS,
     "free_sql",
@@ -69,6 +79,7 @@ COMPARE = [
     ("b1plus_pick", "b1plus_scan"),  # D-091
     ("b1plus_pick", "b1plus"),
     ("b1plus_scan", "b1plus"),
+    ("agent_pick", "b1plus_pick"),  # D-091, reported only
 ]
 ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
 COMPARED = [
@@ -129,6 +140,7 @@ def _validity(row: str, inv: Investigation) -> float | None:
         "agent",
         "escalating",
         "b2",
+        "agent_pick",
     ):  # None when nothing was cited: an abstention proves nothing
         a = inv.adjudication
         return a.validity if a is not None and a.rerun else None
@@ -174,6 +186,20 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
             return inv
         trace = runs_dir / case.dataset / "traces" / f"{run_id}.jsonl"
         trace.unlink(missing_ok=True)
+        if row == "agent_pick":  # D-091, reported only: the agent on the model's pick
+            choice = choose_columns(case.alert, ctx, llm)
+            inv = investigate(
+                case.alert,
+                with_columns(ctx, case.alert.metric, choice.columns),
+                llm,
+                mode="agent",
+                tracer=Tracer(trace),
+                runs_dir=runs_dir,
+                corrections_dir=runs_dir / "from_review",
+                run_id=run_id,
+            ).model_copy(update={"columns": choice})
+            save_run(inv, runs_dir / case.dataset / f"{run_id}.json")  # with the choice
+            return inv
         if row == "cascade":
             return run_cascade(
                 case.alert,

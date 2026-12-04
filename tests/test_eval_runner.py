@@ -787,3 +787,32 @@ def test_the_eval_cli_knows_the_column_rows_but_does_not_run_them_by_default(): 
 
     assert {"b1plus_scan", "b1plus_pick"} <= set(ROWS)
     assert not {"b1plus_scan", "b1plus_pick"} & set(DEFAULT_ROWS)
+
+
+def test_agent_pick_runs_the_agent_on_the_models_pick(jobs, tmp_path):  # D-091, reported only
+    from agent.pick import PickedColumn, PickReply
+    from evals.cli import DEFAULT_ROWS, ROWS
+    from evals.runner import COMPARE, MODEL_ROWS
+
+    assert "agent_pick" in MODEL_ROWS and "agent_pick" in ROWS
+    assert "agent_pick" not in DEFAULT_ROWS
+    assert ("agent_pick", "b1plus_pick") in COMPARE
+    reply = PickReply(columns=[PickedColumn(name="region", category="geography", reason="r")])
+    script = {**agent_script(), "pick": [reply]}
+    result = evaluate(
+        jobs,
+        ["agent_pick"],
+        runs=1,
+        make_llm=lambda row, i, budget: ChargingFake(script, budget, 0.0),
+        budget=Budget(10.0),
+        runs_dir=tmp_path,
+    )
+    (s,) = result.scores
+    assert s.error is None and s.cause_type_ok and s.validity == 1.0 and s.steps == 2
+    saved = json.loads((tmp_path / "toy" / "toy-001_agent_pick_r0.json").read_text("utf-8"))
+    assert saved["columns"] == {
+        "how": "pick",
+        "columns": ["region"],
+        "fallback": False,
+        "reasons": {"region": "r"},
+    }

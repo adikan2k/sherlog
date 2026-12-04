@@ -77,3 +77,19 @@ def test_the_report_states_the_primary_both_guards_and_the_reading():
     assert "held the planted column in 3 of 6" in text
     assert "fell back to the whole shortlist in 1 of 6" in text
     assert "$0.0120" in text  # 12 pick runs at $0.001
+
+
+def test_the_agent_pick_row_is_reported_but_never_read():
+    scores, families = _scores()
+    without = report(scores, families)
+    agent = [
+        s.model_copy(update={"row": "agent_pick", "run_index": 0})
+        for s in scores
+        if s.row == "b1plus_pick" and s.run_index == 0
+    ]
+    text = report(scores + agent, families)
+    assert "agent_pick" not in without
+    assert "| agent_pick |" in text and "Reported only" in text
+    assert "| agent_pick vs b1plus_pick | where top 1 |" in text
+    reading_line = next(line for line in text.splitlines() if line.startswith("Reading"))
+    assert reading_line == next(line for line in without.splitlines() if line.startswith("Reading"))
