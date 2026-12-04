@@ -30,6 +30,7 @@ from agent.llm import (
     load_prices,
 )
 from agent.paths import data_dir
+from agent.pick import choose_columns, run_on, scan_choice
 from agent.record import Investigation
 from agent.report import save_run
 from agent.runner import run_b1
@@ -44,9 +45,13 @@ from evals.score import NOTES, CaseScore, score_case
 from evals.stats import N_RESAMPLES, SEED, bootstrap_ci, paired_ci, per_case_means
 from evals.validity import typed_validity
 
-RULE_ROWS = ("b1plus", "adtributor", "b1plus_lead")  # no model: run once per case
-MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2", "free_sql")
-NO_PROOF_ROWS = (*RULE_ROWS, "free_sql")  # no put-it-back test: earned and lucky are n/a
+RULE_ROWS = ("b1plus", "adtributor", "b1plus_lead", "b1plus_scan")  # no model: run once
+MODEL_ROWS = ("b0", "agent", "ablation", "cascade", "escalating", "b2", "free_sql", "b1plus_pick")
+NO_PROOF_ROWS = (
+    *RULE_ROWS,
+    "free_sql",
+    "b1plus_pick",
+)  # no put-it-back test: earned and lucky are n/a
 COMPARE = [
     ("agent", "b1plus"),
     ("agent", "b0"),
@@ -61,6 +66,9 @@ COMPARE = [
     ("free_sql", "agent"),  # D-088
     ("free_sql", "b0"),
     ("free_sql", "b1plus"),
+    ("b1plus_pick", "b1plus_scan"),  # D-091
+    ("b1plus_pick", "b1plus"),
+    ("b1plus_scan", "b1plus"),
 ]
 ESCALATING = ("cascade", "escalating")  # the rows whose report gives an escalation rate
 COMPARED = [
@@ -151,6 +159,15 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
         if row == "b0":
             return run_b0(case.alert, ctx, llm)
         run_id = f"{case.id}_{row}_r{run_index}"
+        if row in ("b1plus_scan", "b1plus_pick"):  # the choice and its reasons are kept (D-091)
+            choice = (
+                scan_choice(case.alert, ctx)
+                if row == "b1plus_scan"
+                else choose_columns(case.alert, ctx, llm)
+            )
+            inv = run_on(case.alert, ctx, choice)
+            save_run(inv, runs_dir / case.dataset / f"{run_id}.json")
+            return inv
         if row == "free_sql":  # its record is kept for audit, as the agent's is (D-088)
             inv = run_free_sql(case.alert, ctx, llm)
             save_run(inv, runs_dir / case.dataset / f"{run_id}.json")

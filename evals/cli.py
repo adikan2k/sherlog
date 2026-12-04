@@ -375,7 +375,10 @@ ROWS = [
     "b2",
     "b1plus_lead",
     "free_sql",
+    "b1plus_scan",  # D-091: asked for by name, so older commands cost what they did
+    "b1plus_pick",
 ]
+DEFAULT_ROWS = [r for r in ROWS if r not in ("b1plus_scan", "b1plus_pick")]
 
 
 def _eval_command(args: argparse.Namespace) -> int:
@@ -546,7 +549,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="saved model replies only: a missing one is an error, nothing is sent (D-080)",
     )
-    ev.add_argument("--rows", default=",".join(ROWS))
+    ev.add_argument("--rows", default=",".join(DEFAULT_ROWS))
     ev.add_argument("--cases", help="only these case ids, comma-separated (D-088)")
     ev.add_argument("--runs", type=int, default=3)
     ev.add_argument("--max-usd", type=float, required=True, help="total budget for the eval")

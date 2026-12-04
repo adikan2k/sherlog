@@ -720,3 +720,70 @@ def test_a_free_sql_run_saves_its_record_for_audit(jobs, tmp_path):
     )
     saved = tmp_path / "toy" / "toy-001_free_sql_r0.json"
     assert saved.is_file() and '"ev-move"' in saved.read_text(encoding="utf-8")
+
+
+def test_b1plus_scan_is_a_rule_row_that_scans_the_shortlist(jobs, tmp_path):  # D-091
+    from evals.runner import COMPARE, NO_PROOF_ROWS, RULE_ROWS
+
+    assert "b1plus_scan" in RULE_ROWS and "b1plus_scan" in NO_PROOF_ROWS
+    assert ("b1plus_scan", "b1plus") in COMPARE
+    result = evaluate(
+        jobs,
+        ["b1plus_scan"],
+        runs=3,
+        make_llm=lambda row, i, budget: FakeClient({}),
+        budget=Budget(10.0),
+        runs_dir=tmp_path,
+    )
+    assert [(s.row, s.run_index, s.error) for s in result.scores] == [("b1plus_scan", 0, None)]
+    saved = json.loads((tmp_path / "toy" / "toy-001_b1plus_scan_r0.json").read_text("utf-8"))
+    assert saved["columns"] == {
+        "how": "scan",
+        "columns": ["region", "channel", "is_late"],
+        "fallback": False,
+        "reasons": {},
+    }
+
+
+def test_b1plus_pick_is_a_model_row_that_records_the_pick(jobs, tmp_path):  # D-091
+    from agent.pick import PickedColumn, PickReply
+    from evals.runner import COMPARE, MODEL_ROWS, NO_PROOF_ROWS
+
+    assert "b1plus_pick" in MODEL_ROWS and "b1plus_pick" in NO_PROOF_ROWS
+    assert {("b1plus_pick", "b1plus_scan"), ("b1plus_pick", "b1plus")} <= set(COMPARE)
+    reply = PickReply(columns=[PickedColumn(name="region", category="geography", reason="r")])
+    result = evaluate(
+        jobs,
+        ["b1plus_pick"],
+        runs=2,
+        make_llm=lambda row, i, budget: ChargingFake({"pick": [reply]}, budget, 0.01),
+        budget=Budget(10.0),
+        runs_dir=tmp_path,
+    )
+    assert sorted((s.row, s.run_index) for s in result.scores) == [
+        ("b1plus_pick", 0),
+        ("b1plus_pick", 1),
+    ]
+    assert all(s.error is None and s.where_top1 for s in result.scores)
+    assert result.spent == pytest.approx(0.02)  # one pick call per run
+    saved = json.loads((tmp_path / "toy" / "toy-001_b1plus_pick_r1.json").read_text("utf-8"))
+    assert saved["columns"]["how"] == "pick" and saved["columns"]["columns"] == ["region"]
+    assert saved["columns"]["reasons"] == {"region": "r"}
+
+
+def test_the_column_rows_are_compared_with_each_other_and_the_hand_list():  # D-091
+    from evals.runner import EvalResult
+
+    business = "internal_business_change"
+    rows = ["b1plus", "b1plus_scan", "b1plus_pick"]
+    scores = [kind_score(c, r, business, business) for c in ("c1", "c2") for r in rows]
+    text = eval_report(EvalResult(scores=scores, stopped=None, rows=rows, runs=1, spent=0))
+    for pair in ("b1plus_pick vs b1plus_scan", "b1plus_pick vs b1plus", "b1plus_scan vs b1plus"):
+        assert f"| {pair} | where top 1 |" in text, pair
+
+
+def test_the_eval_cli_knows_the_column_rows_but_does_not_run_them_by_default():  # D-091
+    from evals.cli import DEFAULT_ROWS, ROWS
+
+    assert {"b1plus_scan", "b1plus_pick"} <= set(ROWS)
+    assert not {"b1plus_scan", "b1plus_pick"} & set(DEFAULT_ROWS)
