@@ -1,0 +1,33 @@
+id: v3-002
+dataset: olist_wide
+split: v3
+template: new_column
+seed: 20261205:v3:2:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  dimension: installments_band
+  segment: 2-3
+  fraction: 0.55
+labels:
+  cause_type: internal_business_change
+  owner:
+  - credit-risk
+  where:
+  - dimension: installments_band
+    segment: 2-3
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

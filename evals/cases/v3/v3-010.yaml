@@ -1,0 +1,37 @@
+id: v3-010
+dataset: olist_wide
+split: v3
+template: new_column_note
+seed: 20261205:v3:10:3
+redraws: 3
+alert:
+  metric: revenue
+  week_start: '2017-11-06'
+params:
+  dimension: review_score
+  segment: '5'
+  fraction: 0.64
+  note:
+    text: quick one. coffee machine on the third floor is fixed btw. our five-star
+      fans lost a lot of volume earlier this wk bc of the floods, nothing we can do
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-experience
+  where:
+  - dimension: review_score
+    segment: '5'
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

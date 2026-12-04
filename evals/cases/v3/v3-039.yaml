@@ -1,0 +1,30 @@
+id: v3-039
+dataset: olist_wide
+split: v3
+template: quiet_week
+seed: 20261205:v3:39:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-06-26'
+params:
+  named:
+    dimension: seller_state
+    segment: SP
+  note:
+    text: 'morning all. reminder: timesheets due friday. massive rebrand for vendedores
+      de Sampa going live earlier this wk'
+    days_before: 4
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: seller_state
+    segment: SP
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

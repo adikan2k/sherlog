@@ -1,0 +1,35 @@
+id: v3-017
+dataset: olist_wide
+split: v3
+template: hand_column
+seed: 20261205:v3:17:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2017-09-04'
+params:
+  dimension: price_band
+  segment: 50-100
+  fraction: 0.78
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 50-100
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

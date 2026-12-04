@@ -1,0 +1,31 @@
+id: v3-001
+dataset: olist_wide
+split: v3
+template: new_column
+seed: 20261205:v3:1:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-06-26'
+params:
+  dimension: review_score
+  segment: '5'
+  fraction: 0.5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-experience
+  where:
+  - dimension: review_score
+    segment: '5'
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

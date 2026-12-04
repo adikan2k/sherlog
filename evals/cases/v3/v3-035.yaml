@@ -1,0 +1,30 @@
+id: v3-035
+dataset: olist_wide
+split: v3
+template: quiet_week
+seed: 20261205:v3:35:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2018-04-30'
+params:
+  named:
+    dimension: customer_state
+    segment: RJ
+  note:
+    text: 'hey team. new loyalty programme for shoppers in Rio de Janiero earlier
+      this wk, lots of noise expected. reminder: timesheets due friday'
+    days_before: 6
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: customer_state
+    segment: RJ
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

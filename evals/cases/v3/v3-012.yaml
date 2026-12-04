@@ -1,0 +1,35 @@
+id: v3-012
+dataset: olist_wide
+split: v3
+template: new_column_note
+seed: 20261205:v3:12:4
+redraws: 4
+alert:
+  metric: orders
+  week_start: '2018-02-12'
+params:
+  dimension: installments_band
+  segment: 2-3
+  fraction: 0.74
+  note:
+    text: morning all. big storm the other day, folks splitting into a couple of parcelas
+      basically offline for days. standup moved to 10 tomorrow
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - credit-risk
+  where:
+  - dimension: installments_band
+    segment: 2-3
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

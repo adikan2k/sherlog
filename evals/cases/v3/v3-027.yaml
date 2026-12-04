@@ -1,0 +1,49 @@
+id: v3-027
+dataset: olist_wide
+split: v3
+template: decoy_column_note
+seed: 20261205:v3:27:11
+redraws: 11
+alert:
+  metric: revenue
+  week_start: '2017-12-04'
+params:
+  dimension: freight_band
+  segment: 15-20
+  fraction: 0.4
+  decoy:
+    dimension: installments_band
+    segment: 2-3
+  note:
+    text: 'morning all. fyi we turned off frete gratis for folks splitting into a
+      couple of parcelas the other day. reminder: timesheets due friday'
+    days_before: 0
+  cause_columns:
+  - installments_band
+  - review_score
+  - weight_band
+  - freight_band
+labels:
+  cause_type: internal_business_change
+  owner:
+  - logistics-pricing
+  where:
+  - dimension: freight_band
+    segment: 15-20
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  - dimension: review_score
+    segment: '5'
+  decoy:
+  - dimension: installments_band
+    segment: 2-3
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

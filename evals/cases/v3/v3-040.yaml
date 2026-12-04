@@ -1,0 +1,30 @@
+id: v3-040
+dataset: olist_wide
+split: v3
+template: quiet_week
+seed: 20261205:v3:40:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-05-29'
+params:
+  named:
+    dimension: customer_state
+    segment: MG
+  note:
+    text: quick one. standup moved to 10 tomorrow. we're migrating clientes mineiros
+      to the new CRM a few days ago, big project
+    days_before: 1
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: customer_state
+    segment: MG
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

@@ -1,0 +1,39 @@
+id: v3-015
+dataset: olist_wide
+split: v3
+template: new_column_note
+seed: 20261205:v3:15:4
+redraws: 4
+alert:
+  metric: revenue
+  week_start: '2017-12-04'
+params:
+  dimension: weight_band
+  segment: 300g-1kg
+  fraction: 0.68
+  note:
+    text: quick one. big storm a few days ago, caixinhas de ate um quilo basically
+      offline for days. standup moved to 10 tomorrow
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - fulfilment
+  where:
+  - dimension: weight_band
+    segment: 300g-1kg
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,30 @@
+id: v3-038
+dataset: olist_wide
+split: v3
+template: quiet_week
+seed: 20261205:v3:38:0
+redraws: 0
+alert:
+  metric: late_rate
+  week_start: '2017-09-04'
+params:
+  named:
+    dimension: seller_state
+    segment: PR
+  note:
+    text: quick one. coffee machine on the third floor is fixed btw. we're migrating
+      merchants around Curitba to the new CRM since the weekend, big project
+    days_before: 0
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: seller_state
+    segment: PR
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

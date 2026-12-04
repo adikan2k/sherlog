@@ -1,0 +1,35 @@
+id: v3-019
+dataset: olist_wide
+split: v3
+template: hand_column
+seed: 20261205:v3:19:2
+redraws: 2
+alert:
+  metric: orders
+  week_start: '2018-02-05'
+params:
+  dimension: customer_state
+  segment: SP
+  fraction: 0.64
+labels:
+  cause_type: internal_business_change
+  owner:
+  - regional-ops
+  where:
+  - dimension: customer_state
+    segment: SP
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1,0 +1,47 @@
+id: v3-032
+dataset: olist_wide
+split: v3
+template: decoy_column_note
+seed: 20261205:v3:32:2
+redraws: 2
+alert:
+  metric: orders
+  week_start: '2018-04-30'
+params:
+  dimension: weight_band
+  segment: 300g-1kg
+  fraction: 0.78
+  decoy:
+    dimension: installments_band
+    segment: 2-3
+  note:
+    text: 'quick one. switched folks splitting into a couple of parcelas to the new
+      courier earlier this wk, expect some noise. reminder: timesheets due friday'
+    days_before: 0
+  cause_columns:
+  - installments_band
+  - review_score
+  - weight_band
+  - freight_band
+labels:
+  cause_type: internal_business_change
+  owner:
+  - fulfilment
+  where:
+  - dimension: weight_band
+    segment: 300g-1kg
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: review_score
+    segment: '5'
+  decoy:
+  - dimension: installments_band
+    segment: 2-3
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

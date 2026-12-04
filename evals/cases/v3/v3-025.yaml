@@ -1,0 +1,47 @@
+id: v3-025
+dataset: olist_wide
+split: v3
+template: decoy_column_note
+seed: 20261205:v3:25:0
+redraws: 0
+alert:
+  metric: revenue
+  week_start: '2017-11-06'
+params:
+  dimension: review_score
+  segment: '5'
+  fraction: 0.55
+  decoy:
+    dimension: installments_band
+    segment: 2-3
+  note:
+    text: hey team. fyi we turned off frete gratis for quem parcela em duas ou tres
+      vezes since the weekend. coffee machine on the third floor is fixed btw
+    days_before: 5
+  cause_columns:
+  - installments_band
+  - review_score
+  - weight_band
+  - freight_band
+labels:
+  cause_type: internal_business_change
+  owner:
+  - customer-experience
+  where:
+  - dimension: review_score
+    segment: '5'
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: installments_band
+    segment: '1'
+  decoy:
+  - dimension: installments_band
+    segment: 2-3
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

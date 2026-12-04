@@ -1,0 +1,37 @@
+id: v3-016
+dataset: olist_wide
+split: v3
+template: new_column_note
+seed: 20261205:v3:16:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-08-07'
+params:
+  dimension: freight_band
+  segment: 15-20
+  fraction: 0.4
+  note:
+    text: oi pessoal. mid shipping-fee orders had a checkout outage since the weekend,
+      orders just didn't go thru. standup moved to 10 tomorrow
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - logistics-pricing
+  where:
+  - dimension: freight_band
+    segment: 15-20
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: review_score
+    segment: '5'
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown
