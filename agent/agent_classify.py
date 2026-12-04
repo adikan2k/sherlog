@@ -19,10 +19,11 @@ from agent.context import RunContext
 from agent.hypothesize import CAUSE_TYPES
 from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.record import CauseType, Classification, Hypothesis, Investigation, Routing
-from agent.route import _lookup, load_owners, route_stage
+from agent.route import _lookup, _lookup_segment, load_owners, route_stage
 from agent.stats import BASELINE_WEEKS
 from agent.summary import DATA_RULE, cause_ids, summarize
 from agent.test_loop import _hypotheses_text
+from agent.verdicts import ranked_causes
 
 BUSINESS = ("internal_business_change", "external_event")
 CANDIDATES = 2
@@ -154,12 +155,13 @@ def route_agent(inv: Investigation, ctx: RunContext) -> Investigation:
     if c and c.cause_type == "external_event":
         return route_stage(inv, ctx)  # broad: the metric's owner (D-048)
     if c and c.cause_type in BUSINESS:
-        # the owner of the dimension the surviving hypothesis names, else Week 1's rule
+        # the owner of the lead cause the report names (D-087, F-029): a segment's own team
+        # when one is listed (F-028, D-082), else its dimension's owner; else Week 1's rule
         owners = load_owners(ctx.context_dir)
-        for h in inv.hypotheses:
-            if h.label == "supported" and h.cause_type in BUSINESS and h.pairs:
+        for h in ranked_causes(inv):
+            if h.pairs:
                 p = h.pairs[0]
-                owner, problem = _lookup(owners, "dimensions", p.dimension)
+                owner, problem = _lookup_segment(owners, p.dimension, p.segment)
                 reason = f"{p.dimension} = {p.segment} explains the move ({h.id})"
                 routing = Routing(
                     owners=[owner], reason=reason + (f"; {problem}" if problem else "")
