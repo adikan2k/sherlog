@@ -697,3 +697,26 @@ def test_eval_cases_option_refuses_an_unknown_id(monkeypatch, capsys):
         ]
     )
     assert code == 2 and "dev-999" in capsys.readouterr().err
+
+
+def test_a_free_sql_run_saves_its_record_for_audit(jobs, tmp_path):
+    from evals.free_sql import FreeSqlStep
+
+    reply = B0Reply(
+        cause_type="internal_business_change",
+        object=None,
+        pairs=[NORTH],
+        cause_id="unknown",
+        text="North fell.",
+    )
+    answer = FreeSqlStep(action="answer", select=None, query=None, answer=reply)
+    evaluate(
+        jobs,
+        ["free_sql"],
+        runs=1,
+        make_llm=lambda row, i, budget: FakeClient({"free_sql": [answer]}),
+        budget=Budget(10.0),
+        runs_dir=tmp_path,
+    )
+    saved = tmp_path / "toy" / "toy-001_free_sql_r0.json"
+    assert saved.is_file() and '"ev-move"' in saved.read_text(encoding="utf-8")

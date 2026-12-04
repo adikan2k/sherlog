@@ -31,6 +31,7 @@ from agent.llm import (
 )
 from agent.paths import data_dir
 from agent.record import Investigation
+from agent.report import save_run
 from agent.runner import run_b1
 from agent.trace import Tracer
 from evals.adtributor_row import run_adtributor
@@ -149,9 +150,11 @@ def _run_one(row, job: Job, llm, run_index: int, runs_dir: Path, big=None) -> In
             return run_b1plus_lead(case.alert, ctx)
         if row == "b0":
             return run_b0(case.alert, ctx, llm)
-        if row == "free_sql":
-            return run_free_sql(case.alert, ctx, llm)
         run_id = f"{case.id}_{row}_r{run_index}"
+        if row == "free_sql":  # its record is kept for audit, as the agent's is (D-088)
+            inv = run_free_sql(case.alert, ctx, llm)
+            save_run(inv, runs_dir / case.dataset / f"{run_id}.json")
+            return inv
         trace = runs_dir / case.dataset / "traces" / f"{run_id}.jsonl"
         trace.unlink(missing_ok=True)
         if row == "cascade":
