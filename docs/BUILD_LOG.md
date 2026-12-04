@@ -327,3 +327,4 @@ decided, what surprised me.
 - The one v2 run ($0.36): a loss on answers (where +0.23 [+0.01, +0.43] over the agent, owner
   +0.07), and named a wrong cause on 0.76 of decoy and quiet runs against the agent's 0.21.
   Published first on the scoreboard and in the README. Spent on D-088: $0.58.
+- Final review (a fresh reviewer): one code fix (an unclosed quote crashed a run; no effect on v2, 0 errors), run endings now counted by the report script, and three wording fixes (validity measures in separate columns, Sherlog does not read the dashboard query, 'leads' only when the interval is above zero). Nine minor points deferred.

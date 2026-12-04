@@ -943,3 +943,4 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Limits decided nothing:** 119 of 120 runs answered on their own, 1 at the step limit, none abstained.
   - **Cost and speed:** $0.0030 an investigation against the agent's $0.0073; median 18.8 s against 75.4 s.
   - **Spent on this decision:** slice 1 $0.12, its replay $0.02, slice 2 $0.08, v2 $0.36: $0.58.
+  - **After the run:** the final review found that an unclosed quote in a query crashed a whole run (sqlglot's tokenizer error passes the guard). Fixed after the freeze; the v2 run used the frozen code and had 0 errors, so no number changes.
