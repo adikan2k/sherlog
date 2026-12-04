@@ -105,3 +105,19 @@ def test_the_report_states_the_reading_first_and_every_part():
         "inconclusive",
     ):
         assert part in text, part
+
+
+def test_the_report_states_no_spend_from_scores():
+    """A score's usd counts a replayed reply at what it first cost, so a sum of them is
+    not what a run spent (the eval log's "Total spent" is); found on the v4 report."""
+    a = [run("c1", i, True, 0.6).model_copy(update={"usd": 0.5}) for i in range(3)]
+    assert "Spent" not in report(a, a, RATES, {})
+
+
+def test_level_rates_come_from_the_frozen_file_at_the_tag_when_it_is_gone():
+    """D-092 removes calibration.yaml when the number is not shown; the report is still
+    re-run with the exact rates frozen at v4-freeze."""
+    from scripts.v4_report import frozen_rates
+
+    rates = frozen_rates("olist", tag="v4-freeze")
+    assert set(rates) == {"medium", "high"} and abs(rates["medium"] - 4 / 11) < 1e-12

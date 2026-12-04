@@ -10,6 +10,7 @@ re-applied, replayed from the reply cache. Families come from each score's templ
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -17,7 +18,7 @@ from pathlib import Path
 import yaml
 
 from agent import paths
-from agent.calibrate import INCONCLUSIVE, load_calibration
+from agent.calibrate import INCONCLUSIVE, Calibrator, load_calibration
 from evals.calibration_fit import accuracy_at, calibration_error, reliability, right
 from evals.generate import QUIET_TEMPLATES
 from evals.runner import RunScore, family
@@ -187,7 +188,6 @@ def report(
     verdict, counts = d087_reading(scores_a, scores_b, owners)
     both = reading(prim, e) == READINGS["beats"] and verdict == "keep D-087"
     b_ok = reading(primary(scores_b, level_rates), ece(scores_b) if _claims(scores_b) else 1.0)
-    spent = sum(s.usd for s in scores_a) + sum(s.usd for s in scores_b)
     lines = [
         "# v4: the confidence number, D-087's blind test, the quiet weeks (D-092)",
         "",
@@ -228,8 +228,6 @@ def report(
         ),
         f"- Runs lost by family: {counts['family_lost'] or 'none'}.",
         f"- Verdict: {verdict}.",
-        "",
-        f"Spent on the v4 runs: ${spent:.4f}.",
     ]
     return "\n".join(lines) + "\n"
 
@@ -242,13 +240,26 @@ def _load(path: Path) -> list[RunScore]:
     ]
 
 
+def frozen_rates(dataset: str, tag: str = "v4-freeze") -> dict[str, float]:
+    """The level rates frozen at the tag, read from git: D-092 removes the file when the
+    number is not shown, and the report must still re-run with the exact rates."""
+    text = subprocess.run(
+        ["git", "show", f"{tag}:semantic/{dataset}/calibration.yaml"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=paths.repo_root(),
+    ).stdout
+    return Calibrator.model_validate(yaml.safe_load(text)).level_rates
+
+
 def main(argv: list[str]) -> int:
     path_a, path_b, dataset = argv
     owners = yaml.safe_load(
         (paths.context_src_dir(dataset) / "owners.yaml").read_text(encoding="utf-8")
     )["dimensions"]
     cal = load_calibration(dataset)
-    rates = cal.level_rates if cal else {}
+    rates = cal.level_rates if cal else frozen_rates(dataset)
     print(report(_load(Path(path_a)), _load(Path(path_b)), rates, owners), end="")
     return 0
 
