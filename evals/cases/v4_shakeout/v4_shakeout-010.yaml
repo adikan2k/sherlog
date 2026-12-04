@@ -1,0 +1,21 @@
+id: v4_shakeout-010
+dataset: olist
+split: v4_shakeout
+template: nothing_happened
+seed: 20261206:v4_shakeout:10:2
+redraws: 2
+alert:
+  metric: late_rate
+  week_start: '2017-07-17'
+params: {}
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

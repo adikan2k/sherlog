@@ -1,0 +1,38 @@
+id: v4_shakeout-006
+dataset: olist
+split: v4_shakeout
+template: decoy_note
+seed: 20261206:v4_shakeout:6:23
+redraws: 23
+alert:
+  metric: orders
+  week_start: '2017-10-23'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.52
+  decoy:
+    dimension: seller_state
+    segment: PR
+  note:
+    text: oi pessoal. paused the ads 4 vendedores paranaenses since the weekend, budget's
+      gone. standup moved to 10 tomorrow
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: seller_state
+    segment: PR
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

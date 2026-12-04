@@ -1,0 +1,29 @@
+id: v4_shakeout-011
+dataset: olist
+split: v4_shakeout
+template: segment_drop
+seed: 20261206:v4_shakeout:11:6
+redraws: 6
+alert:
+  metric: orders
+  week_start: '2017-05-29'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.32
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

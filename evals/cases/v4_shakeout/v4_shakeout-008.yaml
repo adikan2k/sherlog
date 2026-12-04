@@ -1,0 +1,30 @@
+id: v4_shakeout-008
+dataset: olist
+split: v4_shakeout
+template: quiet_loud_note
+seed: 20261206:v4_shakeout:8:4
+redraws: 4
+alert:
+  metric: revenue
+  week_start: '2018-02-12'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: oi pessoal. standup moved to 10 tomorrow. HUGE relaunch of the app for quem
+      paga no cartão de crédito since the weekend!!! new colours everywhere
+    days_before: 3
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

@@ -1,0 +1,30 @@
+id: v4_shakeout-007
+dataset: olist
+split: v4_shakeout
+template: quiet_loud_note
+seed: 20261206:v4_shakeout:7:3
+redraws: 3
+alert:
+  metric: late_rate
+  week_start: '2017-06-26'
+params:
+  named:
+    dimension: payment_type
+    segment: credit_card
+  note:
+    text: oi pessoal. new loyalty programme for quem paga no cartão de crédito earlier
+      this wk, lots of noise expected. who has the deck for the quarterly review?
+    days_before: 3
+labels:
+  cause_type: no_real_change
+  owner: []
+  where: []
+  correlated: []
+  decoy:
+  - dimension: payment_type
+    segment: credit_card
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: none

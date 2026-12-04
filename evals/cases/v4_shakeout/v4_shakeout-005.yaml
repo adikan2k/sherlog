@@ -1,0 +1,38 @@
+id: v4_shakeout-005
+dataset: olist
+split: v4_shakeout
+template: decoy_note
+seed: 20261206:v4_shakeout:5:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2017-10-30'
+params:
+  dimension: payment_type
+  segment: credit_card
+  fraction: 0.51
+  decoy:
+    dimension: product_category
+    segment: watches_gifts
+  note:
+    text: hey team. who has the deck for the quarterly review?. pulled the discount
+      banner on wristwatch listings a few days ago
+    days_before: 4
+labels:
+  cause_type: internal_business_change
+  owner:
+  - payments
+  where:
+  - dimension: payment_type
+    segment: credit_card
+  correlated:
+  - dimension: seller_state
+    segment: SP
+  decoy:
+  - dimension: product_category
+    segment: watches_gifts
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

@@ -1078,3 +1078,8 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
     - Every sign has a plain reason: rival explanations lower it; agreement, a cited note, strength and D-036's "high" raise it.
     - `own_test` is off its usual value in only 3% of runs, so the rule allows dropping it. It is kept because its rare value, a named segment whose own put-it-back fails, is the decoy failure v4 tests, and the penalty shrinks its weight. The cost, if that is wrong, is one poorly estimated weight.
     - **The worst misses:** "no real change" said with high confidence on a week where a change was planted but the total stayed inside its band (dev-001, dev-007), and two segment answers with a wrong top segment (dev-012, dev-108). No feature sees a change the band missed. That is a limit to report, not a fault to fix here.
+- **The shake-out (2026-12-04, `evals/results/v4_shakeout_olist.md`, 12 open cases, rules only, $0):**
+  - Every template drew, and the run had no errors.
+  - The stricter decoy check: the two decoy draws took 1 and 23 redraws. Most of the second case's redraws are the new put-it-back refusal, so the check does bite.
+  - Quiet weeks: 79 (metric, week) pairs are still unused by an open quiet case, so 20 sealed quiet weeks need no fallback.
+  - The code was then tagged `v4-freeze`.

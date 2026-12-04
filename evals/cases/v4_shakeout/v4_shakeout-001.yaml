@@ -1,0 +1,38 @@
+id: v4_shakeout-001
+dataset: olist
+split: v4_shakeout
+template: note_picks_segment
+seed: 20261206:v4_shakeout:1:4
+redraws: 4
+alert:
+  metric: orders
+  week_start: '2018-02-12'
+params:
+  dimension_a: price_band
+  segment_a: 50-100
+  dimension_b: payment_type
+  segment_b: credit_card
+  fraction: 0.62
+  named: a
+  note:
+    text: quick one. heads up, shipping fees went up for the R$50–100 range (a few
+      days ago). who has the deck for the quarterly review?
+    days_before: 0
+labels:
+  cause_type: internal_business_change
+  owner:
+  - pricing
+  where:
+  - dimension: price_band
+    segment: 50-100
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  - dimension: seller_state
+    segment: SP
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

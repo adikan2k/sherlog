@@ -1,0 +1,33 @@
+id: v4_shakeout-003
+dataset: olist
+split: v4_shakeout
+template: note_explains
+seed: 20261206:v4_shakeout:3:1
+redraws: 1
+alert:
+  metric: revenue
+  week_start: '2018-04-23'
+params:
+  dimension: seller_state
+  segment: SP
+  fraction: 0.55
+  note:
+    text: morning all. standup moved to 10 tomorrow. lojistas paulistanos lost a lot
+      of volume since the weekend bc of the floods, nothing we can do
+    days_before: 6
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown

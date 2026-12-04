@@ -1,0 +1,38 @@
+id: v4_shakeout-002
+dataset: olist
+split: v4_shakeout
+template: note_picks_segment
+seed: 20261206:v4_shakeout:2:0
+redraws: 0
+alert:
+  metric: orders
+  week_start: '2017-07-31'
+params:
+  dimension_a: seller_state
+  segment_a: SP
+  dimension_b: customer_state
+  segment_b: SP
+  fraction: 0.79
+  named: a
+  note:
+    text: quick one. standup moved to 10 tomorrow. heads up, shipping fees went up
+      for vendedores de Sampa (since the weekend)
+    days_before: 5
+labels:
+  cause_type: internal_business_change
+  owner:
+  - marketplace
+  where:
+  - dimension: seller_state
+    segment: SP
+  correlated:
+  - dimension: customer_state
+    segment: SP
+  - dimension: payment_type
+    segment: credit_card
+  decoy: []
+  where_table: null
+  where_check: null
+  where_object: null
+  mechanism: null
+  why: unknown
