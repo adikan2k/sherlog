@@ -185,7 +185,9 @@ def test_decoy_column_note_is_checked_on_every_cause_column(narrow, toy_db, tmp_
     assert entry["summary"] == note["text"]
     # is_late is on no hand list, yet the check scans it: a web drop takes late sales with it
     assert not _check("decoy_column_note", params, db, narrow, tmp_path)
-    assert _check("decoy_column_note", params, toy_db, narrow, tmp_path)
+    # untouched data: nothing moved, so putting the decoy back "explains" the absent move and
+    # D-092's stricter check (v2.check_decoy) refuses it; v3 was generated before, unchanged
+    assert not _check("decoy_column_note", params, toy_db, narrow, tmp_path)
 
 
 def test_quiet_week_is_no_real_change(narrow, toy_db, tmp_path):
