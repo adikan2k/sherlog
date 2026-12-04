@@ -104,3 +104,9 @@ def test_the_reading_follows_d088(owner, where, expected):
 def test_the_report_states_the_reading():
     text = report(_saved(), _new(), OWNERS)
     assert "Reading (D-088):" in text
+
+
+def test_the_report_counts_how_runs_ended():  # final review, M8
+    text = report(_saved(), _new(), OWNERS, stops={"answered": 5, "limit": 1}, abstained=0)
+    assert "| answered | 5 |" in text and "| limit | 1 |" in text
+    assert "Runs that abstained: 0" in text

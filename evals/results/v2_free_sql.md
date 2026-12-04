@@ -148,3 +148,12 @@ Reading (D-088): A plain SQL agent beats Sherlog on v2: published as a loss. (fr
 ## Validity
 
 free_sql's validity is B0's measure: its typed numbers against what it was shown (the move and the rows of its queries). The agent's validity is not the same measure: the share of cited evidence that matched when the adjudicator re-ran it. Compare free_sql with B0, not with the agent.
+
+## How the runs ended
+
+| stop | runs |
+|---|---|
+| answered | 119 |
+| limit | 1 |
+
+Runs that abstained: 0

@@ -2358,7 +2358,8 @@ written first.
 **File by file.**
 - `evals/free_sql.py`: `facts()` writes what the model sees: the alert line, calendar events,
   the move (value, 4-period median, change), the definition in force and its versions, the
-  table layout, what an object is, the dashboard's query, the change-log entries (inside
+  table layout, what an object is, the dashboard's query text (Sherlog's model never sees
+  it; its tools return the dashboard's numbers and a reconcile verdict), the change-log entries (inside
   `<data>`), the cause types and ids. `run_free_sql()` loops: each step the model returns a
   `FreeSqlStep` (run_sql, search_docs or answer). Queries go through `agent.tools.call_tool`,
   so the guard, the 50-row cap and the stored evidence are Sherlog's own. Refusals (a repeat, a

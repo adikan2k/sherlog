@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { scoreboard as s } from "@/lib/data";
-import { diff, score, scoreName, share, usd } from "@/lib/format";
+import { diff, score, scoreName, share, standing, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Scoreboard · Sherlog" };
@@ -143,10 +143,11 @@ export default function ScoreboardPage() {
       >
         <p className="mb-6 max-w-3xl text-sm leading-relaxed text-foreground">
           First, the plain SQL agent: a model with read-only SQL, the same notes and documents, and
-          none of Sherlog&apos;s structure. Against Sherlog it leads on where by{" "}
-          {diff(fs.vs_agent.where.mean)} (interval {diff(fs.vs_agent.where.low)} to{" "}
-          {diff(fs.vs_agent.where.high)}) and on owner by {diff(fs.vs_agent.owner.mean)} (interval{" "}
-          {diff(fs.vs_agent.owner.low)} to {diff(fs.vs_agent.owner.high)}). By the rule written
+          none of Sherlog&apos;s structure. Against Sherlog, on where it {standing(fs.vs_agent.where)}{" "}
+          ({diff(fs.vs_agent.where.mean)}, interval {diff(fs.vs_agent.where.low)} to{" "}
+          {diff(fs.vs_agent.where.high)}); on owner it {standing(fs.vs_agent.owner)} (
+          {diff(fs.vs_agent.owner.mean)}, interval {diff(fs.vs_agent.owner.low)} to{" "}
+          {diff(fs.vs_agent.owner.high)}). By the rule written
           before its run, that is {verdict} It does it by following the note: on the decoy and
           quiet cases, where the note is about a segment that did not move, it named a wrong cause{" "}
           {score(fs.named_wrong.free_sql!)} of

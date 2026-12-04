@@ -166,3 +166,24 @@ def test_facts_name_the_objects_and_show_the_dashboard_query(broken):
     assert dashboard_name(ctx, "sales") in text
     query = (ctx.dashboards_dir / "sales.sql").read_text(encoding="utf-8").strip()
     assert query.splitlines()[-1].strip() in text
+
+
+def test_an_unclosed_quote_is_refused_not_a_crash(broken):
+    """The guard turns parse errors into refusals but not tokenizer errors; every step of this
+    row is SQL, so an unclosed quote must come back as a reason (final review, I1)."""
+    ctx = broken(toy.DROP_NORTH_70)
+    bad = "SELECT region FROM sale_facts WHERE region = 'north LIMIT 5"
+    fake = FakeClient({"free_sql": [_sql(bad), _answer()]})
+    inv = run_free_sql(ALERT, ctx, fake)
+    refused = [c for c in inv.tool_calls if c.error]
+    assert len(refused) == 1 and refused[0].error in fake.calls[1]["user"]
+    assert inv.answer.cause_type == "internal_business_change"
+
+
+def test_a_database_error_is_refused_not_a_crash(broken):  # final review, M10
+    ctx = broken(toy.DROP_NORTH_70)
+    fake = FakeClient(
+        {"free_sql": [_sql("SELECT no_such_column FROM sale_facts LIMIT 1"), _answer()]}
+    )
+    inv = run_free_sql(ALERT, ctx, fake)
+    assert [c for c in inv.tool_calls if c.error] and inv.answer is not None

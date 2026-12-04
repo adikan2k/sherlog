@@ -17,6 +17,7 @@ from datetime import timedelta
 from typing import Literal
 
 from pydantic import BaseModel
+from sqlglot.errors import SqlglotError
 
 from agent.changes import changes_stage
 from agent.config import resolve
@@ -107,7 +108,7 @@ def facts(ctx: RunContext, alert: Alert, inv: Investigation) -> tuple[str, list[
         f"metric ({m.name}) for a definition change, otherwise null."
     )
     board = ctx.dashboards_dir / f"{m.name}.sql" if ctx.dashboards_dir else None
-    if board is not None and board.is_file():  # what Sherlog reads through its tools
+    if board is not None and board.is_file():  # Sherlog sees its numbers via tools; this row, its query
         lines.append(
             f"The dashboard {dashboard_name(ctx, m.name)} shows this metric with this query "
             "({start} and {end} are filled in when it runs):"
@@ -250,7 +251,11 @@ def run_free_sql(
             else:
                 seen.add(key)
                 queries += 1
-                inv, call, summary = call_tool(inv, ctx, "run_sql", args, n)
+                try:
+                    inv, call, summary = call_tool(inv, ctx, "run_sql", args, n)
+                except SqlglotError as err:  # a tokenizer error the guard lets through
+                    inv, call = _refuse(inv, n, "run_sql", args, f"unreadable SQL: {err}")
+                    summary = None
                 if summary is not None:
                     steps += 1
                     transcript.append(f"{n}. run_sql {move.select}\n{data(_shown(summary))}")

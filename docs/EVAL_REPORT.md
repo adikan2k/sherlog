@@ -122,16 +122,18 @@ rows are the v2 run's saved scores, not re-run.
 **What it is.** A plain SQL agent, the kind an engineer builds in an afternoon: the same model,
 the same guard (one SELECT, allowed tables, LIMIT, timeout), and the same reading material as
 Sherlog's model (the alert and its move, the metric's definition and versions, the table
-layout, the change-log entries in the window, document search, the dashboard's query). No
+layout, the change-log entries in the window, document search). One input differs: where
+Sherlog's tools return the dashboard's numbers and a reconcile verdict, this row is shown
+the dashboard's query text and runs what it likes. No
 baseline verdict, no scan, no hypotheses, no put-it-back test, no adjudicator. Code routes its
 owner, as for the single prompt.
 
-| row | where top 1 | owner | cause type | named a wrong cause (decoy and quiet) | validity | $ / investigation |
-|---|---|---|---|---|---|---|
-| free_sql | 0.72 [0.60, 0.84] | 0.72 [0.59, 0.83] | 0.78 [0.67, 0.88] | 0.76 | 0.78 | 0.0030 |
-| agent | 0.49 [0.34, 0.64] | 0.65 [0.50, 0.78] | 0.75 [0.62, 0.88] | 0.21 | 1.00 | 0.0073 |
-| b0 | 0.68 [0.54, 0.82] | 0.64 [0.50, 0.78] | 0.87 [0.77, 0.95] | 0.31 | 0.78 | 0.0004 |
-| b1plus | 0.53 [0.38, 0.68] | 0.45 [0.30, 0.60] | 0.65 [0.50, 0.80] | 0.14 | n/a | 0.0000 |
+| row | where top 1 | owner | cause type | named a wrong cause (decoy and quiet) | typed numbers matching what it was shown | cited evidence re-run | $ / investigation |
+|---|---|---|---|---|---|---|---|
+| free_sql | 0.72 [0.60, 0.84] | 0.72 [0.59, 0.83] | 0.78 [0.67, 0.88] | 0.76 | 0.78 | n/a | 0.0030 |
+| agent | 0.49 [0.34, 0.64] | 0.65 [0.50, 0.78] | 0.75 [0.62, 0.88] | 0.21 | n/a | 1.00 | 0.0073 |
+| b0 | 0.68 [0.54, 0.82] | 0.64 [0.50, 0.78] | 0.87 [0.77, 0.95] | 0.31 | 0.78 | n/a | 0.0004 |
+| b1plus | 0.53 [0.38, 0.68] | 0.45 [0.30, 0.60] | 0.65 [0.50, 0.80] | 0.14 | n/a | n/a | 0.0000 |
 
 - **The reading, as written before the run: a loss.** Against the agent: where +0.23
   [+0.01, +0.43], owner +0.07 [-0.12, +0.26], cause type +0.02 [-0.14, +0.18]. Against the
@@ -143,7 +145,7 @@ owner, as for the single prompt.
   numbers against what it was shown. The agent's 1.00 is cited evidence re-run by the
   adjudicator. The two are not compared.
 - **Limits decided nothing:** 119 of 120 runs answered on their own, 1 at the step limit, none
-  abstained. Median latency 18.8 s against the agent's 75.4 s.
+  abstained ("How the runs ended" in the report). Median latency 18.8 s against the agent's 75.4 s.
 - **What it means.** On cases built so that a note settles the answer, Sherlog's caution costs
   it right answers when the note is honest, and saves it when the note is a decoy. Its claim
   over a plain SQL agent is not better answers on v2; it is that it is fooled less and that

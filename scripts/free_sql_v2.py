@@ -70,7 +70,13 @@ def _diff(new: list[RunScore], agent: list[RunScore], attr: str) -> dict:
     return {"mean": mean, "low": low, "high": high}
 
 
-def report(saved: list[RunScore], new: list[RunScore], owners: dict[str, str]) -> str:
+def report(
+    saved: list[RunScore],
+    new: list[RunScore],
+    owners: dict[str, str],
+    stops: dict[str, int] | None = None,
+    abstained: int | None = None,
+) -> str:
     if any(s.row != "free_sql" for s in new):
         raise ValueError("the new scores must all be free_sql's")
     scores = [s for s in saved if s.row in ROWS] + new
@@ -131,7 +137,24 @@ def report(saved: list[RunScore], new: list[RunScore], owners: dict[str, str]) -
             "with B0, not with the agent."
         ),
     ]
+    if stops is not None:  # from the saved run records (final review, M8)
+        lines += ["", "## How the runs ended", "", "| stop | runs |", "|---|---|"]
+        lines += [f"| {k} | {v} |" for k, v in sorted(stops.items())]
+        lines += ["", f"Runs that abstained: {abstained}"]
     return "\n".join(lines) + "\n"
+
+
+def _endings(records: Path, new: list[RunScore]) -> tuple[dict[str, int], int]:
+    """How each run ended, from the records the runner saved for it."""
+    stops: dict[str, int] = {}
+    abstained = 0
+    for s in new:
+        inv = json.loads(
+            (records / f"{s.case_id}_free_sql_r{s.run_index}.json").read_text(encoding="utf-8")
+        )
+        stops[inv["stop_reason"]] = stops.get(inv["stop_reason"], 0) + 1
+        abstained += inv["answer"]["cause_type"] is None
+    return stops, abstained
 
 
 def main(argv: list[str]) -> int:
@@ -140,7 +163,8 @@ def main(argv: list[str]) -> int:
     owners = yaml.safe_load(
         (paths.context_src_dir(dataset) / "owners.yaml").read_text(encoding="utf-8")
     )["dimensions"]
-    text = report(_load(paths.repo_root() / SAVED), new, owners)
+    stops, abstained = _endings(paths.data_dir() / "runs" / "eval" / dataset, new)
+    text = report(_load(paths.repo_root() / SAVED), new, owners, stops, abstained)
     results = paths.repo_root() / "evals" / "results"
     (results / "v2_free_sql.md").write_text(text, encoding="utf-8")
     (results / "v2_free_sql_scores.jsonl").write_text(
