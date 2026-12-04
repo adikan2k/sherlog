@@ -2410,7 +2410,9 @@ Sherlog itself changed: this is the site and its two export scripts.
   when they abstain), the first segment and the first owner. `trace_seconds()` adds up a saved
   trace's times to the approval pause, for the rules' stages or the whole log; it returns
   nothing when a stage or a time is missing, or when a model reply came from the disk cache
-  (that time is not real). `agreement_kind()` and `agreement()` decide agrees / overrules /
+  (that time is not real). The trace does not record the cache flag, so a stage that wrote model
+output in under 1 s counts as replayed (`LIVE_CALL_MIN_MS`, found by the final review).
+`agreement_kind()` and `agreement()` decide agrees / overrules /
   no answer by comparing cause type and first owner, and write the line naming what changed.
   `_replay()` runs `run_b1` on each story's built case, opened exactly as an eval job opens it.
 - `scripts/export_airline_data.py`: `build()` indexes the statistics run's actions by day and
@@ -2422,16 +2424,16 @@ Sherlog itself changed: this is the site and its two export scripts.
 
 **A worked example (the promotion story, dev-076).** Revenue fell 29.3% in the week of
 4 September 2017. The rules, in 51 s, said: internal business change, top segment
-`seller_state = BA`, owner `marketplace`. Sherlog's report, 127 s in all, agreed on the cause
-type but found `payment_type = credit_card` explains the move and routed it to `payments`, so
+`seller_state = BA`, owner `marketplace`. Sherlog's report (no time shown: its run was rebuilt from saved model replies, so
+the model's time is not real) agreed on the cause type but found `payment_type = credit_card` explains the move and routed it to `payments`, so
 the page says it overrules the rules: "they said Internal business change, marketplace;
 Sherlog says Internal business change, payments". The other three stories agree with the rules.
-On the airline page, of the 17 paid days Sherlog agrees with the statistics on 10, gives no
+On the airline page, of the 17 paid investigations (on 14 days) Sherlog agrees with the statistics on 10, gives no
 answer on 6, and overrules on 1 (2 December: same cause, a different desk, both wrong). On
 27 December and 3 January the statistics alone were right where Sherlog gave no answer; the
 cards now show that.
 
 **Calls made.** Both times from the story's own saved trace, so the card never contradicts the
 log below it. A third state, "no answer", because declining is not overruling. A fresh model-off
-airline run (`r004`, current code, $0) instead of `r001`, which predated D-083; its tally is
+airline run (`r004`, current code, $0) instead of `r001`, which ran on older code; its tally is
 the same (15 right). Times under 10 s keep one decimal. The card is static: no fifth animation.

@@ -2,7 +2,7 @@
 run and nothing else. Every number and every line of text the page shows is written here by
 code; the page only formats.
 
-    uv run python -m scripts.export_airline_data --run r002 [--statistics-run r001]
+    uv run python -m scripts.export_airline_data --run r002 [--statistics-run r004]
 
 Verdicts use the expected answers written into D-082 before any full run
 (`scripts.replay_report`), the same rules as docs/REPLAY_REPORT.md.

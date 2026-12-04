@@ -36,7 +36,7 @@ npm --prefix site run dev
 
 Then open http://localhost:3000. Every number on it is read from `site/data/`, written by
 `uv run python -m scripts.export_site_data` and, for the airline page,
-`uv run python -m scripts.export_airline_data --run r002 --statistics-run r001`.
+`uv run python -m scripts.export_airline_data --run r002 --statistics-run r004`.
 
 ## Results
 

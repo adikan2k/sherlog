@@ -807,6 +807,24 @@ def test_a_cache_served_stage_has_no_real_time():  # Review Focus 3
     assert trace_seconds(cached, RULE_STAGES) == 9.0
 
 
+def test_a_model_stage_too_fast_for_a_live_call_has_no_real_time():  # final review, finding 1
+    # the trace never records the cache flag (agent/graph.py sums usage without it): a stage
+    # that wrote model output in a few ms was served from the disk cache
+    replayed = [
+        {**x, "ms": 4.0, "usage": {"output_tokens": 1759, "cached": False}}
+        if x["node"] == "hypothesize"
+        else x
+        for x in TRACE
+    ]
+    assert trace_seconds(replayed) is None
+    assert trace_seconds(replayed, RULE_STAGES) == 9.0
+    live = [
+        {**x, "usage": {"output_tokens": 900, "cached": False}} if x["node"] == "test_loop" else x
+        for x in TRACE
+    ]
+    assert trace_seconds(live) == 14.5
+
+
 def test_agreement_kinds():
     assert agreement_kind("external_event", "growth", "external_event", "growth") == "agrees"
     assert agreement_kind("no_real_change", None, "external_event", "growth") == "overrules"
@@ -834,5 +852,5 @@ def test_agreement_compares_first_owners_and_says_what_changed():  # Review Focu
     none = {"cause_type": None, "label": "", "owners": []}
     assert agreement(rules, none) == {
         "kind": "no answer",
-        "text": "declined to name a cause, so the rules' answer stands alone",
+        "text": "declined to name a cause",
     }

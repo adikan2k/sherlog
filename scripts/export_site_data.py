@@ -866,6 +866,20 @@ def rules_answer(inv: Investigation) -> dict:
     }
 
 
+# A live model call that writes output cannot return this fast. The trace does not record
+# the cache flag (agent/graph.py sums usage without it), so this is how a stage whose replies
+# came from the disk cache is recognised (final review of D-089).
+LIVE_CALL_MIN_MS = 1000
+
+
+def _replayed(line: dict) -> bool:
+    """True when this stage's model replies were not live calls."""
+    usage = line.get("usage") or {}
+    if usage.get("cached"):
+        return True
+    return usage.get("output_tokens", 0) > 0 and (line.get("ms") or 0) < LIVE_CALL_MIN_MS
+
+
 def trace_seconds(trace: list[dict], nodes: tuple[str, ...] | None = None) -> float | None:
     """Seconds spent in a saved trace up to the approval pause: in the stages named, or in
     the whole log. None when a stage or its time is missing, or, for the whole log, when a
@@ -879,7 +893,7 @@ def trace_seconds(trace: list[dict], nodes: tuple[str, ...] | None = None) -> fl
         lines = [x for x in lines if x["node"] in nodes]
         if {x["node"] for x in lines} != set(nodes):
             return None
-    elif any((x.get("usage") or {}).get("cached") for x in lines):
+    elif any(_replayed(x) for x in lines):
         return None
     if any(x.get("ms") is None for x in lines):
         return None
@@ -902,7 +916,7 @@ def agreement(rules: dict, verdict: dict) -> dict:
     if kind == "agrees":
         return {"kind": kind, "text": "agrees with the rules"}
     if kind == "no answer":
-        return {"kind": kind, "text": "declined to name a cause, so the rules' answer stands alone"}
+        return {"kind": kind, "text": "declined to name a cause"}
     said = rules["label"] + (f", {rules['owner']}" if rules["owner"] else "")
     says = verdict["label"] + (f", {owner}" if owner else "")
     return {"kind": kind, "text": f"overrules the rules: they said {said}; Sherlog says {says}"}

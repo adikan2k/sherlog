@@ -17,6 +17,7 @@ export function RulesCard({ r }: { r: Replay }) {
       </p>
       <p className="font-mono text-sm text-muted-foreground">
         {rules.owner ? `→ ${rules.owner}` : "No owner named"}
+        {rules.owner && <span className="font-sans text-xs text-dim"> (simulated owners file)</span>}
       </p>
       <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
         Sherlog&apos;s statistics and rules alone, no model: the same code as the scoreboard&apos;s

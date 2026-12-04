@@ -17,7 +17,7 @@ const SCORE: Record<string, string> = {
 const AGREEMENT: Record<Agreement, string> = {
   agrees: "Sherlog agrees with the statistics alone",
   overrules: "Sherlog overrules the statistics alone",
-  "no answer": "Sherlog gave no answer, so the statistics' answer stands alone",
+  "no answer": "Sherlog declined to name a cause",
 };
 
 function Tag({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
@@ -52,7 +52,12 @@ export function ActionCard({ a }: { a: Action }) {
           </p>
           <p className="mt-1 text-sm">
             {capital(s.cause)}
-            {s.owner && <span className="text-muted-foreground"> → {s.owner}</span>}
+            {s.owner && (
+              <span className="text-muted-foreground">
+                {" "}
+                → {s.owner} <span className="text-dim">(simulated owners file)</span>
+              </span>
+            )}
             {s.verdict && <span className="text-dim"> · {SCORE[s.verdict]}</span>}
           </p>
         </div>

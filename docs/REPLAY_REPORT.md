@@ -30,6 +30,9 @@ false-alarm rate is a little optimistic.
 
 ## Headline
 
+The site's airline page now pairs each paid investigation with `r004`, a fresh statistics-only
+run of the same days at current code (D-089); its tally is the same as `r001`'s below.
+
 | | Statistics only (free dry run, r001) | With the model (paid run, r002) |
 |---|---|---|
 | Alert days answered right | 15 | 13 |
