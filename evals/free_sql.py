@@ -24,9 +24,10 @@ from agent.context import RunContext
 from agent.hypothesize import CAUSE_TYPES
 from agent.llm import BudgetExceeded, LLMClient, ModelUnavailable
 from agent.metrics import weekly_series
+from agent.reconcile import dashboard_name
 from agent.record import Alert, Answer, Evidence, Investigation, ToolCall
 from agent.stats import BASELINE_WEEKS, change, median
-from agent.summary import DATA_RULE, cause_ids, data, schema_text
+from agent.summary import DATA_RULE, cause_ids, data, rounded, schema_text
 from agent.tools import call_tool
 from evals.b0 import B0Reply, _owners
 
@@ -100,6 +101,18 @@ def facts(ctx: RunContext, alert: Alert, inv: Investigation) -> tuple[str, list[
             + "."
         )
     lines.append(f"Tables and views you may read:\n{schema_text(ctx)}")
+    lines.append(
+        "An answer's object is the table for a pipeline data bug (one of: "
+        f"{', '.join(sorted(ctx.config.tables))}), the dashboard for a dashboard bug, the "
+        f"metric ({m.name}) for a definition change, otherwise null."
+    )
+    board = ctx.dashboards_dir / f"{m.name}.sql" if ctx.dashboards_dir else None
+    if board is not None and board.is_file():  # what Sherlog reads through its tools
+        lines.append(
+            f"The dashboard {dashboard_name(ctx, m.name)} shows this metric with this query "
+            "({start} and {end} are filled in when it runs):"
+        )
+        lines.append(data(board.read_text(encoding="utf-8").strip()))
     if inv.changes:
         lines.append("Change-log entries near the date (simulated log). " + DATA_RULE)
         lines.append(
@@ -129,6 +142,12 @@ def _system(limits: FreeSqlLimits) -> str:
         f"{limits.max_sql} queries, {limits.max_search} searches (which use no step); a "
         "repeated identical query is refused. " + DATA_RULE
     )
+
+
+def _shown(summary: dict) -> str:
+    """A result as the model sees it: floats to 6 significant digits, because DuckDB's
+    parallel sums differ in the last digits from run to run (D-052) and a prompt must not."""
+    return json.dumps(rounded(summary), default=str)
 
 
 def _refuse(inv: Investigation, step: int, tool: str, args: dict, reason: str):
@@ -215,7 +234,7 @@ def run_free_sql(
                 inv, call, summary = call_tool(inv, ctx, "search_docs", args, n)
                 if summary is not None:
                     searches += 1
-                    transcript.append(f"search_docs {move.query!r}: {data(json.dumps(summary))}")
+                    transcript.append(f"search_docs {move.query!r}: {data(_shown(summary))}")
                     continue  # a served search uses no step
         elif move.action == "run_sql":
             args = {"select": move.select or ""}
@@ -234,7 +253,7 @@ def run_free_sql(
                 inv, call, summary = call_tool(inv, ctx, "run_sql", args, n)
                 if summary is not None:
                     steps += 1
-                    transcript.append(f"{n}. run_sql {move.select}\n{data(json.dumps(summary))}")
+                    transcript.append(f"{n}. run_sql {move.select}\n{data(_shown(summary))}")
                     continue
         else:  # "answer" with no answer given
             inv, call = _refuse(inv, n, "answer", {}, "answer needs the answer fields")

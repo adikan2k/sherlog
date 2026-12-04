@@ -1,6 +1,8 @@
 """The free-SQL row (D-088): a model with guarded SQL and Sherlog's reading material, and no
 other structure. The model is always the fake client here."""
 
+import json
+
 from agent.llm import FakeClient
 from agent.record import Alert, Pair
 from evals.b0 import B0Reply, _owners
@@ -131,3 +133,36 @@ def test_shown_numbers_are_the_move_and_the_shown_rows(broken):
     assert inv.evidence["ev-move"].result["values"]
     shown = [ev.result for k, ev in inv.evidence.items() if k != "ev-move"]
     assert len(shown) == 1 and len(shown[0]["rows"]) <= 50 and "row_count" in shown[0]
+
+
+def test_shown_results_are_rounded_so_a_prompt_does_not_drift(broken):
+    """DuckDB's parallel sums differ in the last digits from run to run (D-052); the model
+    is shown 6 significant digits, as Sherlog's prompts are, so a cached run replays."""
+    from agent.summary import rounded
+
+    ctx = broken(toy.DROP_NORTH_70)
+    select = "SELECT SUM(amount) / 3 AS x FROM sale_facts LIMIT 1"
+    raw = ctx.con.execute(select).fetchone()[0]
+    assert rounded(raw) != raw  # the raw value has more digits than are shown
+    fake = FakeClient({"free_sql": [_sql(select), _answer()]})
+    run_free_sql(ALERT, ctx, fake)
+    shown = fake.calls[1]["user"]
+    assert json.dumps(rounded(raw)) in shown and json.dumps(raw) not in shown
+
+
+def test_facts_name_the_objects_and_show_the_dashboard_query(broken):
+    """Sherlog's model is told what an object is and can read the dashboard through its
+    tools; the free-SQL row is told the same and shown the dashboard's query (D-088)."""
+    from agent.changes import changes_stage
+    from agent.reconcile import dashboard_name
+    from agent.record import Investigation
+
+    ctx = broken(toy.DROP_NORTH_70)
+    inv = changes_stage(Investigation(dataset=ctx.config.dataset, alert=ALERT), ctx)
+    text, _ = facts(ctx, ALERT, inv)
+    assert "the table for a pipeline data bug" in text
+    for table in ctx.config.tables:
+        assert table in text
+    assert dashboard_name(ctx, "sales") in text
+    query = (ctx.dashboards_dir / "sales.sql").read_text(encoding="utf-8").strip()
+    assert query.splitlines()[-1].strip() in text
