@@ -72,6 +72,14 @@ export type Airline = {
 
 export const airline = airlineJson as Airline;
 
+/** The first story day whose paid investigation was scored wrong: the site's "a case it got
+ * wrong". Found in the saved run, never typed. */
+export const wrongStory = airline.stories.find((s) =>
+  airline.days
+    .find((d) => d.day === s.day)
+    ?.actions.some((a) => a.metric === s.metric && a.kind === "paid" && a.verdict === "wrong"),
+);
+
 /** A metric's value in its own units: a share for a rate, a count for a count. */
 export function valueText(metric: string, v: number | null): string {
   if (v === null) return "n/a";

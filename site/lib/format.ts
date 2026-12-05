@@ -29,6 +29,14 @@ export const usd = (x: number) => (x === 0 ? "$0" : `$${Number(x.toPrecision(2))
 /** 1796 -> "1,796" */
 export const count = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
+/** One value of a saved query row: 56350.310000002 -> "56,350.31"; null -> "–"; text as is. */
+export const cell = (v: string | number | null) =>
+  v === null
+    ? "\u2013"
+    : typeof v === "number"
+      ? v.toLocaleString("en-US", { maximumFractionDigits: 2 })
+      : v;
+
 /** "2018-05-21" -> "21 May 2018" */
 export const weekLabel = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {

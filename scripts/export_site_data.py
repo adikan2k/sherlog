@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
+import sqlglot
 import yaml
 
 from agent.config import DatasetConfig, load_config
@@ -229,6 +230,39 @@ def _checks_reason(checks: list[dict], on: str = "") -> str:
     return f"{n} of {len(checks)} data checks{on} failed: {' and '.join(failed)}"
 
 
+MAX_ROWS = 12  # rows of one query shown on the site; the rest are counted, not shown
+SHOWN = ("observed", "restored", "baseline", "restored_change")
+
+
+def put_back_evidence(h: dict, evidence: dict) -> dict | None:
+    """The put-it-back test behind a theory's reason, as it was saved (D-094): each query
+    as it ran, the rows it returned and the numbers code made of them. None when the test
+    was saved without its queries."""
+    for ev_id in h.get("cites") or []:
+        ev = evidence.get(ev_id) or {}
+        if ev.get("function") != "agent.restore.restore" or not ev.get("result"):
+            continue
+        queries, rows = ev.get("queries") or [], ev.get("rows") or []
+        if not queries or len(rows) != len(queries):
+            return None
+        return {
+            "id": ev_id,
+            "label": ev["label"],
+            "function": ev["function"],
+            "queries": [
+                {
+                    "sql": sql,
+                    "columns": sqlglot.parse_one(sql, read="duckdb").named_selects,
+                    "rows": got[:MAX_ROWS],
+                    "more": max(0, len(got) - MAX_ROWS),
+                }
+                for sql, got in zip(queries, rows, strict=True)
+            ],
+            "result": {k: ev["result"].get(k) for k in SHOWN},
+        }
+    return None
+
+
 def _cited(h: dict, evidence: dict, key: str) -> dict | None:
     """The first result holding `key` among the evidence a hypothesis cites."""
     for ev_id in h.get("cites") or []:
@@ -275,6 +309,7 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
             "kind": "check",
             "state": "struck" if passed == len(checks) else "supported",
             "reason": _checks_reason(checks),
+            "evidence": None,
         },
         {
             "id": "dashboard",
@@ -285,6 +320,7 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
             "reason": f"the {rec['dashboard']} dashboard "
             + ("does not match" if rec.get("mismatch") else "matches")
             + " the metric's official definition",
+            "evidence": None,
         },
     ]
     answer = (inv.get("answer") or {}).get("cause_type")
@@ -305,6 +341,7 @@ def suspects(inv: dict, evidence: dict, causes: dict[str, str] | None = None) ->
                 "kind": "hypothesis",
                 "state": state(h),
                 "reason": _reason(h, inv, evidence),
+                "evidence": put_back_evidence(h, evidence),
             }
         )
     order = {"struck": 0, "open": 1, "passed": 2, "supported": 3}

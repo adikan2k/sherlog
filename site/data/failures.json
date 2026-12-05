@@ -1,5 +1,39 @@
 [
   {
+    "id": "F-036",
+    "title": "Main was red for five pushes and the tests did not run there",
+    "what_broke": "the format check failed on one line (`evals/free_sql.py:111`, a comment that made the line too long), so the workflow stopped before `pytest`. Every push to `main` from the free-SQL merge (`44f22f7`) to `801c79b` was red, with the README's badge showing it.",
+    "how_found": "the same outside review. The failing format check was known locally and worked around; nobody looked at the workflow runs.",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "the local routine ran lint and the tests but treated the format failure as a known, harmless item, without checking that the workflow runs the three in order and stops at the first failure."
+      },
+      {
+        "label": "What the red hid",
+        "text": "with the format check passing, the tests ran on GitHub for the first time since 3 December and one failed. `test_eval_cases_option_keeps_only_the_named_cases` came in with the same merge; it builds real jobs, so it opens the Olist database, which CI does not have (the raw data is never committed). It now skips without the database, like the other Olist tests. To check for more of the kind, the whole suite was run locally with an empty data folder: 0 failed."
+      }
+    ],
+    "fix": "the line is formatted. The check to run before a push is now the workflow's own three commands, in its order.",
+    "before_after": "5 red runs on `main` with the tests skipped on each, then 1 red run with 1 test failed of 1,450 → green on `dca9638` (both jobs; 1,414 passed, 36 skipped on GitHub). The local suite with data passed throughout, which is why nobody saw it.",
+    "taught": "\"known issue\" is not a state a gate has. If the gate is red, the gate is not running, and whatever it would have caught piles up behind it. A test that passes only on the machine with the data is not checked by \"the suite passes here\"."
+  },
+  {
+    "id": "F-035",
+    "title": "An edited report told the new team the old answer",
+    "what_broke": "when a reviewer edited a report (say, from a business change to a data bug, and to a different team), the message written to the new team's simulated outbox still gave Sherlog's old verdict, the old affected object and the old team under \"Who should act?\". Only the first line said it had been corrected, and it was followed by the old answer's text.",
+    "how_found": "an outside review of `main` at `801c79b` (2026-12-04) read `deliver` and the report code side by side. No test or eval caught it: evals approve automatically and never edit.",
+    "extras": [
+      {
+        "label": "Why",
+        "text": "`deliver` copied the correction into `answer`, but the report prints its verdict from `classification` and its owners from `routing`, which an edit does not change. The one test of an edit checked the corrected owner and that a file existed, never what the file said."
+      }
+    ],
+    "fix": "an edited report is printed from the reviewer's decision: the verdict, the object and \"Who should act?\" come from the review, and Sherlog's own verdict and routing stay in the message, labelled as the original (`agent/report.py`). The opening line states the corrected verdict before the original text (`agent/graph.py`). Test-first: `test_an_edited_report_tells_the_new_team_the_corrected_answer` (RED, then GREEN). The saved run keeps both: `answer` is what was delivered, `classification` and `routing` are what Sherlog decided.",
+    "before_after": "on the toy edit, the delivered verdict line read \"internal business change\" and the team \"regional-sales\" → \"pipeline / data bug\" and \"shop-data\". No eval number changes: no eval run edits a report.",
+    "taught": "test what the reader receives, not the fields behind it. A record with two sources for the same fact needs one named as the one that is printed."
+  },
+  {
     "id": "F-034",
     "title": "The deny rules for sealed cases were not in force",
     "what_broke": "when the v4 deny rule was added, `.claude/settings.json` no longer parsed: the v2 and v3 lines had no trailing comma. A settings file that does not parse is skipped whole, so the rules for held-out, transfer, v2, v3 and v4 cases were all off. The missing comma came in with the v3 line, in an uncommitted edit, so the v3 rule may never have been in force during D-091.",

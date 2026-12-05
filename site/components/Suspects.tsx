@@ -1,3 +1,4 @@
+import { Evidence } from "@/components/Evidence";
 import { StrikeOnScroll } from "@/components/StrikeOnScroll";
 import type { Suspect } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -52,9 +53,10 @@ export function Suspects({ items }: { items: Suspect[] }) {
               )}
             </p>
           </div>
-          <p className="max-w-xl self-end text-base leading-relaxed text-muted-foreground sm:pb-1 lg:text-lg">
-            {s.reason}
-          </p>
+          <div className="flex max-w-xl flex-col gap-3 self-end sm:pb-1">
+            <p className="text-base leading-relaxed text-muted-foreground lg:text-lg">{s.reason}</p>
+            {s.evidence && <Evidence e={s.evidence} />}
+          </div>
         </li>
       ))}
     </ol>

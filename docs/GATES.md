@@ -2646,3 +2646,37 @@ needs the Olist database; it now skips without it.
   read-only file), not as a measure of being right. It has never been below 1.00.
 
 **Proof:** `uv run pytest tests/test_graph.py tests/test_validity_counts.py -q`
+
+## Gate 65: the query behind a theory, and a link to a wrong case (D-094)
+
+**What it does.** On the replay pages, a theory that was tested by "putting the segment
+back" now has a line under its reason: "See the queries and their rows". Opening it shows
+the SQL exactly as it ran, the rows that came back, and the numbers code made of them.
+
+**File by file.**
+- `scripts/export_site_data.py`, `put_back_evidence(h, evidence)`: walks the evidence a
+  theory cites, takes the first put-it-back test (the same one the reason is written from),
+  and returns its queries, each with its column names (read from the SQL by sqlglot), up to
+  12 rows and a count of any left out, plus four numbers from code's result: this period,
+  the total with the segment put back, the usual total and the change that leaves. If the
+  test was saved without its queries, it returns nothing.
+- `site/components/Evidence.tsx`: a `<details>` element. It draws each query in a box, its
+  rows in a small table, and one sentence with the four numbers.
+- `site/components/Suspects.tsx`: puts it under the reason when a theory has one.
+- `site/lib/airline.ts`, `wrongStory`: the first story day whose paid investigation was
+  scored wrong. `Hero.tsx` links to it; `AirlineReplay.tsx` opens on the day named in the
+  link.
+
+**A worked example** (the promotion story, the rejected Bahia theory). The first query sums
+revenue by week for sellers in BA; the second sums it for everyone. Code's result: this week
+103,788.98; with BA put back at its usual level 86,847.57; the usual total 146,712.69; so
+the total would stand at -40.8%, further from usual than before. That is why the theory is
+struck.
+
+**The calls made.**
+- Only the put-back test is shown, not every query a theory cites.
+- The SQL is not tidied: what is shown is what ran.
+- The committed story timings were kept; only the new field was merged into the data file.
+
+**Proof:** `uv run pytest tests/test_site_export.py tests/test_site_text.py -q`, then
+`npm --prefix site run build`.

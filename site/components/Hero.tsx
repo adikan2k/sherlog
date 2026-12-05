@@ -1,5 +1,8 @@
+import Link from "next/link";
+
 import { CountDown } from "@/components/CountDown";
 import { buttonVariants } from "@/components/ui/button";
+import { wrongStory } from "@/lib/airline";
 import type { Replay } from "@/lib/data";
 import { capital, count, weekLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -50,6 +53,14 @@ export function Hero({ r }: { r: Replay }) {
           >
             Read the verdict
           </a>
+          {wrongStory && (
+            <Link
+              href={`/airline/#${wrongStory.day}`}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "px-4")}
+            >
+              See a case it got wrong
+            </Link>
+          )}
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {r.real

@@ -307,7 +307,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "all 14 data checks passed"
+          "reason": "all 14 data checks passed",
+          "evidence": null
         },
         {
           "id": "dashboard",
@@ -315,7 +316,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "the orders_weekly dashboard matches the metric's official definition"
+          "reason": "the orders_weekly dashboard matches the metric's official definition",
+          "evidence": null
         },
         {
           "id": "h2",
@@ -323,7 +325,92 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "struck",
-          "reason": "putting back segments that usually hold 8% of orders at their usual level gives -45.9% against the baseline; code's verdict: does not explain it"
+          "reason": "putting back segments that usually hold 8% of orders at their usual level gives -45.9% against the baseline; code's verdict: does not explain it",
+          "evidence": {
+            "id": "ev-13",
+            "label": "put back product_category = bed_bath_table at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, COUNT(*) AS num, NULL AS den FROM order_facts WHERE purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(product_category AS VARCHAR), '(missing)') = 'bed_bath_table') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-04-23",
+                    133,
+                    null
+                  ],
+                  [
+                    "2018-04-30",
+                    143,
+                    null
+                  ],
+                  [
+                    "2018-05-07",
+                    132,
+                    null
+                  ],
+                  [
+                    "2018-05-14",
+                    170,
+                    null
+                  ],
+                  [
+                    "2018-05-21",
+                    113,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, COUNT(*) AS num, NULL AS den FROM order_facts WHERE purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-04-23",
+                    1670,
+                    null
+                  ],
+                  [
+                    "2018-04-30",
+                    1762,
+                    null
+                  ],
+                  [
+                    "2018-05-07",
+                    1971,
+                    null
+                  ],
+                  [
+                    "2018-05-14",
+                    1830,
+                    null
+                  ],
+                  [
+                    "2018-05-21",
+                    946,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 946.0,
+              "restored": 971.0,
+              "baseline": 1796.0,
+              "restored_change": -0.4593541202672605
+            }
+          }
         },
         {
           "id": "c1",
@@ -331,7 +418,8 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "left open: the total moved -47.3%, outside its normal band"
+          "reason": "left open: the total moved -47.3%, outside its normal band",
+          "evidence": null
         },
         {
           "id": "h1",
@@ -339,7 +427,92 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "supported",
-          "reason": "putting back segments that usually hold 97% of orders at their usual level gives -1.7% against the baseline; code's verdict: explains part, and the rest fell -54.7% too"
+          "reason": "putting back segments that usually hold 97% of orders at their usual level gives -1.7% against the baseline; code's verdict: explains part, and the rest fell -54.7% too",
+          "evidence": {
+            "id": "ev-10",
+            "label": "put back payment_type = credit_card, seller_state = SP, price_band = 50-100 at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, COUNT(*) AS num, NULL AS den FROM order_facts WHERE purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(payment_type AS VARCHAR), '(missing)') = 'credit_card' OR COALESCE(CAST(seller_state AS VARCHAR), '(missing)') = 'SP' OR COALESCE(CAST(price_band AS VARCHAR), '(missing)') = '50-100') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-04-23",
+                    1601,
+                    null
+                  ],
+                  [
+                    "2018-04-30",
+                    1707,
+                    null
+                  ],
+                  [
+                    "2018-05-07",
+                    1899,
+                    null
+                  ],
+                  [
+                    "2018-05-14",
+                    1762,
+                    null
+                  ],
+                  [
+                    "2018-05-21",
+                    915,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, COUNT(*) AS num, NULL AS den FROM order_facts WHERE purchased_on >= DATE '2018-04-23' AND purchased_on < DATE '2018-05-28' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-04-23",
+                    1670,
+                    null
+                  ],
+                  [
+                    "2018-04-30",
+                    1762,
+                    null
+                  ],
+                  [
+                    "2018-05-07",
+                    1971,
+                    null
+                  ],
+                  [
+                    "2018-05-14",
+                    1830,
+                    null
+                  ],
+                  [
+                    "2018-05-21",
+                    946,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 946.0,
+              "restored": 1765.5,
+              "baseline": 1796.0,
+              "restored_change": -0.016982182628062392
+            }
+          }
         }
       ],
       "verdict": {
@@ -645,7 +818,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "all 14 data checks passed"
+          "reason": "all 14 data checks passed",
+          "evidence": null
         },
         {
           "id": "dashboard",
@@ -653,7 +827,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+          "reason": "the revenue_weekly dashboard matches the metric's official definition",
+          "evidence": null
         },
         {
           "id": "h2",
@@ -661,7 +836,87 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "struck",
-          "reason": "putting back segments that usually hold 0.2% of revenue at their usual level gives -40.8% against the baseline; code's verdict: does not explain it"
+          "reason": "putting back segments that usually hold 0.2% of revenue at their usual level gives -40.8% against the baseline; code's verdict: does not explain it",
+          "evidence": {
+            "id": "ev-5",
+            "label": "put back seller_state = BA at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-08-07' AND purchased_on < DATE '2017-09-11' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(seller_state AS VARCHAR), '(missing)') = 'BA') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-08-07",
+                    101.35,
+                    null
+                  ],
+                  [
+                    "2017-08-21",
+                    412.51,
+                    null
+                  ],
+                  [
+                    "2017-08-28",
+                    56350.31000000002,
+                    null
+                  ],
+                  [
+                    "2017-09-04",
+                    17198.34,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-08-07' AND purchased_on < DATE '2017-09-11' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-08-07",
+                    147362.05999999997,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    146063.31000000017,
+                    null
+                  ],
+                  [
+                    "2017-08-21",
+                    125972.87999999995,
+                    null
+                  ],
+                  [
+                    "2017-08-28",
+                    204846.67000000027,
+                    null
+                  ],
+                  [
+                    "2017-09-04",
+                    103788.98000000005,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 103788.98000000005,
+              "restored": 86847.57000000005,
+              "baseline": 146712.68500000006,
+              "restored_change": -0.4080432104422326
+            }
+          }
         },
         {
           "id": "c1",
@@ -669,7 +924,8 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "left open: the total moved -29.3%, inside its normal band, but a segment was flagged"
+          "reason": "left open: the total moved -29.3%, inside its normal band, but a segment was flagged",
+          "evidence": null
         },
         {
           "id": "h1",
@@ -677,7 +933,92 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "supported",
-          "reason": "putting back segments that usually hold 77% of revenue at their usual level gives -1.1% against the baseline; code's verdict: explains it"
+          "reason": "putting back segments that usually hold 77% of revenue at their usual level gives -1.1% against the baseline; code's verdict: explains it",
+          "evidence": {
+            "id": "ev-2",
+            "label": "put back payment_type = credit_card at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-08-07' AND purchased_on < DATE '2017-09-11' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(payment_type AS VARCHAR), '(missing)') = 'credit_card') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-08-07",
+                    111742.33000000006,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    114801.54000000021,
+                    null
+                  ],
+                  [
+                    "2017-08-21",
+                    98186.03999999988,
+                    null
+                  ],
+                  [
+                    "2017-08-28",
+                    171408.2499999999,
+                    null
+                  ],
+                  [
+                    "2017-09-04",
+                    72032.51000000001,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-08-07' AND purchased_on < DATE '2017-09-11' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-08-07",
+                    147362.05999999997,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    146063.31000000017,
+                    null
+                  ],
+                  [
+                    "2017-08-21",
+                    125972.87999999995,
+                    null
+                  ],
+                  [
+                    "2017-08-28",
+                    204846.67000000027,
+                    null
+                  ],
+                  [
+                    "2017-09-04",
+                    103788.98000000005,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 103788.98000000005,
+              "restored": 145028.4050000002,
+              "baseline": 146712.68500000006,
+              "restored_change": -0.011480125252972151
+            }
+          }
         }
       ],
       "verdict": {
@@ -988,7 +1329,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+          "reason": "the revenue_weekly dashboard matches the metric's official definition",
+          "evidence": null
         },
         {
           "id": "c4",
@@ -996,7 +1338,8 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "left open: the total moved +1051.2%, outside its normal band"
+          "reason": "left open: the total moved +1051.2%, outside its normal band",
+          "evidence": null
         },
         {
           "id": "c1",
@@ -1004,7 +1347,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "passed",
-          "reason": "putting back segments that usually hold 43% of revenue at their usual level gives -4.2% against the baseline; code's verdict: explains it"
+          "reason": "putting back segments that usually hold 43% of revenue at their usual level gives -4.2% against the baseline; code's verdict: explains it",
+          "evidence": {
+            "id": "ev-3",
+            "label": "put back price_band = 200+ at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(price_band AS VARCHAR), '(missing)') = '200+') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    61375.10999999999,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    54231.56999999999,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    61071.03000000003,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    69889.49999999999,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1552467.149999999,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    140897.33999999997,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    130711.66999999995,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    141698.27999999994,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    147362.05999999997,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1626625.1400000043,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 1626625.1400000043,
+              "restored": 135381.06000000535,
+              "baseline": 141297.80999999994,
+              "restored_change": -0.0418743220435942
+            }
+          }
         },
         {
           "id": "c2",
@@ -1012,7 +1440,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "passed",
-          "reason": "putting back segments that usually hold 79% of revenue at their usual level gives +138.9% against the baseline; code's verdict: explains part, and the rest rose +710.1% too"
+          "reason": "putting back segments that usually hold 79% of revenue at their usual level gives +138.9% against the baseline; code's verdict: explains part, and the rest rose +710.1% too",
+          "evidence": {
+            "id": "ev-8",
+            "label": "put back payment_type = credit_card at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(payment_type AS VARCHAR), '(missing)') = 'credit_card') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    110371.26999999996,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    107735.09999999999,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    116295.16999999991,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    111742.33000000007,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1400094.7800000017,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    140897.33999999997,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    130711.66999999995,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    141698.27999999994,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    147362.05999999997,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1626625.1400000043,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 1626625.1400000043,
+              "restored": 337587.1600000027,
+              "baseline": 141297.80999999994,
+              "restored_change": 1.38918890533408
+            }
+          }
         },
         {
           "id": "c3",
@@ -1020,7 +1533,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "passed",
-          "reason": "putting back segments that usually hold 70% of revenue at their usual level gives +302.3% against the baseline; code's verdict: explains part, and the rest rose +1008.4% too"
+          "reason": "putting back segments that usually hold 70% of revenue at their usual level gives +302.3% against the baseline; code's verdict: explains part, and the rest rose +1008.4% too",
+          "evidence": {
+            "id": "ev-10",
+            "label": "put back seller_state = SP at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(seller_state AS VARCHAR), '(missing)') = 'SP') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    99852.76999999997,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    87007.62999999998,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    97746.74999999994,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    106877.49000000005,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1156943.6499999983,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2017-07-17' AND purchased_on < DATE '2017-08-21' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2017-07-17",
+                    140897.33999999997,
+                    null
+                  ],
+                  [
+                    "2017-07-24",
+                    130711.66999999995,
+                    null
+                  ],
+                  [
+                    "2017-07-31",
+                    141698.27999999994,
+                    null
+                  ],
+                  [
+                    "2017-08-07",
+                    147362.05999999997,
+                    null
+                  ],
+                  [
+                    "2017-08-14",
+                    1626625.1400000043,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 1626625.1400000043,
+              "restored": 568481.250000006,
+              "baseline": 141297.80999999994,
+              "restored_change": 3.02328422499971
+            }
+          }
         },
         {
           "id": "pipeline",
@@ -1028,7 +1626,8 @@
           "by": "code",
           "kind": "check",
           "state": "supported",
-          "reason": "2 of 14 data checks failed: units and precision"
+          "reason": "2 of 14 data checks failed: units and precision",
+          "evidence": null
         },
         {
           "id": "h1",
@@ -1036,7 +1635,8 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "supported",
-          "reason": "2 of 6 data checks on order_items failed: units and precision"
+          "reason": "2 of 6 data checks on order_items failed: units and precision",
+          "evidence": null
         }
       ],
       "verdict": {
@@ -1348,7 +1948,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "all 14 data checks passed"
+          "reason": "all 14 data checks passed",
+          "evidence": null
         },
         {
           "id": "dashboard",
@@ -1356,7 +1957,8 @@
           "by": "code",
           "kind": "check",
           "state": "struck",
-          "reason": "the revenue_weekly dashboard matches the metric's official definition"
+          "reason": "the revenue_weekly dashboard matches the metric's official definition",
+          "evidence": null
         },
         {
           "id": "h1",
@@ -1364,7 +1966,8 @@
           "by": "agent",
           "kind": "hypothesis",
           "state": "struck",
-          "reason": "all 4 data checks on order_payments passed"
+          "reason": "all 4 data checks on order_payments passed",
+          "evidence": null
         },
         {
           "id": "c2",
@@ -1372,7 +1975,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "putting back segments that usually hold 59% of revenue at their usual level gives -82.2% against the baseline; code's verdict: does not explain it"
+          "reason": "putting back segments that usually hold 59% of revenue at their usual level gives -82.2% against the baseline; code's verdict: does not explain it",
+          "evidence": {
+            "id": "ev-6",
+            "label": "put back seller_state = SP at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(seller_state AS VARCHAR), '(missing)') = 'SP') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    29558.830099999985,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    32360.97289999999,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    36124.709500000004,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    37255.72060000002,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    34833.57590000001,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    49495.45030000008,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    53769.12599999994,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    61513.554499999824,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    61706.873799999936,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    54561.682499999944,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 54561.682499999944,
+              "restored": 53970.94779999993,
+              "baseline": 303375.4749999994,
+              "restored_change": -0.8220985140608349
+            }
+          }
         },
         {
           "id": "c3",
@@ -1380,7 +2068,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "putting back segments that usually hold 47% of revenue at their usual level gives -80.8% against the baseline; code's verdict: does not explain it"
+          "reason": "putting back segments that usually hold 47% of revenue at their usual level gives -80.8% against the baseline; code's verdict: does not explain it",
+          "evidence": {
+            "id": "ev-8",
+            "label": "put back price_band = 200+ at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(price_band AS VARCHAR), '(missing)') = '200+') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    21266.71140000002,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    26736.82090000001,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    27951.93929999999,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    28634.786000000015,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    23774.586,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    49495.45030000008,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    53769.12599999994,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    61513.554499999824,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    61706.873799999936,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    54561.682499999944,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 54561.682499999944,
+              "restored": 58131.47659999995,
+              "baseline": 303375.4749999994,
+              "restored_change": -0.8083843903334637
+            }
+          }
         },
         {
           "id": "c4",
@@ -1388,7 +2161,92 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "putting back segments that usually hold 38% of revenue at their usual level gives -83.0% against the baseline; code's verdict: does not explain it"
+          "reason": "putting back segments that usually hold 38% of revenue at their usual level gives -83.0% against the baseline; code's verdict: does not explain it",
+          "evidence": {
+            "id": "ev-10",
+            "label": "put back customer_state = SP at their 4-week level",
+            "function": "agent.restore.restore",
+            "queries": [
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) AND (COALESCE(CAST(customer_state AS VARCHAR), '(missing)') = 'SP') GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    16996.003500000017,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    19185.86940000001,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    26900.124000000025,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    24753.057500000006,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    24995.869900000005,
+                    null
+                  ]
+                ],
+                "more": 0
+              },
+              {
+                "sql": "SELECT CAST(date_trunc('week', purchased_on) AS DATE) AS week_start, SUM(price + freight_value) * 0.19 AS num, NULL AS den FROM item_facts WHERE purchased_on >= DATE '2018-07-16' AND purchased_on < DATE '2018-08-20' AND (order_status NOT IN ('canceled', 'unavailable')) GROUP BY 1 ORDER BY 1",
+                "columns": [
+                  "week_start",
+                  "num",
+                  "den"
+                ],
+                "rows": [
+                  [
+                    "2018-07-16",
+                    49495.45030000008,
+                    null
+                  ],
+                  [
+                    "2018-07-23",
+                    53769.12599999994,
+                    null
+                  ],
+                  [
+                    "2018-07-30",
+                    61513.554499999824,
+                    null
+                  ],
+                  [
+                    "2018-08-06",
+                    61706.873799999936,
+                    null
+                  ],
+                  [
+                    "2018-08-13",
+                    54561.682499999944,
+                    null
+                  ]
+                ],
+                "more": 0
+              }
+            ],
+            "result": {
+              "observed": 54561.682499999944,
+              "restored": 51535.27604999995,
+              "baseline": 303375.4749999994,
+              "restored_change": -0.8301270857507514
+            }
+          }
         },
         {
           "id": "c5",
@@ -1396,7 +2254,8 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "open",
-          "reason": "left open: the total moved -82.0%, outside its normal band"
+          "reason": "left open: the total moved -82.0%, outside its normal band",
+          "evidence": null
         },
         {
           "id": "c1",
@@ -1404,7 +2263,8 @@
           "by": "code",
           "kind": "hypothesis",
           "state": "supported",
-          "reason": "version 2 of revenue took effect on 2018-08-13"
+          "reason": "version 2 of revenue took effect on 2018-08-13",
+          "evidence": null
         }
       ],
       "verdict": {

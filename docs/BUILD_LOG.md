@@ -452,3 +452,18 @@ decided, what surprised me.
   - Still open: one inspectable query and a link to a wrong case on the site, the stale
     status line inside `week-3-agent` itself, the tagline in `CLAUDE.md`, and the owner's
     own account of who did what.
+
+## 2026-12-04 (the review's two site additions, D-094)
+
+- CI is green on the wording commit too (`356bd54`: 1,416 passed on GitHub).
+- **The query behind a theory.** `put_back_evidence` in the site export; `Evidence.tsx` shows
+  it under the reason. 10 of the 25 theories across the four stories have a put-back test
+  with its queries.
+- **The data file.** A full re-export would have replaced the stories' real timings with
+  those of later cache replays (64 timings differed). So the committed `replays.json` was
+  kept and only the new `evidence` field was merged in, after checking every other field of
+  every theory matched the fresh export. `failures.json` was re-exported whole (F-035, F-036).
+- **"See a case it got wrong"** on the hero opens the airline replay on 27 December, where
+  the paid investigation gave no answer and the statistics alone were right (F-027).
+- Checked in the browser at desktop and phone width: the panel opens, nothing overflows,
+  the link lands on the right day.

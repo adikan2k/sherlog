@@ -159,6 +159,36 @@ def test_suspects_strike_code_checks_then_hypotheses():
     assert "explains part" in out[4]["reason"]  # code's own verdict, not a confirmation
 
 
+def test_a_put_back_test_carries_its_queries_and_rows():  # D-094
+    inv = _inv()
+    part = "SELECT week_start, SUM(x) AS num, NULL AS den FROM t WHERE c = 'a' GROUP BY 1"
+    whole = "SELECT week_start, SUM(x) AS num, NULL AS den FROM t GROUP BY 1"
+    many = [[f"2018-01-{d:02d}", float(d), None] for d in range(1, 15)]
+    inv["evidence"]["ev-13"] |= {
+        "queries": [part, whole],
+        "rows": [[["2018-05-14", 10.5, None]], many],
+    }
+    out = {s["id"]: s for s in suspects(inv, inv["evidence"], causes=CAUSES)}
+    ev = out["h2"]["evidence"]
+    assert (ev["id"], ev["label"]) == ("ev-13", "put back bed_bath_table")
+    assert ev["function"] == "agent.restore.restore"
+    assert ev["queries"][0] == {
+        "sql": part,  # as it ran, not reformatted
+        "columns": ["week_start", "num", "den"],
+        "rows": [["2018-05-14", 10.5, None]],
+        "more": 0,
+    }
+    assert len(ev["queries"][1]["rows"]) == 12 and ev["queries"][1]["more"] == 2
+    assert ev["result"] == {
+        "observed": 946.0,
+        "restored": None,
+        "baseline": 1796.0,
+        "restored_change": -0.459,
+    }
+    # a test saved without its queries has nothing to show; neither have code's two checks
+    assert out["h1"]["evidence"] is None and out["pipeline"]["evidence"] is None
+
+
 def test_a_struck_hypothesis_never_shows_the_models_note():
     inv = _inv()
     out = suspects(inv, inv["evidence"], causes=CAUSES)
@@ -656,7 +686,7 @@ def test_site_data_has_every_key_the_pages_read():
         for key, inner in REPLAY_KEYS.items():
             assert inner <= replay[key].keys(), key
         assert all({"kind", "text", "ms"} <= x.keys() for x in replay["log"])
-        suspect_keys = {"id", "title", "by", "kind", "state", "reason"}
+        suspect_keys = {"id", "title", "by", "kind", "state", "reason", "evidence"}
         assert all(suspect_keys <= x.keys() for x in replay["suspects"])
         assert (replay["event"] is not None) == replay["real"]
         assert replay["verdict"]["confidence"] == "high"

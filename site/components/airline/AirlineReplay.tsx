@@ -61,6 +61,22 @@ export function AirlineReplay() {
     return () => clearTimeout(t);
   }, [playing, at, last]);
 
+  // A link can open the page on a day: /airline/#<day>, as the home page's "a case it got
+  // wrong" does. A story day also selects that story's number.
+  useEffect(() => {
+    const open = () => {
+      const i = days.findIndex((d) => d.day === window.location.hash.slice(1));
+      if (i < 0) return;
+      setPlaying(false);
+      setAt(i);
+      const story = stories.find((s) => s.day === days[i].day);
+      if (story) setMetric(story.metric);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+
   const day = days[at];
   const m = day.metrics[metric];
   const actions = [...day.actions].sort((a, b) => Number(b.kind === "paid") - Number(a.kind === "paid"));

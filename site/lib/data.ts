@@ -15,6 +15,21 @@ export type Suspect = {
   kind: "check" | "hypothesis";
   state: "struck" | "open" | "passed" | "supported";
   reason: string;
+  evidence: SuspectEvidence | null;
+};
+
+// D-094: the saved put-it-back test behind a theory's reason, shown on request.
+export type SuspectEvidence = {
+  id: string;
+  label: string;
+  function: string;
+  queries: { sql: string; columns: string[]; rows: (string | number | null)[][]; more: number }[];
+  result: {
+    observed: number | null;
+    restored: number | null;
+    baseline: number | null;
+    restored_change: number | null;
+  };
 };
 
 export type Replay = {

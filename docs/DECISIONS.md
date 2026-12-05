@@ -1111,3 +1111,17 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Make the adjudicator give no score when nothing was cited:** tidier, but its confidence rule reads `validity == 1.0`, and the eval already leaves those runs out. It would move no published number.
   - **Add the counts to every run's score and every report:** the sealed runs would have to be re-run to fill them in. A script over the saved files gives the same counts for free.
 - **Revisit if:** validity is ever below 1.00, or a new sealed run is published (run the script on it).
+
+## D-094 The site shows the saved query behind each put-back test, and links to a wrong case (2026-12-04; from an outside review)
+
+- **What:**
+  - Each theory whose reason comes from a put-it-back test now carries that test in `site/data/replays.json`: every query as it ran, the rows it returned (at most 12 a query; the rest counted) and the four numbers code made of them. `scripts/export_site_data.py`, `put_back_evidence`. On the page it sits under the theory's reason in a native `<details>` ("See the queries and their rows"), closed until asked for.
+  - The home page's hero has a third button, "See a case it got wrong". It opens the airline replay on the first story day whose paid investigation was scored wrong (27 December 2022, found in the saved run, not typed). The airline page reads the day from the link (`/airline/#<day>`).
+- **Why:** the review's point: the page asked a reader to believe a rejected theory without showing the evidence, and named run files a visitor cannot open. And every story shown was one Sherlog got right; the wrong ones were a click away under another heading.
+- **Rules kept:** no fifth animation (a `<details>` opens at once); no typed number (queries, rows, the result and the day all come from saved files); the SQL is shown as it ran, not reformatted.
+- **Alternatives:**
+  - **Show every piece of evidence a theory cites:** a segment-history query returns hundreds of rows. The put-back test is the one the reason quotes, and it is two short queries.
+  - **Link to the run files on GitHub:** the runs are not committed; they hold the dataset's rows.
+  - **Pretty-print the SQL:** it would no longer be the text that ran.
+  - **A fifth story for the wrong case on the replay page:** the stories are development cases chosen for being right (D-081); the airline day is the honest wrong one and already has its page.
+- **Revisit if:** a story's test saves more than a few short queries, or the airline stories change.
