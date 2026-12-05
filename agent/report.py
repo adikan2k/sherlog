@@ -70,6 +70,12 @@ def verdict_line(inv: Investigation) -> str:
     return VERDICTS[c.cause_type if c else None]
 
 
+def _edit(inv: Investigation):
+    """The reviewer's correction, when the report was edited (F-035)."""
+    r = inv.review
+    return r if r is not None and r.action == "edit" else None
+
+
 def _who(inv: Investigation) -> str:
     if inv.adjudication is not None:
         return "agent: the model planned, code computed every number"
@@ -81,22 +87,30 @@ def _who(inv: Investigation) -> str:
 def render_report(inv: Investigation, period: Period = WEEKLY) -> str:
     a = inv.alert
     when = period.t("report_when", start=a.week_start, end=period.end(a.week_start))
+    edit = _edit(inv)  # F-035: an edited report states the reviewer's decision, not ours
     out = [
         f"SHERLOG investigation report  ({_who(inv)})",
         f"Metric: {a.metric}   {when}   Dataset: {inv.dataset}",
         "",
-        f"VERDICT: {verdict_line(inv)}",
+        f"VERDICT: {VERDICTS[edit.cause_type] if edit else verdict_line(inv)}",
     ]
     c = inv.classification
-    if c and c.object:
+    if edit:
+        if edit.object:
+            out.append(f"   affected {OBJECT_KIND.get(edit.cause_type, 'table')}: {edit.object}")
+        out.append(f"   corrected by the reviewer: {edit.reason}")
+        out.append(f"   Sherlog's own verdict was: {verdict_line(inv)}")
+        out.append("   sections 1 to 4 below are Sherlog's own evidence, unchanged")
+    elif c and c.object:
         out.append(f"   affected {OBJECT_KIND.get(c.cause_type, 'table')}: {c.object}")
     if inv.stop_reason and inv.stop_reason != "finished":
         out.append(f"   the investigation stopped early: {inv.stop_reason}")
     if inv.adjudication is not None:
         adj = inv.adjudication
-        out.append(f"   confidence: {adj.confidence} ({'; '.join(adj.reasons)})")
+        label = "Sherlog's confidence in its own verdict" if edit else "confidence"
+        out.append(f"   {label}: {adj.confidence} ({'; '.join(adj.reasons)})")
     cal = inv.calibration
-    if cal is not None and cal.shown and cal.p is not None:  # D-092
+    if not edit and cal is not None and cal.shown and cal.p is not None:  # D-092
         out.append(f"   chance this is right: {cal.p:.2f} (computed by code from its own checks)")
         if cal.inconclusive:
             out.append("   inconclusive: this answer is more likely wrong than right")
@@ -134,7 +148,13 @@ def render_report(inv: Investigation, period: Period = WEEKLY) -> str:
 
     out += ["", "5. Who should act?"]
     r = inv.routing
-    if r is None:
+    if edit:
+        out.append(f"   {', '.join(edit.owners) if edit.owners else 'nobody'}")
+        out.append(f"   why: the reviewer's correction ({edit.reason})")
+        if r is not None:
+            own = ", ".join(r.owners) if r.owners else "nobody"
+            out.append(f"   Sherlog's own routing was: {own}")
+    elif r is None:
         out.append("   not decided")
     else:
         out.append(f"   {', '.join(r.owners) if r.owners else 'nobody'}")

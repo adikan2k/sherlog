@@ -108,7 +108,9 @@ def facts(ctx: RunContext, alert: Alert, inv: Investigation) -> tuple[str, list[
         f"metric ({m.name}) for a definition change, otherwise null."
     )
     board = ctx.dashboards_dir / f"{m.name}.sql" if ctx.dashboards_dir else None
-    if board is not None and board.is_file():  # Sherlog sees its numbers via tools; this row, its query
+    if (
+        board is not None and board.is_file()
+    ):  # Sherlog sees its numbers via tools; this row, its query
         lines.append(
             f"The dashboard {dashboard_name(ctx, m.name)} shows this metric with this query "
             "({start} and {end} are filled in when it runs):"

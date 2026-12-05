@@ -31,7 +31,7 @@ from agent.llm import LLMClient, Usage
 from agent.paths import data_dir, repo_root
 from agent.period import WEEKLY, Period
 from agent.record import Alert, Investigation, Review
-from agent.report import render_report, save_run
+from agent.report import VERDICTS, render_report, save_run
 from agent.route import load_owners
 from agent.runner import STAGES
 from agent.summary import cause_ids
@@ -158,7 +158,12 @@ def build_graph(
                     "owners": review.owners,
                     "cause_id": review.cause_id,
                     "pairs": inv.answer.pairs if review.cause_type in BUSINESS else [],
-                    "text": f"Corrected by the reviewer ({review.reason}). {inv.answer.text}",
+                    # F-035: the corrected verdict first; ours is kept, labelled as the original
+                    "text": (
+                        f"Corrected by the reviewer ({review.reason}): "
+                        f"{VERDICTS[review.cause_type]}. "
+                        f"Sherlog's original answer, kept for the record: {inv.answer.text}"
+                    ),
                 }
             )
             inv = inv.model_copy(update={"answer": corrected})

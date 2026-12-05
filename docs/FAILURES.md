@@ -338,3 +338,21 @@ once a fix is approved.
 - **Fix:** the owner approved adding the two commas; the file now parses and lists all five rules. v4 was generated only after that, printing only its count.
 - **Before / after:** 0 deny rules in force → 5.
 - **What it taught me:** a safety rule you cannot see working is not one. Check the file parses before relying on it. No sealed case was opened while the rules were off (the generators print counts, the reports read scores), but nothing but care stood in the way.
+
+### F-035 An edited report told the new team the old answer
+
+- **What broke:** when a reviewer edited a report (say, from a business change to a data bug, and to a different team), the message written to the new team's simulated outbox still gave Sherlog's old verdict, the old affected object and the old team under "Who should act?". Only the first line said it had been corrected, and it was followed by the old answer's text.
+- **How it was found:** an outside review of `main` at `801c79b` (2026-12-04) read `deliver` and the report code side by side. No test or eval caught it: evals approve automatically and never edit.
+- **Why:** `deliver` copied the correction into `answer`, but the report prints its verdict from `classification` and its owners from `routing`, which an edit does not change. The one test of an edit checked the corrected owner and that a file existed, never what the file said.
+- **Fix:** an edited report is printed from the reviewer's decision: the verdict, the object and "Who should act?" come from the review, and Sherlog's own verdict and routing stay in the message, labelled as the original (`agent/report.py`). The opening line states the corrected verdict before the original text (`agent/graph.py`). Test-first: `test_an_edited_report_tells_the_new_team_the_corrected_answer` (RED, then GREEN). The saved run keeps both: `answer` is what was delivered, `classification` and `routing` are what Sherlog decided.
+- **Before / after:** on the toy edit, the delivered verdict line read "internal business change" and the team "regional-sales" → "pipeline / data bug" and "shop-data". No eval number changes: no eval run edits a report.
+- **What it taught me:** test what the reader receives, not the fields behind it. A record with two sources for the same fact needs one named as the one that is printed.
+
+### F-036 Main was red for five pushes and the tests did not run there
+
+- **What broke:** the format check failed on one line (`evals/free_sql.py:111`, a comment that made the line too long), so the workflow stopped before `pytest`. Every push to `main` from the free-SQL merge (`44f22f7`) to `801c79b` was red, with the README's badge showing it.
+- **How it was found:** the same outside review. The failing format check was known locally and worked around; nobody looked at the workflow runs.
+- **Why:** the local routine ran lint and the tests but treated the format failure as a known, harmless item, without checking that the workflow runs the three in order and stops at the first failure.
+- **Fix:** the line is formatted. The check to run before a push is now the workflow's own three commands, in its order.
+- **Before / after:** 5 red runs on `main`, tests skipped on each → to be confirmed green on the next push. The local suite passed throughout.
+- **What it taught me:** "known issue" is not a state a gate has. If the gate is red, the gate is not running.

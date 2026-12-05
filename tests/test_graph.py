@@ -116,6 +116,22 @@ def test_edit_writes_a_correction_case(run):
     assert (dirs["runs_dir"] / "toy" / "outbox" / "shop-data" / "r1.md").is_file()
 
 
+def test_an_edited_report_tells_the_new_team_the_corrected_answer(run):  # F-035
+    _, go = run
+    _, dirs = go(approve=lambda payload: EDIT)
+    message = (dirs["runs_dir"] / "toy" / "outbox" / "shop-data" / "r1.md").read_text("utf-8")
+    lines = message.splitlines()
+    assert lines[2].startswith("Corrected by the reviewer (the load failed): pipeline / data bug")
+    verdict = next(line for line in lines if line.startswith("VERDICT:"))
+    assert "pipeline / data bug" in verdict and "internal business change" not in verdict
+    assert "   affected table: sales" in lines
+    assert "   corrected by the reviewer: the load failed" in lines
+    assert lines[lines.index("5. Who should act?") + 1].strip() == "shop-data"
+    # Sherlog's own answer stays in the message, labelled as the original
+    assert any(line.startswith("   Sherlog's own verdict was: internal business") for line in lines)
+    assert "   Sherlog's own routing was: regional-sales" in lines
+
+
 def test_reject_writes_a_correction_case(run):
     _, go = run
     _, dirs = go(approve=lambda payload: {"action": "reject", "reason": "wrong week"})

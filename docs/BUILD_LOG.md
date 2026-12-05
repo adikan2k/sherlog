@@ -424,3 +424,17 @@ decided, what surprised me.
     shown, and the file is removed.
 - F-033: the report had summed cached costs as spend; fixed. The D-092 total is $1.47, and
   about $3.26 of the $5 cap is spent. The site needs a redeploy to show the new section.
+
+## 2026-12-04 (an outside review of main: F-035, F-036)
+
+- An agent's review found two real defects, both checked against the code before anything
+  was changed.
+  - **F-035:** an edited report told the new team the old verdict and the old team. Fixed
+    test-first; the message is now printed from the reviewer's decision, with Sherlog's own
+    answer kept and labelled.
+  - **F-036:** `main` had been red since the free-SQL merge on a one-line format failure, so
+    the tests never ran on GitHub. Fixed.
+  - Still open from the same review, not done here: the home page's "proves it with SQL",
+    the README's "a person approves every report" (the library call approves by default),
+    validity shown without its counts, the "Live airline replay" label, the stale status
+    line on `week-3-agent`, and a short account of who did what.
