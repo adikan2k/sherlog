@@ -619,7 +619,8 @@ def eval_report(result: EvalResult) -> str:
     )
     validity_note = (
         "Validity: for the agent, the share of cited evidence whose re-run matched; for B0 and "
-        "the ablation, the share of typed numbers matching something the row was shown."
+        "the ablation, the share of typed numbers matching something the row was shown. An "
+        "agent run that cited nothing has no score and is left out (D-093)."
     )
     notes = [
         *NOTES,

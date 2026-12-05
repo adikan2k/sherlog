@@ -74,7 +74,7 @@ export function AirlineReplay() {
       <header className="page-width grid gap-12 pt-14 pb-10 sm:pt-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
         <div>
           <h1 className="font-mono text-xs tracking-[0.2em] text-dim uppercase">
-            Live airline replay · US airlines, real flights, one day at a time
+            Historical airline replay · US airlines, real flights, one day at a time
           </h1>
           <p
             className="mt-5 inline-flex items-center gap-2 rounded-sm border border-border px-2 py-1 font-mono text-xs tracking-wider text-primary uppercase"

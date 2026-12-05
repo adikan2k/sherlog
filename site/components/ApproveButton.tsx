@@ -18,7 +18,7 @@ export function ApproveButton({ message }: { message: string }) {
           aria-controls="approved-message"
           onClick={() => setOpen((o) => !o)}
         >
-          {open ? "Hide the message" : "Approve the report"}
+          {open ? "Hide the message" : "Preview the approved report"}
         </Button>
       </div>
       {open && (

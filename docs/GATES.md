@@ -2605,3 +2605,44 @@ the old "medium" would lose 1.33 (p ≈ 0.78).
 - The report's spend line was dropped (F-033).
 - The level rates for a re-run come from the frozen file at the tag.
 - The owner approved fixing the settings file's commas before sealing (F-034).
+
+## Gate 64: fixes from an outside review (F-035, F-036, D-093)
+
+**What changed, in plain words.** A reviewer read the repo cold and found three things worth
+fixing. None needed a model call.
+
+**1. An edited report (F-035).**
+- `agent/graph.py`, `deliver`: when a reviewer edits a report, the corrected kind of cause,
+  object and team are copied into `answer`, and the message is written to the new team's
+  simulated outbox.
+- `agent/report.py`, `render_report`: the report used to print its verdict from
+  `classification` and its team from `routing`, which an edit does not touch. Now `_edit(inv)`
+  returns the review when it is an edit, and the verdict line, the affected object and
+  "Who should act?" are printed from it. Sherlog's own verdict and routing are still printed,
+  labelled as the original.
+- **Worked example** (the toy case): Sherlog says "internal business change", team
+  `regional-sales`. The reviewer edits it to a data bug on table `sales`, team `shop-data`,
+  reason "the load failed". The file in `shop-data`'s outbox now reads "VERDICT: pipeline /
+  data bug", "corrected by the reviewer: the load failed", "Sherlog's own verdict was:
+  internal business change", and under "Who should act?": `shop-data`, then "Sherlog's own
+  routing was: regional-sales".
+- **The call made:** the saved run keeps both. `answer` is what was delivered;
+  `classification` and `routing` stay as Sherlog decided them, so the correction can be
+  audited.
+
+**2. The red CI (F-036).** One over-long line failed the format check, the workflow stopped
+there, and the tests did not run on GitHub for five pushes. Behind it sat one test that
+needs the Olist database; it now skips without it.
+
+**3. Validity with its counts (D-093).**
+- `scripts/validity_counts.py`: `counts(scores, records)` takes a run's per-run scores and
+  keeps the agent row. A run has a validity score only if it cited evidence. It counts those
+  runs, the lowest score among them, and what the other runs answered. If the run records
+  were kept, it also adds up how many evidence items were re-run and how many matched.
+  `report(rows)` prints the table.
+- **Worked example** (v4, arm A): 174 runs; 116 cited evidence; 481 items re-run, 481
+  matched; the other 58 runs all answered "no real change".
+- **The call made:** validity is described as a guard (stored SQL re-run on the same
+  read-only file), not as a measure of being right. It has never been below 1.00.
+
+**Proof:** `uv run pytest tests/test_graph.py tests/test_validity_counts.py -q`

@@ -1,4 +1,4 @@
-# The live airline replay, run once (D-082, D-083)
+# The airline replay of December 2022, run once (D-082, D-083)
 
 **Version 2, 3 December 2026.** One paid run, `r002`, with the model on. Every number below
 comes from `scripts/replay_report.py`, which reads only the saved run

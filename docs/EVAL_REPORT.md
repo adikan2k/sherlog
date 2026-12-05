@@ -48,7 +48,8 @@ built for the one job a model can do and rules cannot, reading a messily written
   The cascade (an add-on run, not blind) scores 0.88 on cause type at $0.003 an
   investigation, and names the segment better than the agent does.
 - **What the agent adds over the rules is not accuracy.** It writes a report whose every
-  number re-runs (validity 1.00), names a cause in words, and costs $0.007 an investigation.
+  number re-runs (validity 1.00, counted on the runs that cited evidence), names a cause in
+  words, and costs $0.007 an investigation.
   None of that is scored as "better than B1+" here, and it should not be claimed as such.
 
 ## v4: how sure is Sherlog, and D-087's blind test (58 sealed cases, run once, D-092)
@@ -261,7 +262,10 @@ owner, as for the single prompt.
   0.78). Where the note is right it wins; where the note is a decoy it is fooled.
 - **Validity is not the agent's measure.** 0.78 is the single prompt's measure: its typed
   numbers against what it was shown. The agent's 1.00 is cited evidence re-run by the
-  adjudicator. The two are not compared.
+  adjudicator. The two are not compared. The agent's is counted only on runs that cited
+  evidence, it has never been below 1.00 in a saved run, and it guards against a number code
+  did not compute; it does not say the answer is right. Counts: `evals/results/validity_counts.md`
+  (D-093).
 - **Limits decided nothing:** 119 of 120 runs answered on their own, 1 at the step limit, none
   abstained ("How the runs ended" in the report). Median latency 18.8 s against the agent's 75.4 s.
 - **What it means.** On cases built so that a note settles the answer, Sherlog's caution costs

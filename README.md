@@ -9,8 +9,9 @@ it?** *Sherlock + log: a detective that works through an investigation log.*
 It checks the data pipeline, the dashboard's query and the metric's definition before it
 looks for a business cause. Then it finds where the change happened, tests the cause with
 read-only SQL, and names **the team that owns it**. Every number in its report was computed
-by code and re-run before the report was written. A person approves every report before it
-goes out.
+by code and re-run before the report was written. On the command line a person approves,
+edits or rejects each report before it is delivered. Eval runs and the plain Python call
+approve automatically, and delivery is to a simulated outbox, not a real channel.
 
 ## Results at a glance
 
@@ -27,7 +28,7 @@ wins. "Rules" means Sherlog's own statistics and rules with no model (B1+).
 | v3, 40 cases | Should the model pick which columns to scan? | code scanning every usable column 0.68, the model's pick 0.38, the hand list 0.33 | **lost**: code picks better |
 | v4, 58 cases | Is a confidence number from code's own checks better than high / medium / low? | yes: +0.098 [+0.063, +0.137] on Brier score; every answer under 0.5 was wrong | **beat the levels**, but kept off by its own rule |
 | v4, same cases | Does one choice for the top segment and its owner (D-087) help? | 12 runs better, none worse | **kept** |
-| Live airline replay, 41 days | Real flights, one day at a time, no hindsight | told a planted data bug, a storm and one airline's failure apart; 13 scored alerts right with the model, 15 with it off | the model did not beat statistics alone |
+| Historical airline replay, 41 days | Real flights, one day at a time, no hindsight | told a planted data bug, a storm and one airline's failure apart; 13 scored alerts right with the model, 15 with it off | the model did not beat statistics alone |
 
 **What it adds up to.**
 - Rules and statistics do most of the work, for free. On the held-out set the agent tied
@@ -37,21 +38,23 @@ wins. "Rules" means Sherlog's own statistics and rules with no model (B1+).
   target).
 - What Sherlog's structure buys is this: every cited number re-runs to the same value; an
   answer can be proven by a test; and it is fooled far less often than a free-running SQL
-  agent.
+  agent. The re-run is a guard, not a score for being right. On v4 it covered 481 cited
+  results in 116 of 174 runs, all matching; the other 58 runs answered "no real change" and
+  cited nothing (`evals/results/validity_counts.md`).
 - Its own confidence is measurable, but not yet trusted enough to show.
 
 Details follow in [Results](#results), and in full in `docs/EVAL_REPORT.md`. What breaks
 first at ten times the load: [`SCALING.md`](SCALING.md).
 
 **See it: <https://sherlog-xi.vercel.app/>.** The website replays four saved investigations
-step by step, plays back the live airline replay one day at a time
+step by step, plays back the historical airline replay one day at a time
 ([/airline](https://sherlog-xi.vercel.app/airline)), and shows the scoreboard and the failure
 log. Each story, and each paid airline day, shows what the rules alone said first, then
 Sherlog's report and whether it agrees with them (D-089).
 
 [![The home page: an investigation of a 47.3% drop in orders](docs/images/home.png)](https://sherlog-xi.vercel.app/)
 
-[![The live airline replay on 13 December 2022, the day a planted double load was caught](docs/images/airline.png)](https://sherlog-xi.vercel.app/airline)
+[![The airline replay on 13 December 2022, the day a planted double load was caught](docs/images/airline.png)](https://sherlog-xi.vercel.app/airline)
 
 How it works, file by file, in one page: [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md).
 
@@ -98,7 +101,8 @@ blind result.
 - **A single prompt is not enough.** One model call over the data called nearly every data
   bug a business change; the agent beats it by +0.33 on cause type and +0.44 on owner.
 - **What the model adds over the rules** is the written report, whose every cited number
-  re-ran to the same value (validity 1.00), and its reading of change-log entries.
+  re-ran to the same value (validity 1.00, counted on the runs that cited evidence), and its
+  reading of change-log entries.
   Running the rules first and the model only when needed kept the accuracy at under half
   the cost.
 - **On a second dataset** (a UK online retailer), the frozen agent ran with configuration
@@ -262,7 +266,7 @@ a real marketplace with real events in it. A second dataset,
 retailer), checks that the agent moves to new data by configuration alone. It did, with no
 agent code change; how well it scores there is in `docs/EVAL_REPORT.md`. A third,
 [US airline on-time data](https://www.transtats.bts.gov/Tables.asp?QO_VQ=EFD) from the
-Bureau of Transportation Statistics, feeds the live replay below.
+Bureau of Transportation Statistics, feeds the historical replay below.
 
 A dataset is weekly unless its config says `grain: day`; then an alert is about one day,
 compared with the same weekday in earlier weeks. The daily path has been checked on ten
@@ -273,7 +277,7 @@ who owns what. Sherlog generates these reproducibly from a seed, and every
 simulated line is marked as such. Causes tied to real-world events are reported
 as "consistent with", not "proven".
 
-## Live replay: US airlines, December 2022
+## Historical replay: US airlines, December 2022
 
 Sherlog was also run the way it would run in production: real US flights (BTS on-time data)
 fed in one day at a time on a simulated clock, 1 December 2022 to 10 January 2023, with no
@@ -336,12 +340,15 @@ Tailwind CSS, shadcn/ui, Motion and anime.js.
 ## More
 
 - `docs/EVAL_REPORT.md`: every result, development, held-out and the second dataset, with what failed
-- `docs/REPLAY_REPORT.md`: the live airline replay, day by day, scored against answers written before the run
+- `docs/REPLAY_REPORT.md`: the airline replay of December 2022, day by day, scored against answers written before the run
 - `docs/GAMEPLAN.md`: the plan and the reasoning behind it
 - `docs/PRIOR_ART.md`: what earlier projects did, and where this one differs
 - `docs/DECISIONS.md`: every design decision, with the alternatives considered
 - `docs/FAILURES.md`: what went wrong, how it was found, and the fix
 - `SCALING.md`: what breaks first at ten times the load, from measured timings
+- Branches `week-1-core`, `week-2-agent` and `week-3-agent` are frozen milestones, all merged
+  into `main`. Each one's README describes the project as it stood then. `week-2-agent` keeps
+  the first agent's result: cause type 0.29 against the rules' 0.63.
 
 ## Licence
 

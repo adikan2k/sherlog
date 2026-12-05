@@ -1101,3 +1101,13 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Also seen:** on the 4 plain segment drops the agent was right in only 4 of 12 runs, and the number put them at 0.53 on average.
   - **Spent on D-092:** fit $0.24 (dev replayed for $0.00), shake-out $0, arm A $1.22, arm B $0.01, so **$1.47**. About $3.26 of the $5 cap is now spent.
   - **Next, not done here:** refit the number on open cases at the shipped (D-087) code. Showing it would then need another sealed test, because v4 has now been run.
+
+## D-093 Validity is reported with its counts (2026-12-04; from an outside review)
+
+- **What:** `scripts/validity_counts.py` reads a saved run's per-run scores, and its run records where they were kept, and writes `evals/results/validity_counts.md`: how many agent runs cited evidence under a supported cause, how many evidence items were re-run and how many matched, and what the runs that cited nothing answered. Wherever "validity 1.00" is quoted, its count goes with it.
+- **Why:** 1.00 alone reads as "every run was checked". It is the mean over the runs that cited something; a run with nothing to re-run has no score and is left out (`evals/runner.py`), and nothing said how many those were. The adjudicator itself gives 1.0 when nothing was cited (`agent/adjudicate.py`), which an outside reviewer rightly asked about.
+- **Also said plainly from now on:** validity has never been below 1.00 in any saved run. It re-runs stored SQL on the same read-only file, so it is a guard against a report citing a number code did not compute. It is not a measure of the answer being right.
+- **Alternatives:**
+  - **Make the adjudicator give no score when nothing was cited:** tidier, but its confidence rule reads `validity == 1.0`, and the eval already leaves those runs out. It would move no published number.
+  - **Add the counts to every run's score and every report:** the sealed runs would have to be re-run to fill them in. A script over the saved files gives the same counts for free.
+- **Revisit if:** validity is ever below 1.00, or a new sealed run is published (run the script on it).

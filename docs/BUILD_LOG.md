@@ -434,7 +434,21 @@ decided, what surprised me.
     answer kept and labelled.
   - **F-036:** `main` had been red since the free-SQL merge on a one-line format failure, so
     the tests never ran on GitHub. Fixed.
-  - Still open from the same review, not done here: the home page's "proves it with SQL",
-    the README's "a person approves every report" (the library call approves by default),
-    validity shown without its counts, the "Live airline replay" label, the stale status
-    line on `week-3-agent`, and a short account of who did what.
+  - CI went green on `dca9638`, after one more fix: a test that needs the Olist database
+    now skips without it (it had been hidden behind the format failure).
+- The review's wording points, done next:
+  - The home page no longer says "proves it with SQL": it says Sherlog checks the data
+    first, tests each explanation with SQL, and names the team that should look.
+  - The README says who approves what: a person on the command line; eval runs and the
+    plain Python call approve automatically; the outbox is simulated.
+  - **D-093:** validity is quoted with its counts (`scripts/validity_counts.py`,
+    `evals/results/validity_counts.md`). On v4, 116 of 174 runs cited evidence and all 481
+    re-runs matched; the other 58 runs answered "no real change". It has never been below
+    1.00, so it is called a guard, not a score.
+  - "Live airline replay" is now "Historical airline replay" on the site and in the README;
+    the approve button reads "Preview the approved report"; the hero says the story is a
+    selected development case.
+  - The README names the three `week-*` branches as frozen milestones.
+  - Still open: one inspectable query and a link to a wrong case on the site, the stale
+    status line inside `week-3-agent` itself, the tagline in `CLAUDE.md`, and the owner's
+    own account of who did what.

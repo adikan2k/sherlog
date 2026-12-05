@@ -17,7 +17,7 @@ import {
 import { count, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Live airline replay · Sherlog" };
+export const metadata: Metadata = { title: "Historical airline replay · Sherlog" };
 
 const COLUMNS: Verdict[] = ["right", "wrong", "not scored", "false alarm"];
 

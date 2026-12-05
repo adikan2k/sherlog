@@ -36,8 +36,8 @@ export function Hero({ r }: { r: Replay }) {
             {count(r.baseline)}.
           </h1>
           <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Is the number wrong, or did the business change? Sherlog finds out, proves it with
-            SQL, and names the team that owns it.
+            Is the number wrong, or did the business change? Sherlog checks the data first, tests
+            each explanation with SQL, and names the team that should look.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -55,8 +55,8 @@ export function Hero({ r }: { r: Replay }) {
           {r.real
             ? "A real event in real data. "
             : "Simulated: this change was planted in real data, so the right answer is known. "}
-          Run {s.run_index} of {s.runs_total}, replayed as saved; {agreed.toLowerCase()} reached
-          the same verdict.{" "}
+          A selected development case: run {s.run_index} of {s.runs_total}, replayed as saved;{" "}
+          {agreed.toLowerCase()} reached the same verdict.{" "}
           <a href="#why-this-story" className="text-primary hover:underline">
             Why this story?
           </a>
