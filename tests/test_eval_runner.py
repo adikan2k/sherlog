@@ -9,6 +9,7 @@ from agent.agent_classify import ClassProposal
 from agent.draft import Draft
 from agent.hypothesize import HypothesisSet
 from agent.llm import Budget, FakeClient
+from agent.paths import base_db
 from agent.record import Alert, Pair
 from evals.b0 import B0Reply
 from evals.recipes import Case, Labels
@@ -647,6 +648,8 @@ def test_free_sql_is_compared_with_agent_b0_and_b1plus():
         assert f"| free_sql vs {other} | owner |" in text
 
 
+# F-036: this builds real jobs, so it opens the database, which CI does not have
+@pytest.mark.skipif(not base_db("olist").exists(), reason="Olist database not loaded")
 def test_eval_cases_option_keeps_only_the_named_cases(monkeypatch, capsys):
     from evals import cli
 

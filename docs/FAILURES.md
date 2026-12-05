@@ -354,5 +354,6 @@ once a fix is approved.
 - **How it was found:** the same outside review. The failing format check was known locally and worked around; nobody looked at the workflow runs.
 - **Why:** the local routine ran lint and the tests but treated the format failure as a known, harmless item, without checking that the workflow runs the three in order and stops at the first failure.
 - **Fix:** the line is formatted. The check to run before a push is now the workflow's own three commands, in its order.
-- **Before / after:** 5 red runs on `main`, tests skipped on each → to be confirmed green on the next push. The local suite passed throughout.
-- **What it taught me:** "known issue" is not a state a gate has. If the gate is red, the gate is not running.
+- **What the red hid:** with the format check passing, the tests ran on GitHub for the first time since 3 December and one failed. `test_eval_cases_option_keeps_only_the_named_cases` came in with the same merge; it builds real jobs, so it opens the Olist database, which CI does not have (the raw data is never committed). It now skips without the database, like the other Olist tests. To check for more of the kind, the whole suite was run locally with an empty data folder: 0 failed.
+- **Before / after:** 5 red runs on `main` with the tests skipped on each, then 1 red run with 1 test failed of 1,450 → 0 failed with no data (locally). The local suite with data passed throughout, which is why nobody saw it.
+- **What it taught me:** "known issue" is not a state a gate has. If the gate is red, the gate is not running, and whatever it would have caught piles up behind it. A test that passes only on the machine with the data is not checked by "the suite passes here".
