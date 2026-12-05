@@ -15,7 +15,8 @@ export function Hero({ r }: { r: Replay }) {
       : `${s.runs_agreeing} of ${s.runs_total} runs`;
   return (
     <section className="page-width grid gap-x-16 gap-y-10 pt-14 pb-20 sm:pt-20 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end">
-      <div>
+      {/* A container, so the number below can be capped by this column's width (F-037). */}
+      <div className="@container">
         <p className="mb-8 max-w-xl text-xl leading-snug text-balance text-foreground sm:text-2xl">
           An AI on-call analyst. When a business number moves, it finds out why.
         </p>
@@ -23,7 +24,7 @@ export function Hero({ r }: { r: Replay }) {
           {capital(r.alert.metric)} · week of {weekLabel(r.alert.week)} ·{" "}
           {capital(r.alert.dataset)}
         </p>
-        <p className="mt-4 font-display text-[clamp(5.5rem,22vw,26rem)] leading-[0.8] font-black tracking-tight whitespace-nowrap tabular-nums [font-stretch:62%] lg:text-[clamp(5.5rem,17vw,26rem)]">
+        <p className="mt-4 font-display text-[clamp(5.5rem,min(22vw,34cqi),26rem)] leading-[0.8] font-black tracking-tight whitespace-nowrap tabular-nums [font-stretch:62%] lg:text-[clamp(5.5rem,min(17vw,34cqi),26rem)]">
           {r.times === null ? (
             <CountDown value={r.change} />
           ) : (

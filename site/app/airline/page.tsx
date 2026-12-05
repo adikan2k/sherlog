@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AirlineReplay } from "@/components/airline/AirlineReplay";
+import { ScrollHint } from "@/components/ScrollHint";
 import { Section } from "@/components/Section";
 import { airline, type Tally, type Verdict } from "@/lib/airline";
 import {
@@ -141,6 +142,7 @@ export default function AirlinePage() {
               )}
           </TableBody>
         </Table>
+        <ScrollHint />
       </Section>
 
       <Section label="What is real" title="Real flights, simulated company">

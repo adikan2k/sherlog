@@ -467,3 +467,19 @@ decided, what surprised me.
   the paid investigation gave no answer and the statistics alone were right (F-027).
 - Checked in the browser at desktop and phone width: the panel opens, nothing overflows,
   the link lands on the right day.
+
+## 2026-12-04 (the site at every width, F-037, D-095)
+
+- The owner sent a screenshot of the home page on a very wide screen: the big number ran
+  under the text beside it. Opened the built site in Chrome (Playwright, from the machine's
+  own Python; nothing added to the project) on 8 pages at 9 widths, 360 to 3,440 px.
+- Fixed: the hero number (capped by its column), the graph's labels (placed by code, with a
+  halo), the story tabs on phones (they wrap), the "Scroll sideways" line under tables (now
+  shown only while the table is cut off: `ScrollHint.tsx`, D-095), the "planted" marker on
+  the airline chart, and the last column's padding in the evidence tables.
+- Measured after: no sideways page scroll, no text off the edge, no clipped text on any of
+  the 72 page and width pairs; the only overlap the script still reports is the small label
+  above the big number, whose line box touches the number's but whose letters do not.
+- Left alone, as a matter of taste and not a fault: the scoreboard's opening paragraph is
+  17 lines long at its large size.
+- The live site needs a redeploy to show any of this.

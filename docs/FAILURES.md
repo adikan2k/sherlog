@@ -357,3 +357,23 @@ once a fix is approved.
 - **What the red hid:** with the format check passing, the tests ran on GitHub for the first time since 3 December and one failed. `test_eval_cases_option_keeps_only_the_named_cases` came in with the same merge; it builds real jobs, so it opens the Olist database, which CI does not have (the raw data is never committed). It now skips without the database, like the other Olist tests. To check for more of the kind, the whole suite was run locally with an empty data folder: 0 failed.
 - **Before / after:** 5 red runs on `main` with the tests skipped on each, then 1 red run with 1 test failed of 1,450 → green on `dca9638` (both jobs; 1,414 passed, 36 skipped on GitHub). The local suite with data passed throughout, which is why nobody saw it.
 - **What it taught me:** "known issue" is not a state a gate has. If the gate is red, the gate is not running, and whatever it would have caught piles up behind it. A test that passes only on the machine with the data is not checked by "the suite passes here".
+
+### F-037 The site was only ever checked at two screen sizes
+
+- **Date:** 2026-12-04
+- **What broke:** on a screen wider than about 2,200 px the home page's big number ran under the text and buttons beside it. A pass over every page then found more of the same kind:
+  - the graph's "alert week" label ran past the right edge of the graph at tablet width;
+  - on a phone, one story's value label sat on top of the month label, and on every story the alert line ran through the value;
+  - on a phone the story tabs were a strip wider than the screen (553 px in 360), so the last stories were cut off or out of sight;
+  - tables too wide for the screen said "Scroll sideways" only below 640 px: 5 scoreboard tables were cut off at 768 px and 3 at 1,024 px with nothing said, and 2 tables on phones never had the line;
+  - on the airline chart the day line ran through the word "planted".
+- **How it was found:** the owner's screenshot of the live site on a very wide screen. Then a script opened all 8 pages in Chrome at 9 widths from 360 to 3,440 px and measured sideways scroll, text off the edge, clipped text and overlapping text, and the captures were looked at one by one.
+- **Why:** the number's size followed the screen's width, but its column stops growing once the page reaches its widest (120rem), so past that the number outgrew its column. And every earlier check of the site was at one desktop width and one phone width, so nothing between or beyond them was ever seen.
+- **Fix:**
+  - the number is capped by its own column's width as well as the screen's (`Hero.tsx`, a container query);
+  - graph labels are placed by code: centred when they fit, flush to the edge when not; the value sits beside the alert line, on the side the line has just left; every label has a halo in the page colour (`MetricGraph.tsx`);
+  - the story tabs wrap on a narrow screen (`StorySwitcher.tsx`);
+  - the "Scroll sideways" line is shown only while its table is wider than its box (`ScrollHint.tsx`, D-095);
+  - the planted marker points at its day with the word beside it (`AirlineChart.tsx`).
+- **Before / after:** at 2,560 px the number was 1,108 px wide in a 998 px column → 905 px. Tables cut off with nothing said: 2 on phones, 5 at 768 px, 3 at 1,024 px → 0 at 14 widths from 360 to 1,440 px, and the line is never shown where nothing scrolls. Overlapping labels measured: 1 story at 2 phone widths → 0. No eval number changes.
+- **What it taught me:** a size that follows the screen inside a box that stops growing will break at some width nobody looked at. Check a layout at the widths it can meet, not the two on the desk, and measure it, since nobody scrolls every page at nine widths by eye.

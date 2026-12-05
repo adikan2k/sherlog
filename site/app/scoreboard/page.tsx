@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 
 import { Interval } from "@/components/Interval";
+import { ScrollHint } from "@/components/ScrollHint";
 import { PageHeader, Section } from "@/components/Section";
 import {
   Table,
@@ -132,7 +133,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted-foreground">
           The rules-first row was added after the held-out run was planned, so it is an add-on and
           not a blind result. Sherlog&apos;s median time per investigation was{" "}
@@ -240,7 +241,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
 
         <Table className="mt-10 text-sm">
           <TableHeader>
@@ -273,7 +274,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
 
         <ul className="mt-8 flex max-w-3xl list-disc flex-col gap-3 pl-5 text-sm leading-relaxed text-muted-foreground">
           <li>
@@ -381,7 +382,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Sources: {v3.sources.join(", ")}. The owners of the new columns are simulated.
         </p>
@@ -434,6 +435,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
+        <ScrollHint />
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Each row is a fifth of the answers, sorted by the number. Sources:{" "}
           {v4.sources.join(", ")}.
@@ -488,7 +490,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
       </Section>
 
       <Section
@@ -536,7 +538,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
       </Section>
 
       <Section
@@ -576,7 +578,7 @@ export default function ScoreboardPage() {
             ))}
           </TableBody>
         </Table>
-        <p className="mt-2 font-mono text-xs text-dim sm:hidden">Scroll sideways for every column</p>
+        <ScrollHint />
         <p className="mt-8 font-mono text-xs leading-relaxed text-dim">
           Sources: {s.sources.join(", ")}. Every result is in docs/EVAL_REPORT.md.
         </p>

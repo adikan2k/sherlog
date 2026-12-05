@@ -2680,3 +2680,25 @@ struck.
 
 **Proof:** `uv run pytest tests/test_site_export.py tests/test_site_text.py -q`, then
 `npm --prefix site run build`.
+
+## Gate 66: the site at every width (F-037, D-095)
+
+**What it does.** Five places on the site were laid out for the two screen sizes they had been checked at. Each now holds at any width.
+
+**File by file.**
+- `site/components/Hero.tsx`: the big number's size was "17% of the screen's width, at most 26rem". Its column stops growing when the page reaches 120rem wide, so on a very wide screen the number became wider than its column. The column is now a container (`@container`), and the size is "the smaller of 17% of the screen and 34% of this column". The number is about 2.67 times as wide as its font size, so at 34% it fills about nine tenths of the column.
+- `site/components/MetricGraph.tsx`: `place` centres a label on a point when the label fits inside the drawing and otherwise sets it flush to the near edge. The label's width is estimated from its letter count (a monospace letter is about 0.6 of its size wide), using the larger phone size so one answer is right for both. The value label goes to the left of the alert line: under the point after a fall, over it after a rise, level with it when the point is too low to have room underneath. `HALO` paints a stroke in the page colour behind each label so a line passing behind it does not cross the letters.
+- `site/components/StorySwitcher.tsx`: the tabs wrap onto a second row instead of scrolling off the screen.
+- `site/components/ScrollHint.tsx` (new): placed right after a table. A `ResizeObserver` watches the table's box and the line "Scroll sideways for every column" shows only while the table is wider than the box. Before the script runs, it shows below 640 px, as before.
+- `site/components/airline/AirlineChart.tsx`: the planted marker is two pieces of text: the triangle centred on its day, and the word beside it.
+- `site/components/Evidence.tsx`: the last column of a rows table has no padding on its right, which was the 8 px that made it scroll at 640 px.
+
+**A worked example.** At 2,560 px the page is at its widest, so the hero's left column is 998 px. Before: 17% of 2,560 is 435 px, capped at 26rem (416 px), and the number at 416 px is 1,108 px wide: 110 px wider than its column, under the text. After: 34% of 998 is 339 px, smaller than 416, so the number is 905 px wide. At 1,440 px the column is 756 px, 34% of it is 257 px, and 17% of the screen is 245 px, so the smaller one is the same as before: nothing changes at ordinary sizes.
+
+**The calls made.**
+- Capped by the column, not by a smaller fixed size: a fixed size would shrink the number at ordinary widths too.
+- The hint under tables is measured, not set by screen width: a first try with one class per table closed the gaps but showed the line where nothing scrolled (D-095).
+- Tabs wrap instead of scrolling: with four stories, two rows show all of them; a strip hides some.
+- Not changed: the long opening paragraph of the scoreboard.
+
+**Proof.** `npm run lint` and `npm run build` in `site/`; the Chrome pass over 72 page and width pairs reports no sideways scroll, no text off the edge and no clipped text; the table check at 14 widths reports no cut-off table without the line and no line without a cut-off table.

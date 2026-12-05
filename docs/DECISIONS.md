@@ -1125,3 +1125,16 @@ D-003, D-004, D-006 and D-010 carry amendments, and D-011 to D-014 are new.
   - **Pretty-print the SQL:** it would no longer be the text that ran.
   - **A fifth story for the wrong case on the replay page:** the stories are development cases chosen for being right (D-081); the airline day is the honest wrong one and already has its page.
 - **Revisit if:** a story's test saves more than a few short queries, or the airline stories change.
+
+## D-095 A table says it scrolls sideways only while it does (2026-12-04; from the layout pass, F-037)
+
+- **What:** one small client component, `site/components/ScrollHint.tsx`, replaces the line "Scroll sideways for every column" under each table on the scoreboard and the airline page. It measures the table's box (a `ResizeObserver`) and shows the line only while the table is wider than its box.
+- **Why:** the line was shown by screen width (below 640 px only). Measured in Chrome: 5 scoreboard tables are cut off at 768 px and 3 at 1,024 px with no line, and 2 tables on phones never had one. A table's width depends on its columns and its data, so no fixed screen width is right for all nine.
+- **Rules kept:** no fifth animation (the line appears or not, nothing moves); no typed number; no new dependency.
+- **Alternatives:**
+  - **A screen-width class per table (`md:hidden`, `lg:hidden`, `xl:hidden`):** tried first. It closed the gaps but showed the line at widths where nothing scrolls (for example 3 tables at 1,279 px), which is a false statement on the page.
+  - **A container query per table:** needs each table's natural width typed in, and that moves when the data does.
+  - **A shadow at the cut edge, in CSS alone:** the rows and the pinned first column have their own backgrounds and would cover it.
+  - **Make every table fit:** the main table has seven columns; on a phone that means dropping columns the text refers to.
+- **Before the script runs** the line shows below 640 px, as it did before, so a phone sees no jump.
+- **Revisit if:** a table gets its own card layout for phones.

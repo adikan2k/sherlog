@@ -130,16 +130,18 @@ function Plot({ days, metric, at, size, className }: Props & { size: Size; class
       })}
       {days.map((d, i) =>
         d.fault === "double" && pts[i].status === "moved" ? (
-          <text
-            key={d.day}
-            x={x(i)}
-            y={H - PAD.bottom - 6}
-            textAnchor="middle"
-            fontSize={font - 1}
-            className="fill-primary"
-          >
-            ▲ planted
-          </text>
+          <g key={d.day} fontSize={font - 1} className="fill-primary">
+            <text x={x(i)} y={H - PAD.bottom - 6} textAnchor="middle">
+              ▲
+            </text>
+            <text
+              x={x(i) + (x(i) > W * 0.8 ? -font : font)}
+              y={H - PAD.bottom - 6}
+              textAnchor={x(i) > W * 0.8 ? "end" : "start"}
+            >
+              planted
+            </text>
+          </g>
         ) : null,
       )}
       <line

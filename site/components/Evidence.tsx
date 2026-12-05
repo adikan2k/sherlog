@@ -28,7 +28,7 @@ export function Evidence({ e }: { e: SuspectEvidence }) {
                 <thead>
                   <tr className="border-b border-border text-left text-dim">
                     {q.columns.map((c) => (
-                      <th key={c} scope="col" className="py-1 pr-4 font-normal">
+                      <th key={c} scope="col" className="py-1 pr-4 font-normal last:pr-0">
                         {c}
                       </th>
                     ))}
@@ -38,7 +38,7 @@ export function Evidence({ e }: { e: SuspectEvidence }) {
                   {q.rows.map((row, j) => (
                     <tr key={j} className="border-b border-border/50">
                       {row.map((v, k) => (
-                        <td key={k} className="py-1 pr-4">
+                        <td key={k} className="py-1 pr-4 last:pr-0">
                           {cell(v)}
                         </td>
                       ))}

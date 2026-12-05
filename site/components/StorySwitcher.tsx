@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 export function StorySwitcher({ current }: { current: string }) {
   return (
     <nav aria-label="Stories" className="border-b border-border">
-      <ul className="page-width flex gap-x-6 overflow-x-auto">
+      <ul className="page-width flex flex-wrap gap-x-6">
         {replays.map((r, i) => (
-          <li key={r.slug} className="shrink-0">
+          <li key={r.slug}>
             <Link
               href={i === 0 ? "/" : `/replay/${r.slug}`}
               aria-current={r.slug === current ? "page" : undefined}
